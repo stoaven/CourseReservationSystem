@@ -1,0 +1,94 @@
+
+/* ---------- 弹层（安全须知 / 强提醒公告） ---------- */
+.alert-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10, 30, 45, 0.55);
+  z-index: 999; /* 高于自定义 tabBar 的 99 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 底部留白大于顶部：弹窗视觉中心上移，不挡视线焦点 */
+  padding: 48rpx 48rpx 480rpx;
+}
+.alert-box {
+  background: #ffffff;
+  border-radius: 24rpx;
+  width: 100%;
+  max-width: 620rpx;
+  padding: 40rpx 36rpx 32rpx;
+  box-sizing: border-box;
+  box-shadow: 0 12rpx 48rpx rgba(10, 30, 45, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+.alert-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+  text-align: center;
+  margin-bottom: 24rpx;
+}
+.safety-body {
+  max-height: 52vh;
+  font-size: 27rpx;
+  line-height: 1.75;
+  color: #33475b;
+  white-space: pre-wrap;
+  margin-bottom: 32rpx;
+}
+.alert-body {
+  max-height: 52vh;
+  overflow-y: auto;
+  font-size: 28rpx;
+  line-height: 1.7;
+  color: #33475b;
+  white-space: pre-wrap;
+  margin-bottom: 32rpx;
+}
+.alert-box .primary-btn {
+  flex-shrink: 0;
+}
+
+/* ---------- 公告卡 ---------- */
+.ann-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14rpx;
+}
+.ann-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+  flex: 1;
+}
+.pin-chip {
+  background: #eaf3f8;
+  color: #0f3d5c;
+  font-size: 22rpx;
+  font-weight: 600;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  margin-left: 12rpx;
+}
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #e74c3c;
+  margin-left: 10rpx;
+}
+.ann-body {
+  font-size: 27rpx;
+  line-height: 1.7;
+  color: #33475b;
+  white-space: pre-wrap;
+}
+.ann-foot {
+  font-size: 23rpx;
+  color: #8a949c;
+  margin-top: 18rpx;
+}

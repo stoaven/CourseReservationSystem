@@ -1,0 +1,39 @@
+<view class="board">
+  <!-- 安全须知：未确认时强制弹出，点击遮罩不关闭 -->
+  <view wx:if="{{showSafety}}" class="alert-mask" catchtap="noop">
+    <view class="alert-box" catchtap="noop">
+      <view class="alert-title">水上活动安全须知</view>
+      <scroll-view scroll-y class="safety-body">{{safetyNotice}}</scroll-view>
+      <view class="primary-btn {{confirmingSafety ? 'disabled' : ''}}" bindtap="confirmSafety">
+        {{confirmingSafety ? '提交中…' : '我已阅读并承诺遵守'}}
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showAlert}}" class="alert-mask" bindtap="closeAlert">
+    <view class="alert-box" catchtap="noop">
+      <view class="alert-title">{{alertItem.title}}</view>
+      <view class="alert-body">{{alertItem.body}}</view>
+      <view class="primary-btn" bindtap="closeAlert">我知道了</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:elif="{{list.length === 0}}" class="empty">暂无公告</view>
+
+  <view
+    wx:for="{{list}}"
+    wx:key="id"
+    class="card ann"
+    data-index="{{index}}"
+    bindtap="onTapItem"
+  >
+    <view class="ann-head">
+      <text class="ann-title">{{item.title}}</text>
+      <text wx:if="{{item.pinned}}" class="pin-chip">置顶</text>
+      <text wx:if="{{!item.read_at}}" class="dot"></text>
+    </view>
+    <view class="ann-body">{{item.body}}</view>
+    <view class="ann-foot">{{item.publisher_name}} 发布于 {{item.published_at_text}}</view>
+  </view>
+</view>

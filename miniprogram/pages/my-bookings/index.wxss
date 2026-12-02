@@ -1,0 +1,28 @@
+.group-title {
+  padding: 24rpx 32rpx 8rpx;
+  font-size: 26rpx;
+  color: #5a6b7d;
+}
+.bk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+.bk-date {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+}
+.bk-line {
+  font-size: 26rpx;
+  color: #33475b;
+  margin-top: 8rpx;
+}
+.bk-foot {
+  margin-top: 20rpx;
+}
+.cancel {
+  border-color: #c0392b;
+  color: #c0392b;
+}

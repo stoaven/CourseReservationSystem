@@ -1,0 +1,71 @@
+page {
+  background: #f5f7f8;
+  padding-bottom: 140rpx; /* 自定义 tabBar 为 fixed 覆盖层，留出底部空间 */
+  font-size: 28rpx;
+  color: #1f2d3d;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin: 20rpx 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(15, 61, 92, 0.06);
+}
+
+.card-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+}
+
+.muted {
+  color: #8a949c;
+  font-size: 24rpx;
+}
+
+.primary-btn {
+  background: #0f3d5c;
+  color: #ffffff;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  line-height: 88rpx;
+  text-align: center;
+}
+
+.primary-btn.disabled {
+  background: #b9c2c9;
+}
+
+.ghost-btn {
+  border: 2rpx solid #0f3d5c;
+  color: #0f3d5c;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  line-height: 84rpx;
+  text-align: center;
+  background: #ffffff;
+}
+
+.empty {
+  text-align: center;
+  color: #8a949c;
+  padding: 80rpx 0;
+  font-size: 26rpx;
+}
+
+.tag {
+  display: inline-block;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  background: #e8f0f6;
+  color: #0f3d5c;
+  margin-right: 12rpx;
+}
+
+.tag-warn {
+  background: #fdecec;
+  color: #c0392b;
+}

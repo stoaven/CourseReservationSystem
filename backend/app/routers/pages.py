@@ -1,0 +1,850 @@
+"""PC 管理后台页面（服务端渲染）。
+
+表单提交走 POST + RedirectResponse（PRG），不依赖前端 JS。
+"""
+
+import datetime as dt
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.errors import AppError
+from app.models import (
+    ROLE_COACH,
+    Announcement,
+    Boat,
+    BoatType,
+    Booking,
+    ClubHours,
+    ClubHoursException,
+    CoachSlotState,
+    Member,
+    SlotBoatUsage,
+    TimeSlot,
+)
+from app.security.auth import ADMIN_COOKIE, current_staff_page, issue_token
+from app.security.password import hash_password, verify_password
+from app.services import booking as booking_service
+from app.services import members as member_service
+from app.services import messages as message_service
+from app.services import scheduling as scheduling_service
+
+router = APIRouter(prefix="/admin", tags=["管理后台"])
+
+
+class _Anon:
+    """登录页用的占位身份。"""
+
+    id = 0
+    name = "未登录"
+
+
+_ANON = _Anon()
+templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
+
+WEEKDAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+
+def _render(request: Request, name: str, context: dict, staff: Member, status=200):
+    context.setdefault("staff", staff)
+    context.setdefault("nav", _NAV)
+    context.setdefault("today", dt.date.today())
+    context.setdefault("weekdays", WEEKDAYS)
+    return templates.TemplateResponse(
+        request, name, context, status_code=status
+    )
+
+
+_NAV = [
+    ("/admin", "首页"),
+    ("/admin/boats", "艇型与艇台账"),
+    ("/admin/members", "成员管理"),
+    ("/admin/hours", "可预约时间范围"),
+    ("/admin/coaches", "教练与档期"),
+    ("/admin/announcements", "公告"),
+    ("/admin/attendance", "考勤报表"),
+]
+
+
+# --------------------------------------------------------------------------
+@router.get("")
+def index(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    today = dt.date.today()
+    slots = scheduling_service.list_slots(db, today)
+    booking_count = db.scalar(
+        select(func.count(Booking.id)).where(
+            Booking.time_slot_id.in_([s.id for s in slots]) if slots else False
+        )
+    ) or 0
+    boat_count = db.scalar(select(func.count(Boat.id))) or 0
+    unread = message_service.unread_count(db, staff.id)
+    return _render(
+        request,
+        "admin/index.html",
+        {
+            "slots": slots,
+            "booking_count": booking_count,
+            "boat_count": boat_count,
+            "unread": unread,
+            "member_count": db.scalar(select(func.count(Member.id))) or 0,
+        },
+        staff,
+    )
+
+
+# --------------------------------------------------------------------------
+@router.get("/boats")
+def boats(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    types = db.scalars(select(BoatType).order_by(BoatType.display_order)).all()
+    rows = db.scalars(select(Boat).order_by(Boat.code)).all()
+    return _render(
+        request,
+        "admin/boats.html",
+        {"types": types, "boats": rows},
+        staff,
+    )
+
+
+@router.post("/boats/{boat_id}/unavailable")
+def mark_unavailable(
+    boat_id: int,
+    date: str = Form(...),
+    reason: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    day = dt.date.fromisoformat(date)
+    scheduling_service.set_boat_unavailable(db, boat_id, day, reason or None)
+    for slot in scheduling_service.list_slots(db, day):
+        scheduling_service.refresh_usage_capacity(db, slot)
+    db.commit()
+    return RedirectResponse("/admin/boats", status_code=303)
+
+
+@router.post("/boats/{boat_id}/available")
+def mark_available(
+    boat_id: int,
+    date: str = Form(...),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    day = dt.date.fromisoformat(date)
+    scheduling_service.clear_boat_unavailable(db, boat_id, day)
+    for slot in scheduling_service.list_slots(db, day):
+        scheduling_service.refresh_usage_capacity(db, slot)
+    db.commit()
+    return RedirectResponse("/admin/boats", status_code=303)
+
+
+# --------------------------------------------------------------------------
+@router.get("/members")
+def members(
+    request: Request,
+    q: str = "",
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    stmt = select(Member)
+    if q:
+        stmt = stmt.where(Member.name.like(f"%{q}%") | Member.phone.like(f"%{q}%"))
+    rows = db.scalars(stmt.order_by(Member.id)).all()
+    items = []
+    for m in rows:
+        view = member_service.member_view(m, role="staff")
+        bits = view["role_bits"] or 0
+        view["role_tags"] = [
+            label for value, label in ROLE_CHOICES if bits & int(value)
+        ]
+        # 编辑弹窗里每个权限复选框的勾选状态（Jinja 不做位运算）
+        view["role_flags"] = [
+            {
+                "value": value,
+                "label": label,
+                "checked": bool(bits & int(value)),
+            }
+            for value, label in ROLE_CHOICES
+        ]
+        items.append(view)
+    # 新增弹窗与编辑弹窗共用一套字段宏；新增模式权限默认只勾会员
+    create_flags = [
+        {"value": value, "label": label, "checked": value == "1"}
+        for value, label in ROLE_CHOICES
+    ]
+    return _render(
+        request,
+        "admin/members.html",
+        {"members": items, "q": q, "create_flags": create_flags},
+        staff,
+    )
+
+
+@router.post("/members")
+def create_member(
+    name: str = Form(...),
+    nickname: str = Form(""),
+    gender: str = Form(""),
+    roles: list[str] = Form([]),
+    id_type: str = Form("id_card"),
+    id_number: str = Form(...),
+    phone: str = Form(...),
+    ec_name: str = Form(""),
+    ec_relation: str = Form(""),
+    ec_phone: str = Form(""),
+    membership_start: str = Form(""),
+    membership_end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    role_bits = _parse_roles(roles)
+    member_service.create_member(
+        db,
+        name=name,
+        nickname=nickname or None,  # 不填默认与姓名相同（服务层处理）
+        gender=gender or None,
+        id_type=id_type,
+        id_number=id_number,
+        phone=phone,
+        ec_name=ec_name or None,
+        ec_relation=ec_relation or None,
+        ec_phone=ec_phone or None,
+        membership_start=dt.date.fromisoformat(membership_start)
+        if membership_start
+        else None,
+        membership_end=dt.date.fromisoformat(membership_end) if membership_end else None,
+        role_bits=role_bits,
+    )
+    db.commit()
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+ROLE_CHOICES = [("1", "会员"), ("2", "教练"), ("4", "管理"), ("8", "散客（预留）")]
+
+
+def _parse_roles(roles: list[str]) -> int:
+    """把权限多选框解析成位掩码；一个都不勾默认给会员位。"""
+    bits = 0
+    for r in roles:
+        try:
+            bits |= int(r)
+        except ValueError:
+            continue
+    return bits or 1
+
+
+@router.post("/members/{member_id}/status")
+def set_member_status(
+    member_id: int,
+    status: str = Form(...),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """立即禁用 / 启用成员：禁用后无法预约课程，也无法登录小程序。"""
+    if status not in ("active", "disabled"):
+        raise AppError("未知的状态", code=40000, http_status=400)
+    member = member_service.get_member(db, member_id)
+    if member.status not in ("cancelled",):  # 已注销的不动
+        member.status = status
+    db.commit()
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+@router.post("/members/{member_id}/membership")
+def update_membership(
+    member_id: int,
+    membership_start: str = Form(...),
+    membership_end: str = Form(...),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    member_service.set_membership(
+        db,
+        member_id,
+        dt.date.fromisoformat(membership_start),
+        dt.date.fromisoformat(membership_end),
+    )
+    db.commit()
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+# --------------------------------------------------------------------------
+@router.post("/members/{member_id}/password")
+def set_member_password(
+    member_id: int,
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """给某个账号设置登录密码（仅教练/运营用得到）。"""
+
+    member = member_service.get_member(db, member_id)
+    member.password_hash = hash_password(password)
+    db.commit()
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+@router.post("/members/{member_id}/edit")
+def edit_member_save(
+    member_id: int,
+    name: str = Form(""),
+    phone: str = Form(""),
+    id_type: str = Form(""),
+    id_number: str = Form(""),
+    nickname: str = Form(""),
+    gender: str = Form(""),
+    roles: list[str] = Form([]),
+    avatar_url: str = Form(""),
+    ec_name: str = Form(""),
+    ec_relation: str = Form(""),
+    ec_phone: str = Form(""),
+    membership_start: str = Form(""),
+    membership_end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    member = member_service.get_member(db, member_id)
+    member_service.admin_update_member(
+        db,
+        member,
+        name=name,
+        phone=phone,
+        id_type=id_type,
+        id_number=id_number,
+        nickname=nickname,
+        gender=gender,
+        role_bits=_parse_roles(roles),
+        avatar_url=avatar_url,
+        ec_name=ec_name,
+        ec_relation=ec_relation,
+        ec_phone=ec_phone,
+    )
+    if membership_start and membership_end:
+        member_service.set_membership(
+            db,
+            member_id,
+            dt.date.fromisoformat(membership_start),
+            dt.date.fromisoformat(membership_end),
+        )
+    db.commit()
+    return RedirectResponse("/admin/members", status_code=303)
+
+
+@router.get("/hours")
+def hours(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    windows = db.scalars(select(ClubHours).order_by(ClubHours.weekday, ClubHours.start_time)).all()
+    weekly_windows = [w for w in windows if w.valid_from is None and w.valid_to is None]
+    dated_windows = [w for w in windows if w not in weekly_windows]
+    exceptions = db.scalars(
+        select(ClubHoursException).order_by(ClubHoursException.date)
+    ).all()
+    # 未来 7 天已生成的时间片预览（按天分组）
+    today = dt.date.today()
+    upcoming = scheduling_service.list_slots_between(
+        db, today, today + dt.timedelta(days=6)
+    )
+    slot_days = []
+    for s in upcoming:
+        s.active_bookings = db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.time_slot_id == s.id, Booking.status == "booked"
+            )
+        )
+        if slot_days and slot_days[-1]["date"] == s.date:
+            slot_days[-1]["slots"].append(s)
+        else:
+            slot_days.append({"date": s.date, "slots": [s]})
+    return _render(
+        request,
+        "admin/hours.html",
+        {
+            "weekly_windows": weekly_windows,
+            "dated_windows": dated_windows,
+            "exceptions": exceptions,
+            "slot_days": slot_days,
+        },
+        staff,
+    )
+
+
+@router.post("/hours")
+def create_window(
+    weekday: int = Form(...),
+    start_time: str = Form(...),
+    end_time: str = Form(...),
+    valid_from: str = Form(""),
+    valid_to: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.set_club_hours(
+        db,
+        weekday,
+        dt.time.fromisoformat(start_time),
+        dt.time.fromisoformat(end_time),
+        valid_from=dt.date.fromisoformat(valid_from) if valid_from else None,
+        valid_to=dt.date.fromisoformat(valid_to) if valid_to else None,
+    )
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+@router.post("/hours/{window_id}/delete")
+def delete_window(
+    window_id: int,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.delete_club_hours(db, window_id)
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+@router.post("/hours/exceptions")
+def create_exception(
+    date: str = Form(...),
+    mode: str = Form(...),
+    start_time: str = Form(""),
+    end_time: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.set_exception(
+        db,
+        dt.date.fromisoformat(date),
+        mode,
+        dt.time.fromisoformat(start_time) if start_time else None,
+        dt.time.fromisoformat(end_time) if end_time else None,
+    )
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+@router.post("/hours/exceptions/{exception_id}/delete")
+def delete_exception(
+    exception_id: int,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.delete_exception(db, exception_id)
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+@router.post("/hours/generate")
+def generate_slots(
+    days: int = Form(scheduling_service.DEFAULT_HORIZON_DAYS),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.generate_upcoming_slots(db, days)
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+@router.post("/attendance/{booking_id}/checkin")
+def attendance_checkin(
+    booking_id: int,
+    start: str = Form(""),
+    end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """后台代签到：标记到岗，记录点名的管理员。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise AppError("预约不存在", code=40000, http_status=400)
+    if booking.status != booking_service.STATUS_BOOKED:
+        raise AppError("该预约当前状态不可签到", code=40001, http_status=400)
+    booking.status = booking_service.STATUS_ATTENDED
+    booking.checked_in_by = staff.id
+    booking.checked_in_at = dt.datetime.now()
+    db.commit()
+    return _attendance_redirect(start, end)
+
+
+@router.post("/attendance/{booking_id}/cancel")
+def attendance_cancel(
+    booking_id: int,
+    start: str = Form(""),
+    end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """后台取消预约：不受会员截止时长限制，释放艇位并通知会员。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise AppError("预约不存在", code=40000, http_status=400)
+    if booking.status != booking_service.STATUS_BOOKED:
+        raise AppError("该预约当前状态不可取消", code=40001, http_status=400)
+    booking_service.cancel_booking(
+        db, booking, by_staff=staff, reason="后台取消"
+    )
+    db.commit()
+    return _attendance_redirect(start, end)
+
+
+def _attendance_redirect(start: str, end: str) -> RedirectResponse:
+    if start and end:
+        return RedirectResponse(
+            f"/admin/attendance?start={start}&end={end}", status_code=303
+        )
+    return RedirectResponse("/admin/attendance", status_code=303)
+
+
+@router.post("/hours/slots/{slot_id}/delete")
+def delete_time_slot(
+    slot_id: int,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """删除单个时间片。有人预约的时段不可删（按钮也不会展示）。"""
+    slot = db.get(TimeSlot, slot_id)
+    if slot is None:
+        raise AppError("时间片不存在", code=40000, http_status=400)
+    active = db.scalar(
+        select(func.count(Booking.id)).where(
+            Booking.time_slot_id == slot_id, Booking.status == "booked"
+        )
+    )
+    if active:
+        raise AppError(
+            f"该时段有 {active} 条预约，请先在考勤或约课列表中取消",
+            code=40001,
+            http_status=400,
+        )
+    db.query(SlotBoatUsage).filter(SlotBoatUsage.time_slot_id == slot_id).delete()
+    db.query(CoachSlotState).filter(CoachSlotState.time_slot_id == slot_id).delete()
+    db.delete(slot)
+    db.commit()
+    return RedirectResponse("/admin/hours", status_code=303)
+
+
+# --------------------------------------------------------------------------
+@router.get("/coaches")
+def coaches(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+    date: str | None = None,  # 兼容单日旧链接
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    today = dt.date.today()
+    if start or end:
+        day_start = dt.date.fromisoformat(start) if start else today
+        day_end = dt.date.fromisoformat(end) if end else day_start
+    else:
+        day_start = day_end = dt.date.fromisoformat(date) if date else today
+    if day_end < day_start:
+        day_start, day_end = day_end, day_start
+
+    slots = scheduling_service.list_slots_between(db, day_start, day_end)
+    rows = db.scalars(
+        select(Member)
+        .where(Member.role_bits.bitwise_and(ROLE_COACH) != 0)
+        .order_by(Member.id)
+    ).all()
+    # 时间片按天分组：一天一张矩阵表
+    day_groups = []
+    for s in slots:
+        if day_groups and day_groups[-1]["date"] == s.date:
+            day_groups[-1]["slots"].append(s)
+        else:
+            day_groups.append({"date": s.date, "slots": [s]})
+    items = []
+    for c in rows:
+        items.append(
+            {
+                "member": c,
+                "state_map": {
+                    s.id: scheduling_service.coach_state(db, c.id, s.id)
+                    for s in slots
+                },
+            }
+        )
+    return _render(
+        request,
+        "admin/coaches.html",
+        {
+            "items": items,
+            "day_groups": day_groups,
+            "start": day_start.isoformat(),
+            "end": day_end.isoformat(),
+            "date": day_start.isoformat(),  # 兼容模板旧引用
+        },
+        staff,
+    )
+
+
+def _coaches_redirect(date_str: str, start: str, end: str) -> RedirectResponse:
+    """改完状态跳回原视图：范围查询保留范围，单日查询保留单日。"""
+    if start and end:
+        return RedirectResponse(
+            f"/admin/coaches?start={start}&end={end}", status_code=303
+        )
+    return RedirectResponse(f"/admin/coaches?date={date_str}", status_code=303)
+
+
+@router.post("/coaches/{coach_id}/slots/{slot_id}/state")
+def set_coach_slot_state(
+    coach_id: int,
+    slot_id: int,
+    state: str = Form(...),
+    date: str = Form(...),
+    start: str = Form(""),
+    end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """设置教练在单个时间片的状态（可接客 / 在场不接客 / 不在场）。
+
+    设为不在场时级联取消该时段的私教预约并邀请改约。
+    """
+    if state not in ("available", "present_only", "absent"):
+        raise AppError("未知的状态", code=40000, http_status=400)
+    scheduling_service.admin_set_coach_state(db, coach_id, slot_id, state)
+    db.commit()
+    return _coaches_redirect(date, start, end)
+
+
+@router.post("/coaches/{coach_id}/presence")
+def set_presence(
+    coach_id: int,
+    date: str = Form(...),
+    present: str = Form("1"),
+    start: str = Form(""),
+    end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    scheduling_service.bulk_set_presence(
+        db, dt.date.fromisoformat(date), [coach_id], present == "1"
+    )
+    db.commit()
+    return _coaches_redirect(date, start, end)
+
+
+# --------------------------------------------------------------------------
+@router.get("/announcements")
+def announcements(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    rows = db.scalars(
+        # MySQL 不支持 NULLS LAST，用两段排序表达同样的意思
+        select(Announcement).order_by(
+            Announcement.published_at.is_(None), Announcement.published_at.desc()
+        )
+    ).all()
+    items = []
+    for a in rows:
+        total = db.scalar(
+            select(func.count(Member.id)).where(Member.status == "active")
+        ) or 0
+        items.append({"announcement": a, "read_total": total})
+    return _render(
+        request, "admin/announcements.html", {"items": items}, staff
+    )
+
+
+@router.get("/announcements/{ann_id}/edit")
+def edit_announcement_form(
+    ann_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """公告编辑页。"""
+    ann = message_service.get_announcement(db, ann_id)
+    return _render(
+        request,
+        "admin/announcement_edit.html",
+        {"a": ann},
+        staff,
+    )
+
+
+@router.post("/announcements/{ann_id}/edit")
+def edit_announcement_save(
+    ann_id: int,
+    title: str = Form(...),
+    body: str = Form(...),
+    scope_type: str = Form("all"),
+    pinned: str = Form(""),
+    strong_alert: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    ann = message_service.get_announcement(db, ann_id)
+    message_service.update_announcement(
+        db,
+        ann,
+        title=title,
+        body=body,
+        scope_type=scope_type,
+        pinned=bool(pinned),
+        strong_alert=bool(strong_alert),
+    )
+    db.commit()
+    return RedirectResponse("/admin/announcements", status_code=303)
+
+
+@router.post("/announcements/{ann_id}/delete")
+def delete_announcement(
+    ann_id: int,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    message_service.delete_announcement(db, ann_id)
+    db.commit()
+    return RedirectResponse("/admin/announcements", status_code=303)
+
+
+@router.post("/announcements")
+def create_announcement(
+    title: str = Form(...),
+    body: str = Form(...),
+    scope_type: str = Form("all"),
+    pinned: str = Form(""),
+    strong_alert: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    message_service.publish_announcement(
+        db,
+        title=title,
+        body=body,
+        publisher_id=staff.id,
+        scope_type=scope_type,
+        pinned=bool(pinned),
+        strong_alert=bool(strong_alert),
+    )
+    db.commit()
+    return RedirectResponse("/admin/announcements", status_code=303)
+
+
+# --------------------------------------------------------------------------
+@router.get("/attendance")
+def attendance(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+    date: str | None = None,  # 兼容旧链接的单日查询
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    today = dt.date.today()
+    if start or end:
+        day_start = dt.date.fromisoformat(start) if start else today
+        day_end = dt.date.fromisoformat(end) if end else day_start
+    else:
+        day_start = day_end = dt.date.fromisoformat(date) if date else today
+    if day_end < day_start:
+        day_start, day_end = day_end, day_start
+
+    slots = scheduling_service.list_slots_between(db, day_start, day_end)
+    rows = []
+    days = []  # 按天分组：[{date, rows}]
+    for slot in slots:
+        bookings = db.scalars(
+            select(Booking).where(Booking.time_slot_id == slot.id).order_by(Booking.id)
+        ).all()
+        for b in bookings:
+            checker = db.get(Member, b.checked_in_by) if b.checked_in_by else None
+            bt = db.get(BoatType, b.boat_type_id)
+            row = {
+                "booking": b,
+                "slot": slot,
+                "member_name": b.actual_name,
+                "course_type": "私教课" if b.coach_id else "自由训练",
+                "boat_type": bt.name if bt else "",
+                "status_text": booking_service._status_text(b.status),
+                "checker_name": checker.name if checker else "",
+            }
+            rows.append(row)
+            if days and days[-1]["date"] == slot.date:
+                days[-1]["rows"].append(row)
+            else:
+                days.append({"date": slot.date, "rows": [row]})
+    counts = {"attended": 0, "absent": 0, "adjusted": 0, "booked": 0, "cancelled": 0}
+    for r in rows:
+        counts[r["booking"].status] = counts.get(r["booking"].status, 0) + 1
+    return _render(
+        request,
+        "admin/attendance.html",
+        {
+            "rows": rows,
+            "days": days,
+            "counts": counts,
+            "start": day_start.isoformat(),
+            "end": day_end.isoformat(),
+            "date": day_start.isoformat(),  # 兼容模板旧引用
+        },
+        staff,
+    )
+
+
+# --------------------------------------------------------------------------
+# 登录
+# --------------------------------------------------------------------------
+@router.get("/login")
+def login_form(request: Request, db: Session = Depends(get_db)):
+    """后台登录页。"""
+    return _render(request, "admin/login.html", {"error": None}, _ANON)
+
+
+@router.post("/login")
+def login_submit(
+    request: Request,
+    phone: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """手机号 + 密码登录，成功后把令牌写进 HttpOnly Cookie。"""
+    member = db.scalars(select(Member).where(Member.phone == phone)).first()
+    if (
+        member is None
+        or not member.is_admin
+        or not verify_password(password, member.password_hash)
+    ):
+        return _render(
+            request,
+            "admin/login.html",
+            {"error": "手机号或密码不正确，或该账号没有管理权限"},
+            _ANON,
+            status=401,
+        )
+    token = issue_token(member)
+    response = RedirectResponse("/admin", status_code=303)
+    response.set_cookie(
+        ADMIN_COOKIE,
+        token,
+        httponly=True,
+        samesite="lax",
+        max_age=30 * 24 * 3600,
+    )
+    return response
+
+
+@router.get("/logout")
+def logout():
+    response = RedirectResponse("/admin/login", status_code=303)
+    response.delete_cookie(ADMIN_COOKIE)
+    return response

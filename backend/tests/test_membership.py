@@ -1,0 +1,189 @@
+"""Task 3.x：会员档案、绑定匹配、资格校验、可见性裁剪与审计。"""
+
+import datetime as dt
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.errors import Conflict
+from app.models import Member
+from app.security.auth import issue_token
+from app.services import members as member_service
+from app.services.wechat import reset_code2session_override, set_code2session_override
+
+OPENID = "openid-test-001"
+
+
+@pytest.fixture(autouse=True)
+def _fake_wechat():
+    set_code2session_override(lambda code: {"openid": OPENID, "session_key": "sk"})
+    yield
+    reset_code2session_override()
+
+
+def _create(db, **kw):
+    m = member_service.create_member(
+        db,
+        name=kw.get("name", "张三"),
+        id_type=kw.get("id_type", "id_card"),
+        id_number=kw.get("id_number", "330106199001011234"),
+        phone=kw.get("phone", "13800000001"),
+        ec_name=kw.get("ec_name", "张父"),
+        ec_relation=kw.get("ec_relation", "父亲"),
+        ec_phone=kw.get("ec_phone", "13900000001"),
+        membership_start=kw.get("membership_start", dt.date(2026, 1, 1)),
+        membership_end=kw.get("membership_end", dt.date(2026, 12, 31)),
+        is_coach=kw.get("is_coach", False),
+        role_bits=kw.get("role_bits"),
+    )
+    # 绑定微信后状态转为 active，才能拿到可用令牌
+    member_service.bind_openid(db, m, kw.get("openid", f"openid-{m.id}"))
+    db.commit()
+    return m
+
+
+def _auth(member):
+    return {"Authorization": f"Bearer {issue_token(member)}"}
+
+
+# ---------------------------------------------------------------- 3.1 档案
+def test_create_member_and_read_back(db):
+    m = _create(db)
+    assert m.id is not None
+    assert m.status == "active"
+    view = member_service.member_view(m, role="staff")
+    assert view["id_number"] == "330106199001011234"
+    assert view["id_number_masked"] == "3301**********1234"
+
+
+def test_set_membership(db):
+    m = _create(db)
+    member_service.set_membership(db, m.id, dt.date(2026, 3, 1), dt.date(2027, 3, 1))
+    db.commit()
+    assert m.membership_start == dt.date(2026, 3, 1)
+    assert m.membership_end == dt.date(2027, 3, 1)
+
+
+def test_membership_end_before_start_is_rejected(db):
+    m = _create(db)
+    with pytest.raises(Conflict):
+        member_service.set_membership(db, m.id, dt.date(2027, 1, 1), dt.date(2026, 1, 1))
+
+
+# ---------------------------------------------------------------- 3.2 资格
+def test_membership_validity_window(db):
+    m = _create(db, membership_start=dt.date(2026, 1, 1), membership_end=dt.date(2026, 12, 31))
+    assert member_service.is_membership_valid(m, dt.date(2026, 6, 1)) is True
+    assert member_service.is_membership_valid(m, dt.date(2025, 12, 31)) is False
+    assert member_service.is_membership_valid(m, dt.date(2027, 1, 1)) is False
+
+
+def test_expired_member_cannot_book(db):
+    m = _create(db, membership_end=dt.date(2026, 6, 30))
+    m.safety_confirmed_at = dt.datetime.now()
+    with pytest.raises(Conflict, match="过期"):
+        member_service.assert_booking_allowed(m, dt.date(2026, 7, 1))
+
+
+def test_safety_notice_required_before_booking(db):
+    m = _create(db)
+    with pytest.raises(Conflict, match="安全须知"):
+        member_service.assert_booking_allowed(m, dt.date(2026, 6, 1))
+
+
+# ---------------------------------------------------------------- 3.3 绑定
+def test_login_matches_by_phone_and_full_id(client: TestClient, db):
+    """首次绑定：完整手机号 + 完整证件号（盲索引匹配加密存储）。"""
+    _create(db, name="张三", phone="13800000001", id_number="330106199001011234")
+    resp = client.post(
+        "/api/auth/login",
+        json={
+            "code": "any",
+            "phone": "13800000001",
+            "id_number": "330106199001011234",
+            "id_type": "id_card",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["code"] == 0
+    assert body["data"]["token"]
+    member = db.scalars(select(Member)).first()
+    assert member.openid == OPENID
+    assert member.status == "active"
+
+
+def test_login_matches_passport(client: TestClient, db):
+    _create(db, name="护照户", phone="13800000009", id_number="E12345678", id_type="passport")
+    resp = client.post(
+        "/api/auth/login",
+        json={
+            "code": "any",
+            "phone": "13800000009",
+            "id_number": "E12345678",
+            "id_type": "passport",
+        },
+    )
+    assert resp.status_code == 200
+
+
+def test_login_matches_by_id_tail(client: TestClient, db):
+    """只给证件后四位：完整证件号校验不通过（绑定必须完整证件号）。"""
+    _create(db, id_number="330106199001011234", phone="13800000001")
+    resp = client.post(
+        "/api/auth/login",
+        json={"code": "any", "phone": "13800000001", "id_number": "1234"},
+    )
+    assert resp.status_code == 404
+
+
+def test_login_does_not_self_register(client: TestClient, db):
+    resp = client.post(
+        "/api/auth/login",
+        json={"code": "any", "phone": "13999999999", "id_number": "999999999999"},
+    )
+    assert resp.status_code == 404
+    assert db.scalars(select(Member)).all() == []
+
+
+
+def test_cancel_account_scrubs_identity(client: TestClient, db):
+    m = _create(db)
+    member_service.bind_openid(db, m, OPENID)
+    db.commit()
+    resp = client.post("/api/members/me/cancel", headers=_auth(m))
+    assert resp.status_code == 200
+    db.refresh(m)
+    assert m.status == "cancelled"
+    assert m.openid is None
+    assert m.id_number_enc == ""
+    assert m.ec_phone_enc is None
+
+
+# ---------------------------------------------------------------- 3.8 安全须知
+def test_safety_notice_confirm(client: TestClient, db):
+    m = _create(db)
+    resp = client.post("/api/members/me/safety-confirm", headers=_auth(m))
+    assert resp.status_code == 200
+    db.refresh(m)
+    assert m.safety_confirmed_at is not None
+
+def test_booking_blocked_without_emergency_contact(db):
+    """规格 membership-1：紧急联系人缺失时不允许预约。"""
+    m = member_service.create_member(
+        db,
+        name="无紧急联系人",
+        id_type="id_card",
+        id_number="330106199001018888",
+        phone="13800009999",
+        membership_start=dt.date.today(),
+        membership_end=dt.date.today() + dt.timedelta(days=365),
+    )
+    m.safety_confirmed_at = dt.datetime.now()
+    member_service.bind_openid(db, m, f"openid-{m.id}")  # 转为 active
+    db.commit()
+    with pytest.raises(Conflict, match="紧急联系人"):
+        member_service.assert_booking_allowed(
+            m, dt.date.today() + dt.timedelta(days=3)
+        )

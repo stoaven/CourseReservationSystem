@@ -1,0 +1,36 @@
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 32rpx 0;
+}
+.link {
+  color: #0f3d5c;
+  font-size: 26rpx;
+}
+.msg-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.msg-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  flex: 1;
+}
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #e74c3c;
+}
+.msg-body {
+  font-size: 27rpx;
+  line-height: 1.6;
+  color: #33475b;
+  white-space: pre-wrap;
+}
+.foot {
+  margin-top: 14rpx;
+}

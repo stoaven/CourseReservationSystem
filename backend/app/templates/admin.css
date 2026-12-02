@@ -1,0 +1,192 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+       background: #f4f6f8; color: #1f2d3d; font-size: 14px; }
+.side { position: fixed; inset: 0 auto 0 0; width: 200px; background: #0f3d5c; color: #fff;
+        padding: 20px 0; display: flex; flex-direction: column; }
+.brand { padding: 0 20px 20px; font-size: 17px; font-weight: 600; line-height: 1.4; }
+.brand span { font-size: 13px; font-weight: 400; opacity: .75; }
+.side nav { flex: 1; }
+.side nav a { display: block; padding: 11px 20px; color: #cfe0ec; text-decoration: none; }
+.side nav a:hover { background: #17496e; color: #fff; }
+.who { padding: 14px 20px 0; font-size: 12px; opacity: .7; border-top: 1px solid #2a5a7d; }
+.main { margin-left: 200px; padding: 24px 32px 60px; }
+h1 { font-size: 21px; margin: 0 0 20px; color: #0f3d5c; }
+h2 { font-size: 16px; margin: 26px 0 10px; color: #0f3d5c; }
+.panel { background: #fff; border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
+         box-shadow: 0 1px 4px rgba(15,61,92,.07); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef1f3; }
+th { color: #5a6b7d; font-weight: 600; background: #fafbfc; }
+form.inline { display: inline; }
+input, select, textarea { padding: 7px 9px; border: 1px solid #d5dde3; border-radius: 5px;
+                          font-size: 13px; font-family: inherit; background: #fff; }
+input[type="checkbox"] { padding: 0; margin: 0 6px 0 0; width: auto; vertical-align: -2px; }
+textarea { width: 100%; min-height: 90px; }
+button { padding: 7px 14px; border: 0; border-radius: 5px; background: #0f3d5c; color: #fff;
+         font-size: 13px; cursor: pointer; }
+button.ghost, a.ghost {
+  background: #fff;
+  color: #0f3d5c;
+  border: 1px solid #0f3d5c;
+  border-radius: 5px;
+  padding: 7px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+}
+a.ghost:hover { background: #f2f6f9; }
+.grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.grid > div { display: flex; flex-direction: column; gap: 5px; }
+label { font-size: 12px; color: #5a6b7d; }
+.empty { color: #8a949c; padding: 22px 0; text-align: center; }
+.stat { display: flex; gap: 16px; }
+.stat > div { background: #fff; border-radius: 8px; padding: 16px 20px; flex: 1;
+              box-shadow: 0 1px 4px rgba(15,61,92,.07); }
+.stat b { display: block; font-size: 25px; color: #0f3d5c; }
+.stat span { font-size: 12px; color: #5a6b7d; }
+.flash { background: #fdecec; color: #c0392b; padding: 10px 14px; border-radius: 6px;
+         margin-bottom: 14px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px;
+       background: #e8f0f6; color: #0f3d5c; }
+.tag.warn { background: #fdecec; color: #c0392b; }
+.login-panel { max-width: 420px; margin: 60px auto; }
+.login-panel .field { margin-bottom: 20px; }
+.login-panel label { display: block; margin-bottom: 6px; }
+.login-panel input { width: 100%; }
+.login-panel .tip { margin-top: 20px; line-height: 1.6; }
+/* 教练档期：状态块即按钮，点击循环切换三态 */
+.state-chip {
+  display: inline-block;
+  min-width: 96px;
+  text-align: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-family: inherit;
+}
+.state-chip.chip-available {
+  background: #0f3d5c;
+  color: #ffffff;
+}
+.state-chip.chip-present_only {
+  background: #eaf3f8;
+  color: #0f3d5c;
+  border-color: #9dc3d9;
+}
+.state-chip.chip-absent {
+  background: #fdecec;
+  color: #c0392b;
+  border-color: #eab6b0;
+}
+.state-chip:hover { opacity: 0.85; }
+.chip-legend { padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 9px}
+.chip-legend.chip-available { background: #0f3d5c; color: #fff; }
+.chip-legend.chip-present_only { background: #eaf3f8; color: #0f3d5c; }
+.chip-legend.chip-absent { background: #fdecec; color: #c0392b; }
+.edit-dialog { border: 0; border-radius: 10px; padding: 22px 26px; width: 720px;
+               max-width: 92vw; max-height: 86vh; }
+.edit-dialog::backdrop { background: rgba(15, 61, 92, 0.45); }
+.edit-dialog h2 { margin: 0 0 16px; }
+
+/* ── 成员管理：列表工具条与弹窗排版 ── */
+.list-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.search-form { display: flex; gap: 10px; flex: 1; }
+.search-form input { flex: 1; max-width: 360px; }
+
+.dialog-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.dialog-form .full { grid-column: 1 / -1; }
+.dialog-form label { display: block; margin-bottom: 5px; }
+.dialog-form input, .dialog-form select { width: 100%; }
+.dialog-form input[disabled] { background: #f2f5f7; color: #8a949c; }
+
+.dialog-head { display: flex; justify-content: space-between; align-items: center; }
+.dialog-head h2 { margin: 0; border: 0; padding: 0; }
+.dialog-close { background: none; border: 0; font-size: 20px; color: #8a949c;
+                cursor: pointer; line-height: 1; padding: 2px 6px; }
+.dialog-close:hover { color: #c0392b; }
+
+.dialog-section { grid-column: 1 / -1; border-top: 1px solid #eef1f3; padding-top: 10px;
+                  font-size: 13px; font-weight: 600; color: #0f3d5c; }
+
+.role-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.role-opt { font-size: 13px; display: flex; align-items: center; gap: 5px; margin: 0; }
+.role-opt input { width: auto; }
+
+.dialog-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end;
+                  gap: 10px; margin-top: 4px; }
+.eye { background: none; border: 0; cursor: pointer; font-size: 14px;
+       padding: 0 2px; vertical-align: middle; opacity: .6; }
+.eye:hover { opacity: 1; }
+
+/* ── 操作列与新增成员按钮的右缘对齐 ──
+   panel 内边距 20px、单元格内边距 10px：工具条补 10px 使
+   「新增成员」按钮与操作列按钮右缘落在同一条线上 */
+.list-bar { padding-right: 30px; }
+.ops { text-align: right; white-space: nowrap; }
+.ops-group { display: flex; justify-content: right; gap: 8px; }
+.ops-group form.inline { margin: 0; }
+
+/* ── 考勤报表：按天分组 ── */
+.day-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  background: #f2f7fa;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 18px 0 8px;
+}
+.panel .day-band:first-child { margin-top: 0; }
+.day-name { font-size: 13px; font-weight: 600; color: #0f3d5c; }
+.day-count { font-size: 12px; color: #5a6b7d; }
+
+/* ── 教练档期：全日批量列与右缘对齐 ── */
+.day-batch { text-align: right; white-space: nowrap; }
+.day-batch form.inline { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ── 可预约时间范围：未来 7 天时段预览 ── */
+.slot-preview td { vertical-align: middle; }
+.pv-date { white-space: nowrap; font-weight: 600; color: #0f3d5c; }
+.slot-chip {
+  display: inline-block;
+  background: #f2f7fa;
+  border: 1px solid #dbe7ee;
+  border-radius: 999px;
+  padding: 4px 12px;
+  margin: 2px 4px 2px 0;
+  font-size: 12px;
+  color: #33475b;
+  font-variant-numeric: tabular-nums;
+  min-width: 112px;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ── 时段预览：单时段删除 ── */
+.slot-del { display: inline; }
+.slot-del-btn {
+  border: 0;
+  background: none;
+  color: #8a949c;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 0 0 3px;
+  vertical-align: middle;
+  font-family: inherit;
+}
+.slot-del-btn:hover { color: #c0392b; }
+
+/* ── 已处理操作的按钮置灰 ── */
+button.ghost[disabled] {
+  background: #f2f5f7;
+  color: #b0b9c2;
+  border-color: #e2e8ec;
+  cursor: not-allowed;
+}

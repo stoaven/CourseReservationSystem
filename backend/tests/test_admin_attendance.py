@@ -1,0 +1,230 @@
+"""后台考勤操作（签到 / 取消）的逻辑测试。
+
+覆盖：正常流、状态机防呆、艇位释放、消息通知、代约场景、
+取消后重新预约、查询范围保持、权限入口。
+"""
+
+import datetime as dt
+
+from sqlalchemy import select
+
+from app.models import Booking, Message, SlotBoatUsage
+from app.security.password import hash_password
+from app.services import booking as booking_service
+from tests.factories import make_boat_types, make_boats, make_member, make_usage
+
+FUTURE = dt.date.today() + dt.timedelta(days=3)
+
+
+def _staff(db, phone="13900000888"):
+    m = make_member(
+        db, name="考勤管理员", phone=phone, role_bits=7
+    )
+    m.password_hash = hash_password("s3cret-pass")
+    m.status = "active"
+    db.commit()
+    return m
+
+
+def _login(client, phone="13900000888"):
+    resp = client.post(
+        "/admin/login",
+        data={"phone": phone, "password": "s3cret-pass"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+
+
+def _world(db):
+    types = make_boat_types(db)
+    make_boats(db, types)
+    slot = dt.date.today() + dt.timedelta(days=3)
+    from app.models import TimeSlot
+
+    s = TimeSlot(date=slot, start_time=dt.time(8, 0), end_time=dt.time(10, 0))
+    db.add(s)
+    db.flush()
+    make_usage(db, s, types)
+    member = make_member(db, phone="13800000001")
+    member.safety_confirmed_at = dt.datetime.now()
+    other = make_member(db, name="李四", phone="13800000002")
+    other.safety_confirmed_at = dt.datetime.now()
+    staff = _staff(db)
+    db.flush()
+    return {"types": types, "slot": s, "member": member, "other": other, "staff": staff}
+
+
+def _book(db, world, actor, **kw):
+    args = {
+        "actor": actor,
+        "time_slot_id": world["slot"].id,
+        "boat_type_id": world["types"]["2x"].id,
+    }
+    args.update(kw)
+    return booking_service.submit_booking(db, **args)
+
+
+def _usage(db, world):
+    return db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == world["slot"].id,
+            SlotBoatUsage.boat_type_id == world["types"]["2x"].id,
+        )
+    ).first()
+
+
+def test_checkin_marks_attended_and_records_staff(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    db.commit()
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/checkin", follow_redirects=False
+    )
+    assert resp.status_code == 303
+    b = db.get(Booking, result["booking_id"])
+    assert b.status == "attended"
+    assert b.checked_in_by == w["staff"].id
+    assert b.checked_in_at is not None
+
+
+def test_checkin_rejects_already_cancelled(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    booking_service.cancel_booking(db, db.get(Booking, result["booking_id"]))
+    db.commit()
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/checkin", follow_redirects=False
+    )
+    assert resp.status_code == 400
+
+
+def test_checkin_rejects_twice(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    client.post(f"/admin/attendance/{result['booking_id']}/checkin")
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/checkin", follow_redirects=False
+    )
+    assert resp.status_code == 400
+
+
+def test_checkin_missing_booking_400(client, db):
+    _world(db)
+    _login(client)
+    resp = client.post("/admin/attendance/99999/checkin", follow_redirects=False)
+    assert resp.status_code == 400
+
+
+def test_cancel_releases_boat_and_notifies_member(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    db.commit()
+    assert _usage(db, w).used == 1
+
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/cancel", follow_redirects=False
+    )
+    assert resp.status_code == 303
+    b = db.get(Booking, result["booking_id"])
+    assert b.status == "cancelled"
+    assert b.boat_id is None                    # 艇位释放
+    assert b.cancelled_boat_id is not None      # 原艇号留档
+    assert b.cancelled_by == w["staff"].id
+    assert _usage(db, w).used == 0              # 库存归还
+    msg = db.scalars(
+        select(Message).where(
+            Message.member_id == w["member"].id,
+            Message.type == "booking_cancelled",
+        )
+    ).all()
+    assert len(msg) == 1                        # 会员收到取消通知
+
+
+def test_cancel_proxy_booking_notifies_actual_user(client, db):
+    """管理员取消代约：通知实际下水人，cancelled_user_id 留档。"""
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"], actual_user_id=w["other"].id)
+    b = db.get(Booking, result["booking_id"])
+    db.commit()
+    resp = client.post(
+        f"/admin/attendance/{b.id}/cancel", follow_redirects=False
+    )
+    assert resp.status_code == 303
+    db.expire_all()
+    b = db.get(Booking, b.id)
+    assert b.status == "cancelled"
+    assert b.cancelled_user_id == w["other"].id
+    msg = db.scalars(
+        select(Message).where(Message.member_id == w["other"].id)
+    ).all()
+    assert len(msg) == 1
+
+
+def test_cancel_then_rebook_same_slot_succeeds(client, db):
+    """取消后：同会员同时段的唯一约束解除、库存归还，可重新预约。"""
+    w = _world(db)
+    result = _book(db, w, w["member"])
+    booking_service.cancel_booking(db, db.get(Booking, result["booking_id"]))
+    db.commit()
+    again = _book(db, w, w["member"])
+    assert again["requires_confirm"] is False
+    assert _usage(db, w).used == 1
+
+
+def test_cancel_rejects_attended(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    client.post(f"/admin/attendance/{result['booking_id']}/checkin")
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/cancel", follow_redirects=False
+    )
+    assert resp.status_code == 400
+
+
+def test_page_shows_buttons_only_for_booked(client, db):
+    w = _world(db)
+    _login(client)
+    r1 = _book(db, w, w["member"])
+    db.commit()
+    client.post(f"/admin/attendance/{r1['booking_id']}/checkin")
+
+    resp = client.get(
+        f"/admin/attendance?start={FUTURE.isoformat()}&end={FUTURE.isoformat()}"
+    )
+    assert resp.status_code == 200
+    # 已签到行的按钮保留但置灰禁用（后端仍会 400 兜底）
+    assert ">签到<" in resp.text and "disabled" in resp.text
+
+
+def test_cancel_redirect_preserves_range(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    db.commit()
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/cancel",
+        data={"start": FUTURE.isoformat(), "end": FUTURE.isoformat()},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert f"start={FUTURE.isoformat()}" in resp.headers["location"]
+
+
+def test_admin_pages_require_login(client, db):
+    post_paths = ("/admin/attendance/1/checkin", "/admin/attendance/1/cancel")
+    for path in (
+        "/admin/attendance",
+        "/admin/attendance/1/checkin",
+        "/admin/attendance/1/cancel",
+    ):
+        if path in post_paths:
+            resp = client.post(path, follow_redirects=False)
+        else:
+            resp = client.get(path, follow_redirects=False)
+        assert resp.status_code in (303, 401, 403), (path, resp.status_code)

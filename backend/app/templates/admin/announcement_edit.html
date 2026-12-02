@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}编辑公告{% endblock %}
+{% block heading %}编辑公告{% endblock %}
+{% block content %}
+<div class="panel">
+  <form method="post" action="/admin/announcements/{{ a.id }}/edit" class="grid" style="flex-direction:column;align-items:stretch">
+    <div><label>标题</label><input name="title" value="{{ a.title }}" required></div>
+    <div><label>正文</label><textarea name="body" required>{{ a.body }}</textarea></div>
+    <div><label>范围</label>
+      <select name="scope_type">
+        <option value="all" {{ 'selected' if a.scope_type == 'all' }}>全体</option>
+        <option value="by_coach" {{ 'selected' if a.scope_type == 'by_coach' }}>仅教练</option>
+        <option value="by_boat_type" {{ 'selected' if a.scope_type == 'by_boat_type' }}>按艇型（带标签）</option>
+      </select>
+    </div>
+    <div>
+      <label><input type="checkbox" name="pinned" value="1" {{ 'checked' if a.pinned }}> 置顶</label>
+      <label><input type="checkbox" name="strong_alert" value="1" {{ 'checked' if a.strong_alert }}> 强提醒</label>
+    </div>
+    <div><button type="submit">保存</button>
+      <a href="/admin/announcements" style="margin-left:10px;color:#0f3d5c">返回列表</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}公告{% endblock %}
+{% block heading %}公告发布与已读率{% endblock %}
+{% block content %}
+<h2>发布公告</h2>
+<div class="panel">
+  <form method="post" action="/admin/announcements" class="grid" style="flex-direction:column;align-items:stretch">
+    <div><label>标题</label><input name="title" required></div>
+    <div><label>正文</label><textarea name="body" required></textarea></div>
+    <div><label>范围</label>
+      <select name="scope_type">
+        <option value="all">全体</option>
+        <option value="by_coach">仅教练</option>
+        <option value="by_boat_type">按艇型（带标签）</option>
+      </select>
+    </div>
+    <div>
+      <label><input type="checkbox" name="pinned" value="1"> 置顶</label>
+      <label><input type="checkbox" name="strong_alert" value="1"> 强提醒（下次登录弹出）</label>
+    </div>
+    <div><button type="submit">发布</button></div>
+  </form>
+</div>
+
+<h2>已发布</h2>
+<div class="panel">
+  <table>
+    <tr><th>标题</th><th>范围</th><th>发布时间</th><th>置顶</th><th>强提醒</th><th class="ops">操作</th></tr>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.announcement.title }}</td>
+      <td>{{ item.announcement.scope_type }}</td>
+      <td>{{ item.announcement.published_at }}</td>
+      <td>{{ '是' if item.announcement.pinned else '' }}</td>
+      <td>{{ '是' if item.announcement.strong_alert else '' }}</td>
+      <td class="ops">
+        <div class="ops-group">
+          <a class="ghost" href="/admin/announcements/{{ item.announcement.id }}/edit">修改</a>
+          <form class="inline" method="post" action="/admin/announcements/{{ item.announcement.id }}/delete"
+                onsubmit="return confirm('确定删除这条公告吗？删除后不可恢复。')">
+            <button class="ghost" type="submit">删除</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not items %}<div class="empty">还没有公告</div>{% endif %}
+</div>
+{% endblock %}

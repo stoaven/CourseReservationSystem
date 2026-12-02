@@ -1,0 +1,56 @@
+<view class="edit-page">
+  <view class="card">
+    <view class="avatar-row">
+      <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="chooseAvatar" />
+      <view wx:else class="avatar avatar-default" bindtap="chooseAvatar">👤</view>
+      <view class="avatar-chip" bindtap="chooseAvatar">点头像可更换</view>
+    </view>
+
+    <view class="field">
+      <text class="label">姓名<text class="req"> *</text></text>
+      <input class="input" value="{{form.name}}" bindinput="onNameInput" />
+    </view>
+    <view class="field">
+      <text class="label">昵称</text>
+      <input class="input" value="{{form.nickname}}" bindinput="onNicknameInput" />
+    </view>
+    <view class="field">
+      <text class="label">性别</text>
+      <picker mode="selector" range="{{genderOptions}}" value="{{genderIndex}}" bindchange="onGenderChange">
+        <view class="input picker">{{genderOptions[genderIndex]}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">手机号<text class="req"> *</text></text>
+      <input class="input" type="number" maxlength="11" value="{{form.phone}}" bindinput="onPhoneInput" />
+    </view>
+    <view class="field">
+      <text class="label">证件类型</text>
+      <picker mode="selector" range="{{idTypeOptions}}" value="{{idTypeIndex}}" bindchange="onIdTypeChange">
+        <view class="input picker">{{idTypeOptions[idTypeIndex]}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">证件号</text>
+      <input class="input" value="{{form.id_number}}" bindinput="onIdNumberInput" />
+    </view>
+
+    <view class="section">紧急联系人</view>
+    <view class="field">
+      <text class="label">姓名<text class="req"> *</text></text>
+      <input class="input" value="{{form.ec_name}}" bindinput="onEcNameInput" />
+    </view>
+    <view class="field">
+      <text class="label">关系</text>
+      <input class="input" value="{{form.ec_relation}}" bindinput="onEcRelationInput" />
+    </view>
+    <view class="field">
+      <text class="label">紧急联系电话<text class="req"> *</text></text>
+      <input class="input" type="number" value="{{form.ec_phone}}" bindinput="onEcPhoneInput" />
+    </view>
+
+    <view class="save-btn {{saving ? 'disabled' : ''}}" bindtap="save">
+      {{saving ? '保存中…' : '保存修改'}}
+    </view>
+  </view>
+</view>

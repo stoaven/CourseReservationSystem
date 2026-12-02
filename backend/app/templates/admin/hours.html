@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}可预约时间范围{% endblock %}
+{% block heading %}可预约时间范围{% endblock %}
+{% block content %}
+<div class="panel">
+  <p class="muted">
+    同一日期的窗口重叠时按优先级取：<b>日期例外 &gt; 日期设置 &gt; 星期几设置</b>。
+    高优先级窗口覆盖重叠部分，低优先级只保留未被覆盖的剩余段（不足 2 小时或不是
+    2 小时整数倍时丢弃）。「关闭当日」例外优先级最高，直接整日不开放。
+  </p>
+</div>
+
+<h2>① 按星期几设置（长期）</h2>
+<div class="panel">
+  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px">
+    <div><label>星期</label>
+      <select name="weekday">
+        {% for w in weekdays %}<option value="{{ loop.index0 }}">{{ w }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>开始</label><input type="time" name="start_time" value="08:00" required></div>
+    <div><label>结束</label><input type="time" name="end_time" value="12:00" required></div>
+    <div><button type="submit">新增窗口</button></div>
+  </form>
+  <table>
+    <tr><th>星期</th><th>时段</th><th>启用</th><th class="ops">操作</th></tr>
+    {% for w in weekly_windows %}
+    <tr>
+      <td>{{ weekdays[w.weekday] }}</td>
+      <td>{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}</td>
+      <td>{{ '是' if w.enabled else '否' }}</td>
+      <td class="ops">
+        <form class="inline" method="post" action="/admin/hours/{{ w.id }}/delete">
+          <button class="ghost" type="submit">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not weekly_windows %}<div class="empty">尚未配置长期窗口</div>{% endif %}
+</div>
+
+<h2>② 按日期设置（临时）</h2>
+<div class="panel">
+  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px">
+    <div><label>生效起</label><input type="date" name="valid_from" required></div>
+    <div><label>生效止</label><input type="date" name="valid_to" required></div>
+    <div><label>星期</label>
+      <select name="weekday">
+        {% for w in weekdays %}<option value="{{ loop.index0 }}">{{ w }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>开始</label><input type="time" name="start_time" value="07:00" required></div>
+    <div><label>结束</label><input type="time" name="end_time" value="11:00" required></div>
+    <div><button type="submit">新增日期窗口</button></div>
+  </form>
+  <table>
+    <tr><th>生效起</th><th>生效止</th><th>星期</th><th>时段</th><th>启用</th><th class="ops">操作</th></tr>
+    {% for w in dated_windows %}
+    <tr>
+      <td>{{ w.valid_from }}</td>
+      <td>{{ w.valid_to }}</td>
+      <td>{{ weekdays[w.weekday] }}</td>
+      <td>{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}</td>
+      <td>{{ '是' if w.enabled else '否' }}</td>
+      <td class="ops">
+        <form class="inline" method="post" action="/admin/hours/{{ w.id }}/delete">
+          <button class="ghost" type="submit">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not dated_windows %}<div class="empty">尚未配置日期窗口</div>{% endif %}
+</div>
+
+<h2>③ 日期例外（单日）</h2>
+<div class="panel">
+  <form method="post" action="/admin/hours/exceptions" class="grid" style="margin-bottom:16px">
+    <div><label>日期</label><input type="date" name="date" required></div>
+    <div><label>类型</label>
+      <select name="mode"><option value="closed">关闭当日</option><option value="extra">加开时段</option></select>
+    </div>
+    <div><label>开始（加开时填）</label><input type="time" name="start_time"></div>
+    <div><label>结束（加开时填）</label><input type="time" name="end_time"></div>
+    <div><button type="submit">新增例外</button></div>
+  </form>
+  <table>
+    <tr><th>日期</th><th>类型</th><th>时段</th><th class="ops">操作</th></tr>
+    {% for e in exceptions %}
+    <tr>
+      <td>{{ e.date.strftime('%Y-%m-%d') }}</td>
+      <td>{{ '关闭当日' if e.mode == 'closed' else '加开时段' }}</td>
+      <td>{{ e.start_time.strftime('%H:%M') if e.start_time else '-' }}</td>
+      <td class="ops">
+        <form class="inline" method="post" action="/admin/hours/exceptions/{{ e.id }}/delete">
+          <button class="ghost" type="submit">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not exceptions %}<div class="empty">暂无例外</div>{% endif %}
+</div>
+
+<h2>生成时间片</h2>
+<div class="panel">
+  <form method="post" action="/admin/hours/generate" class="grid">
+    <div><label>生成未来天数</label><input type="number" name="days" value="7" min="1" max="60"></div>
+    <div><button type="submit">立即生成</button></div>
+  </form>
+</div>
+
+<h2>未来 7 天可约时段</h2>
+<div class="panel">
+  <table class="slot-preview">
+    <tr><th>日期</th><th>可约时段</th></tr>
+    {% for d in slot_days %}
+    <tr>
+      <td class="pv-date">{{ d.date.strftime('%Y-%m-%d') }}</td>
+      <td>
+        {% for s in d.slots %}<span class="slot-chip">{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}{% if not s.active_bookings %}<form class="inline slot-del" method="post" action="/admin/hours/slots/{{ s.id }}/delete"><button class="slot-del-btn" type="submit" title="删除该时段">×</button></form>{% endif %}</span> {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not slot_days %}<div class="empty">未来 7 天还没有时间片，点上方「立即生成」</div>{% endif %}
+</div>
+{% endblock %}

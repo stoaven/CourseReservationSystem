@@ -1,0 +1,29 @@
+<view class="checkin">
+  <view class="card">
+    <view class="card-title">{{slotText}}</view>
+    <view class="muted">按艇逐条勾选到 / 缺勤，可将会员改派到空闲艇。</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <view wx:for="{{boats}}" wx:key="id" class="card boat">
+    <view class="boat-head">
+      <text class="boat-code">#{{item.boat_code}}</text>
+      <text class="boat-type">{{item.boat_type_name}}</text>
+      <text class="muted">{{item.count}} 人</text>
+    </view>
+    <view wx:for="{{item.bookings}}" wx:key="id" class="row">
+      <view class="who">
+        <text>{{item.actual_name}}</text>
+        <text wx:if="{{item.is_proxy}}" class="muted small"> (代 {{item.booked_by_name}})</text>
+        <text wx:if="{{item.actual_is_guest}}" class="tag tag-warn">访客</text>
+        <text class="muted small">{{item.status_text}}</text>
+      </view>
+      <view class="acts">
+        <view class="mini ok {{item.status === 'attended' ? 'on' : ''}}" data-id="{{item.id}}" data-status="attended" bindtap="mark">到</view>
+        <view class="mini no {{item.status === 'absent' ? 'on' : ''}}" data-id="{{item.id}}" data-status="absent" bindtap="mark">缺勤</view>
+        <view class="mini adj" data-id="{{item.id}}" bindtap="adjust">改派</view>
+      </view>
+    </view>
+  </view>
+</view>

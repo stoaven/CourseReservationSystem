@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}成员管理{% endblock %}
+{% block heading %}成员管理{% endblock %}
+
+{% macro role_checkboxes(flags) %}
+<div class="role-row">
+  {% for flag in flags %}
+  <label class="role-opt">
+    <input type="checkbox" name="roles" value="{{ flag.value }}"
+      {{ 'checked' if flag.checked }}>
+    {{ flag.label }}
+  </label>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# 新增与编辑共用的字段区。m 为 None 时是新增模式（可填姓名/手机/证件），否则是编辑模式（只读展示） #}
+{% macro member_fields(m, flags) %}
+<div class="dialog-section">基本信息</div>
+{% if m %}
+<div><label>姓名 *</label><input name="name" value="{{ m.name }}" required></div>
+<div><label>手机号 *</label><input name="phone" value="{{ m.phone }}" required></div>
+{% else %}
+<div><label>姓名 *</label><input name="name" required></div>
+<div><label>手机号 *</label><input name="phone" required></div>
+{% endif %}
+<div><label>证件类型</label>
+  <select name="id_type">
+    <option value="id_card" {{ 'selected' if (m and m.id_type != 'passport') or not m }}>身份证</option>
+    <option value="passport" {{ 'selected' if m and m.id_type == 'passport' }}>护照</option>
+  </select>
+</div>
+<div><label>证件号 *</label><input name="id_number" value="{{ m.id_number if m else '' }}" required></div>
+<div><label>昵称{% if not m %}（默认同姓名）{% endif %}</label>
+  <input name="nickname" value="{{ m.nickname or '' }}"></div>
+<div><label>性别</label>
+  <select name="gender">
+    <option value="">未填</option>
+    <option value="male" {{ 'selected' if m and m.gender == 'male' }}>男</option>
+    <option value="female" {{ 'selected' if m and m.gender == 'female' }}>女</option>
+    <option value="other" {{ 'selected' if m and m.gender == 'other' }}>其他</option>
+  </select>
+</div>
+<div><label>头像链接</label><input name="avatar_url" value="{{ m.avatar_url or '' }}"></div>
+
+<div class="dialog-section">权限（位掩码：会员1 教练2 管理4 散客8）</div>
+<div class="full">{{ role_checkboxes(flags) }}</div>
+
+<div class="dialog-section">安全与联络（紧急联系人为下水安全兜底信息）</div>
+<div><label>紧急联系人</label><input name="ec_name" value="{{ m.ec_name if m else '' }}"></div>
+<div><label>关系</label><input name="ec_relation" value="{{ m.ec_relation if m else '' }}"></div>
+<div><label>紧急电话</label><input name="ec_phone" value="{{ m.ec_phone if m else '' }}"></div>
+
+<div class="dialog-section">会员有效期（闭区间；散客/教练可不限）</div>
+<div><label>生效起</label><input type="date" name="membership_start"
+  value="{{ m.membership_start if m else '' }}"></div>
+<div><label>生效止</label><input type="date" name="membership_end"
+  value="{{ m.membership_end if m else '' }}"></div>
+{% endmacro %}
+
+{# 新增 / 编辑共用的弹窗外壳 #}
+{% macro member_dialog(id, action, title, submit_label, m, flags) %}
+<dialog id="{{ id }}" class="edit-dialog">
+  <form method="post" action="{{ action }}" class="dialog-form">
+    <div class="dialog-head full">
+      <h2>{{ title }}</h2>
+      <button type="button" class="dialog-close"
+              onclick="document.getElementById('{{ id }}').close()">×</button>
+    </div>
+    {{ member_fields(m, flags) }}
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('{{ id }}').close()">取消</button>
+      <button type="submit">{{ submit_label }}</button>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% block content %}
+<div class="panel list-bar">
+  <form method="get" action="/admin/members" class="search-form">
+    <input name="q" value="{{ q }}" placeholder="搜索姓名或手机号">
+    <button type="submit">搜索</button>
+  </form>
+  <button type="button" onclick="document.getElementById('create-dialog').showModal()">＋ 新增成员</button>
+</div>
+
+<div class="panel">
+  <table>
+    <tr>
+      <th>ID</th><th>姓名</th><th>昵称</th><th>性别</th><th>权限</th>
+      <th>手机号 <button class="eye" type="button" id="eye-phone" title="显示整列完整手机号"
+        onclick="toggleColumn('phone')">👁</button></th>
+      <th>证件号 <button class="eye" type="button" id="eye-idno" title="显示整列完整证件号（会记录审计日志）"
+        onclick="toggleColumn('idno')">👁</button></th>
+      <th>有效期</th><th>状态</th><th class="ops">操作</th>
+    </tr>
+    {% for m in members %}
+    <tr>
+      <td>{{ m.id }}</td>
+      <td>{{ m.name }}</td>
+      <td>{{ m.nickname or m.name }}</td>
+      <td>{{ {'male': '男', 'female': '女', 'other': '其他'}.get(m.gender, '—') }}</td>
+      <td>
+        {% for t in m.role_tags %}<span class="tag">{{ t }}</span>{% endfor %}
+      </td>
+      <td><span class="col-phone" data-id="{{ m.id }}">{{ m.phone_masked }}</span></td>
+      <td><span class="col-idno" data-id="{{ m.id }}">{{ m.id_number_masked }}</span></td>
+      <td>{{ m.membership_start }} ~ {{ m.membership_end }}</td>
+      <td>
+        {% if m.status == 'disabled' %}<span class="tag warn">已禁用</span>
+        {% elif m.status == 'active' %}正常
+        {% else %}{{ m.status }}{% endif %}
+      </td>
+      <td class="ops">
+        <div class="ops-group">
+          <button class="ghost" type="button"
+                  onclick="document.getElementById('edit-{{ m.id }}').showModal()">编辑</button>
+          {% if m.status == 'disabled' %}
+          <form class="inline" method="post" action="/admin/members/{{ m.id }}/status">
+            <input type="hidden" name="status" value="active">
+            <button class="ghost" type="submit">启用</button>
+          </form>
+          {% elif m.status != 'cancelled' %}
+          <form class="inline" method="post" action="/admin/members/{{ m.id }}/status">
+            <input type="hidden" name="status" value="disabled">
+            <button class="ghost" type="submit">禁用</button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not members %}<div class="empty">暂无成员</div>{% endif %}
+</div>
+
+{% for m in members %}
+{{ member_dialog('edit-' ~ m.id, '/admin/members/' ~ m.id ~ '/edit',
+                 '编辑成员：' ~ m.name, '确认保存', m, m.role_flags) }}
+{% endfor %}
+{{ member_dialog('create-dialog', '/admin/members', '新增成员', '确认新增', None, create_flags) }}
+
+<script>
+/** 表头眼睛：一次点击展开/收起整列完整手机号与证件号（走批量审计接口） */
+const _columnShown = {};
+function toggleColumn(kind) {
+  const spans = document.querySelectorAll(`.col-${kind}`);
+  const btn = document.getElementById(kind === 'phone' ? 'eye-phone' : 'eye-idno');
+  if (_columnShown[kind]) {
+    spans.forEach((el) => (el.textContent = el.dataset.masked));
+    btn.title = kind === 'phone' ? '显示整列完整手机号' : '显示整列完整证件号（会记录审计日志）';
+    _columnShown[kind] = false;
+    return;
+  }
+  const ids = Array.from(spans).map((el) => Number(el.dataset.id));
+  fetch('/api/admin/members/reveal', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ member_ids: ids })
+  })
+    .then((r) => r.json())
+    .then((body) => {
+      if (body.code !== 0) {
+        alert(body.message || '查看失败');
+        return;
+      }
+      const map = {};
+      body.data.items.forEach((it) => (map[it.id] = it));
+      spans.forEach((el) => {
+        el.dataset.masked = el.textContent;
+        const item = map[Number(el.dataset.id)];
+        el.textContent = kind === 'phone' ? (item ? item.phone : '—') : (item ? item.id_number : '—');
+      });
+      btn.title = '收起整列';
+      _columnShown[kind] = true;
+    })
+    .catch(() => alert('查看失败，请重试'));
+}
+</script>
+{% endblock %}

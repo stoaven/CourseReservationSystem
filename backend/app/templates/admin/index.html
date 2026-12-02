@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}首页{% endblock %}
+{% block heading %}今日概览{% endblock %}
+{% block content %}
+<div class="stat">
+  <div><b>{{ booking_count }}</b><span>今日预约</span></div>
+  <div><b>{{ slots|length }}</b><span>今日课次</span></div>
+  <div><b>{{ boat_count }}</b><span>在册艇</span></div>
+  <div><b>{{ member_count }}</b><span>会员</span></div>
+  <div><b>{{ unread }}</b><span>我的未读消息</span></div>
+</div>
+
+<h2>今日课次</h2>
+<div class="panel">
+  {% if slots %}
+  <table>
+    <tr><th>时段</th><th>日期</th></tr>
+    {% for s in slots %}
+    <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
+        <td>{{ s.date }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">今日暂无课次</div>{% endif %}
+</div>
+{% endblock %}

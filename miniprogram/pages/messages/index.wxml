@@ -1,0 +1,18 @@
+<view class="msgs">
+  <view class="bar">
+    <text class="muted">{{unread}} 条未读</text>
+    <text class="link" bindtap="readAll">全部标为已读</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:elif="{{list.length === 0}}" class="empty">暂无消息</view>
+
+  <view wx:for="{{list}}" wx:key="id" class="card msg" data-index="{{index}}" bindtap="onTap">
+    <view class="msg-head">
+      <text class="msg-title">{{item.title}}</text>
+      <text wx:if="{{!item.read_at}}" class="dot"></text>
+    </view>
+    <view class="msg-body">{{item.body}}</view>
+    <view class="muted foot">{{item.created_at_text}}</view>
+  </view>
+</view>

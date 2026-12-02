@@ -1,0 +1,241 @@
+.steps {
+  display: flex;
+  padding: 24rpx 24rpx 0;
+}
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.4;
+}
+.step.on {
+  opacity: 1;
+}
+.step-no {
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: #d3dce2;
+  color: #fff;
+  font-size: 24rpx;
+}
+.step.on .step-no {
+  background: #0f3d5c;
+}
+.step-label {
+  font-size: 22rpx;
+  margin-top: 8rpx;
+}
+.field {
+  margin-top: 28rpx;
+}
+.label {
+  font-size: 26rpx;
+  color: #5a6b7d;
+  display: block;
+  margin-bottom: 14rpx;
+}
+.picker {
+  background: #f2f5f7;
+  border-radius: 12rpx;
+  padding: 24rpx;
+}
+.slot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx;
+  border-radius: 12rpx;
+  background: #f2f5f7;
+  margin-bottom: 16rpx;
+}
+.slot.sel {
+  background: #e8f0f6;
+  border: 2rpx solid #0f3d5c;
+}
+.type {
+  padding: 24rpx;
+  border-radius: 12rpx;
+  background: #f2f5f7;
+  margin-top: 16rpx;
+}
+.type.sel {
+  background: #e8f0f6;
+  border: 2rpx solid #0f3d5c;
+}
+.type.disabled {
+  opacity: 0.5;
+}
+.type-label {
+  font-size: 30rpx;
+  color: #0f3d5c;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+.actions {
+  display: flex;
+  gap: 20rpx;
+  padding: 0 24rpx 60rpx;
+}
+.actions > view {
+  flex: 1;
+}
+
+/* ── 确认预约弹层 ── */
+.confirm-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 400rpx;
+}
+.confirm-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.confirm-title {
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 16rpx 6rpx;
+  border-bottom: 2rpx solid #f2f5f7;
+}
+.confirm-label {
+  font-size: 27rpx;
+  color: #8a949c;
+  flex-shrink: 0;
+}
+.confirm-value {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  text-align: right;
+  margin-left: 24rpx;
+}
+.confirm-tip {
+  margin-top: 22rpx;
+  background: #f2f7fa;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 24rpx;
+  color: #0f3d5c;
+  text-align: center;
+  font-weight: 600;
+}
+.confirm-tip.sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #b0b9c2;
+}
+.confirm-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 26rpx;
+}
+.confirm-cancel {
+  flex: 1;
+  text-align: center;
+  line-height: 84rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #cfd8de;
+  color: #5a6b7d;
+  font-size: 30rpx;
+}
+.confirm-ok {
+  flex: 1;
+  text-align: center;
+  line-height: 84rpx;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+/* ── 预约信息弹层 v2：hero 计时牌（全弹窗唯一强调元素） ── */
+.confirm-hero {
+  background: #0f3d5c;
+  border-radius: 20rpx;
+  padding: 34rpx 24rpx 30rpx;
+  text-align: center;
+  margin-bottom: 24rpx;
+}
+.hero-date {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.hero-time {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #cfe2ee;
+  margin-top: 10rpx;
+  letter-spacing: 6rpx;
+}
+.confirm-row:last-of-type {
+  border-bottom: 0;
+}
+
+/* ── 预约失败弹窗（与确认弹窗同一家族） ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120; /* 盖过确认弹层的 100 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 400rpx; /* 与确认弹窗一致：视觉中心上移 */
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.err-msg {
+  font-size: 30rpx;
+  color: #1f2d3d;
+  line-height: 1.7;
+  text-align: center;
+  padding: 8rpx 8rpx 30rpx;
+}
+.err-btn {
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+}

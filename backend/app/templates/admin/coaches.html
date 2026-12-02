@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}教练与档期{% endblock %}
+{% block heading %}教练与档期{% endblock %}
+{% block content %}
+<div class="panel">
+  <form method="get" action="/admin/coaches" class="grid" style="margin-bottom:14px">
+    <div><label>开始日期</label><input type="date" name="start" value="{{ start }}"></div>
+    <div><label>结束日期</label><input type="date" name="end" value="{{ end }}"></div>
+    <div><button type="submit">查看</button></div>
+  </form>
+  <p class="muted">
+    点击各时段的状态块循环切换：
+    <b class="chip-legend chip-available">可接私教</b>（在场且可被约）→
+    <b class="chip-legend chip-present_only">仅在场</b>（可点名）→
+    <b class="chip-legend chip-absent">不在场</b>（不接客也不点名）。
+    把已有人预约私教的时段设为「不在场」，会取消那些私教并邀请会员改约。
+  </p>
+</div>
+
+{% set LABEL = {'available': '可接私教', 'present_only': '仅在场', 'absent': '不在场'} %}
+{% set NEXT = {'available': 'present_only', 'present_only': 'absent', 'absent': 'available'} %}
+
+{% macro state_cell(item, slot, st, day, start, end) %}
+<td>
+  <form class="inline" method="post"
+        action="/admin/coaches/{{ item.member.id }}/slots/{{ slot.id }}/state">
+    <input type="hidden" name="date" value="{{ day }}">
+    <input type="hidden" name="start" value="{{ start }}">
+    <input type="hidden" name="end" value="{{ end }}">
+    <button type="submit" name="state" value="{{ NEXT[st] }}"
+            class="state-chip chip-{{ st }}"
+            title="点击切换为{{ LABEL[NEXT[st]] }}">
+      {{ LABEL[st] }}
+    </button>
+  </form>
+</td>
+{% endmacro %}
+
+{% for d in day_groups %}
+<div class="panel">
+  <div class="day-band">
+    <span class="day-name">{{ d.date.strftime('%m月%d日') }} 周{{ '一二三四五六日'[d.date.weekday()] }}</span>
+    <span class="day-count">{{ d.slots | length }} 个时段</span>
+  </div>
+  <table>
+    <tr>
+      <th>教练</th>
+      {% for s in d.slots %}<th>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</th>{% endfor %}
+      <th class="day-batch">全日批量</th>
+    </tr>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.member.name }}</td>
+      {% for s in d.slots %}{{ state_cell(item, s, item.state_map[s.id], d.date.isoformat(), start, end) }}{% endfor %}
+      <td class="day-batch">
+        <form class="inline" method="post" action="/admin/coaches/{{ item.member.id }}/presence">
+          <input type="hidden" name="date" value="{{ d.date.isoformat() }}">
+          <input type="hidden" name="start" value="{{ start }}">
+          <input type="hidden" name="end" value="{{ end }}">
+          <button name="present" value="1" class="ghost" type="submit">全天可接私教</button>
+          <button name="present" value="0" class="ghost" type="submit">全天不在场</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endfor %}
+{% if not day_groups %}
+<div class="panel"><div class="empty">所选范围没有可约时段</div></div>
+{% endif %}
+{% endblock %}

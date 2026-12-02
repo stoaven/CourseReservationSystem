@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}管理后台{% endblock %} · 赛艇俱乐部</title>
+  <link rel="stylesheet" href="/static/admin.css?v=4">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">赛艇俱乐部<br><span>管理后台</span></div>
+    <nav>
+      {% for href, label in nav %}
+        <a href="{{ href }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="who">当前操作人：{{ staff.name }}</div>
+  </aside>
+  <main class="main">
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% if error %}<div class="flash">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

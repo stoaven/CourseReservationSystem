@@ -1,0 +1,102 @@
+const api = require('../../utils/api.js');
+const { clearToken, getToken } = require('../../utils/request.js');
+
+Page({
+  data: {
+    member: null,
+    // 区分「加载中」和「确认未登录」：有 token 时先显示加载中，
+    // 避免冷启动时闪现"尚未绑定会员身份"
+    loaded: false,
+    loadFailed: false,
+    isCoach: false,
+    // 昵称/性别/姓名/手机/证件自助编辑 '男', '女', '其他'], '护照'],
+    // 最近两天的约课（按日期分组）
+    recentDays: [],
+  },
+
+  onShow() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 3 });
+    }
+    // 本地无令牌：直接确认未登录，不发请求
+    if (!getToken()) {
+      this.setData({ member: null, loaded: true, loadFailed: false, isCoach: false });
+      return;
+    }
+    this.setData({ loaded: false, loadFailed: false });
+    this.fetchProfile();
+  },
+
+  onPullDownRefresh() {
+    Promise.all([this.fetchProfile()]).finally(() => wx.stopPullDownRefresh());
+  },
+
+  fetchProfile() {
+    api
+      .me()
+      .then((data) => {
+        this.setData({
+          member: data.member,
+          isCoach: !!data.is_coach,
+          loaded: true,
+        });
+        this.fetchRecent();
+      })
+      .catch(() => {
+        // 请求失败（网络不可达或 401 后令牌被清除）：给出重试入口
+        this.setData({ member: null, loaded: true, loadFailed: true, isCoach: false });
+      });
+  },
+
+  /** 最近两天的约课：今天 + 未来，按日期分组取前两天 */
+  fetchRecent() {
+    api
+      .myBookings()
+      .then((data) => {
+        const groups = data.groups || [];
+        const today = (groups.find((g) => g.key === 'today') || { items: [] }).items;
+        const upcoming = (groups.find((g) => g.key === 'upcoming') || { items: [] }).items;
+        const byDate = {};
+        [...today, ...upcoming].forEach((b) => {
+          (byDate[b.date_text] = byDate[b.date_text] || []).push(b);
+        });
+        const recentDays = Object.keys(byDate)
+          .sort()
+          .slice(0, 2)
+          .map((d) => {
+            const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
+            return { date: d, weekText: `周${week}`, items: byDate[d] };
+          });
+        this.setData({ recentDays });
+      })
+      .catch(() => {});
+  },
+
+  goEdit() {
+    wx.navigateTo({ url: '/pages/profile/edit/index' });
+  },
+
+  confirmSafety() {
+    api.confirmSafety().then(() => {
+      wx.showToast({ title: '已确认', icon: 'success' });
+      this.fetchProfile();
+    });
+  },
+
+  goMyBookings() {
+    wx.navigateTo({ url: '/pages/my-bookings/index' });
+  },
+
+  goCoach() {
+    wx.navigateTo({ url: '/pages/coach/daily/index' });
+  },
+
+  goCoachAvailability() {
+    wx.navigateTo({ url: '/pages/coach/availability/index' });
+  },
+
+  logout() {
+    clearToken();
+    wx.reLaunch({ url: '/pages/auth/login/index' });
+  }
+});

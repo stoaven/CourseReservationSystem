@@ -1,0 +1,310 @@
+const api = require('../../utils/api.js');
+
+// 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
+const FREE_STEPS = ['选择时段', '选择类型', '选择艇型'];
+const PRIVATE_STEPS = ['选择时段', '选择类型', '选择教练', '选择艇型'];
+const DEFAULT_BOAT_TYPE_CODE = '1x';
+const DEFAULT_COACH_NAME = '张野';
+
+Page({
+  data: {
+    step: 0,
+    steps: FREE_STEPS,
+    dates: [],
+    dateIndex: 0,
+    slots: [],
+    slotIndex: -1,
+    types: [
+      { key: 'free', label: '自由训练', desc: '自行约艇训练，不指定教练' },
+      { key: 'private', label: '私教课', desc: '指定教练一对一' }
+    ],
+    typeIndex: 0,
+    coaches: [],
+    coachIndex: -1,
+    boatTypes: [],
+    boatTypeIndex: -1,
+    requireConfirm: false,
+    submitting: false,
+    // 确认预约弹层
+    confirmShow: false,
+    confirmDetail: [],
+    confirmTip: '',
+    pendingPayload: null,
+    // 错误弹窗
+    errorShow: false,
+    errorMsg: ''
+  },
+
+  onLoad() {
+    this.buildDates();
+    this.fetchSlots();
+  },
+
+  onShow() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 1 });
+    }
+  },
+
+  buildDates() {
+    const dates = [];
+    const today = new Date();
+    for (let i = 0; i < 14; i += 1) {
+      const d = new Date(today.getTime() + i * 86400000);
+      dates.push({
+        value: this.fmt(d),
+        label: `${d.getMonth() + 1}月${d.getDate()}日 ${'日一二三四五六'[d.getDay()]}`
+      });
+    }
+    this.setData({ dates });
+  },
+
+  fmt(d) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  },
+
+  fetchSlots() {
+    const date = this.data.dates[this.data.dateIndex].value;
+    api
+      .slots(date)
+      .then((data) => {
+        const slots = data.items || [];
+        this.setData({ slots, slotIndex: slots.length ? 0 : -1 });
+        this.refreshBoatTypes();
+      })
+      .catch(() => {});
+  },
+
+  onDateChange(e) {
+    this.setData({ dateIndex: e.detail.value, slotIndex: -1, boatTypeIndex: -1 });
+    this.fetchSlots();
+  },
+
+  onSlotChange(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    this.setData({ slotIndex: index, boatTypeIndex: -1 });
+    this.refreshBoatTypes();
+  },
+
+  onTypeChange(e) {
+    const typeIndex = Number(e.currentTarget.dataset.index);
+    const type = this.data.types[typeIndex];
+    const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
+    this.setData({ typeIndex, coachIndex: -1, boatTypeIndex: -1, steps });
+    if (type.key === 'private') {
+      this.fetchCoaches();
+    } else {
+      this.setData({ coaches: [] });
+      this.refreshBoatTypes();
+    }
+  },
+
+  onCoachTap(e) {
+    this.setData({ coachIndex: Number(e.currentTarget.dataset.index) });
+  },
+
+  onBoatTap(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.boatTypes[index];
+    if (item.sold_out) {
+      wx.showToast({ title: '该艇型已约满', icon: 'none' });
+      return;
+    }
+    this.setData({ boatTypeIndex: index });
+  },
+
+  fetchCoaches() {
+    const slot = this.currentSlot();
+    if (!slot) return;
+    api
+      .coaches(slot.id)
+      .then((data) => {
+        const coaches = data.items || [];
+        let coachIndex = -1;
+        const idx = coaches.findIndex(
+          (c) => c.name === DEFAULT_COACH_NAME && !c.already_booked
+        );
+        if (idx >= 0) coachIndex = idx;
+        this.setData({ coaches, coachIndex });
+      })
+      .catch(() => {});
+  },
+
+  refreshBoatTypes() {
+    const slot = this.currentSlot();
+    if (!slot) return;
+    api
+      .boatTypes(slot.id)
+      .then((data) => {
+        const items = (data.items || []).map((t) => ({
+          ...t,
+          sold_out: t.remaining <= 0
+        }));
+        let boatTypeIndex = -1;
+        const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
+        if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
+        this.setData({ boatTypes: items, boatTypeIndex });
+      })
+      .catch(() => {});
+  },
+
+  currentSlot() {
+    const { slots, slotIndex } = this.data;
+    return slotIndex >= 0 ? slots[slotIndex] : null;
+  },
+
+  noop() {},
+
+  next() {
+    const { step, slotIndex, typeIndex, coachIndex, boatTypeIndex } = this.data;
+    const type = this.data.types[typeIndex];
+    if (step === 0) {
+      if (slotIndex < 0) {
+        wx.showToast({ title: '请选择时段', icon: 'none' });
+        return;
+      }
+      this.setData({ step: 1 });
+      return;
+    }
+    if (step === 1) {
+      if (typeIndex < 0) {
+        wx.showToast({ title: '请选择课程类型', icon: 'none' });
+        return;
+      }
+      if (type.key === 'private') {
+        this.setData({ step: 2 });
+      } else {
+        this.setData({ step: 3 });
+      }
+      return;
+    }
+    if (step === 2) {
+      if (coachIndex < 0) {
+        wx.showToast({ title: '请选择教练', icon: 'none' });
+        return;
+      }
+      this.setData({ step: 3 });
+      return;
+    }
+    if (step === 3 && boatTypeIndex < 0) {
+      wx.showToast({ title: '请选择艇型', icon: 'none' });
+      return;
+    }
+  },
+
+  prev() {
+    const { step, typeIndex } = this.data;
+    if (
+      step === 3 &&
+      typeIndex >= 0 &&
+      this.data.types[typeIndex].key === 'free'
+    ) {
+      this.setData({ step: 1 });
+      return;
+    }
+    this.setData({ step: Math.max(0, step - 1) });
+  },
+
+  /** 第一步：点「确认预约」→ 弹出详情确认层（此时尚未落库） */
+  submit() {
+    const slot = this.currentSlot();
+    const type = this.data.types[this.data.typeIndex];
+    const boatType = this.data.boatTypes[this.data.boatTypeIndex];
+    const coach = this.data.coachIndex >= 0 ? this.data.coaches[this.data.coachIndex] : null;
+    if (!slot || !type || !boatType) {
+      wx.showToast({ title: '请先完成选择', icon: 'none' });
+      return;
+    }
+
+    const payload = {
+      time_slot_id: slot.id,
+      boat_type_id: boatType.id,
+      kind: type.key
+    };
+    if (type.key === 'private') {
+      payload.coach_id = coach.id;
+    }
+
+    // 星期由日期算出，用于确认层的大字展示
+    const week = '日一二三四五六'[new Date(`${slot.date}T00:00:00`).getDay()];
+    const detail = {
+      dateText: `${slot.date} 周${week}`,
+      timeText: `${slot.start_text} - ${slot.end_text}`,
+      rows: [
+        { label: '形式', value: type.label },
+        ...(coach ? [{ label: '教练', value: coach.name }] : []),
+        { label: '艇型', value: `${boatType.name}（${boatType.code}）` }
+      ]
+    };
+
+    // 取消截止提示：按所选训练形式取对应的策略文案
+    const cancelText =
+      type.key === 'private' ? slot.cancel_before_private : slot.cancel_before_free;
+
+    this.setData({
+      confirmShow: true,
+      confirmDetail: detail,
+      confirmTip: cancelText,
+      pendingPayload: payload
+    });
+  },
+
+  /** 用户取消：只关弹层，不做任何事 */
+  cancelConfirm() {
+    this.setData({ confirmShow: false, pendingPayload: null });
+  },
+
+  /** 用户确认：才真正落库 */
+  confirmBooking() {
+    const payload = this.data.pendingPayload;
+    if (!payload) return;
+    this.setData({ confirmShow: false });
+    this.doSubmit(payload);
+  },
+
+  /** 第二步：落库（含「约完不可取消」的二次确认） */
+  doSubmit(payload) {
+    this.setData({ submitting: true });
+    api
+      .submitBooking(payload)
+      .then((data) => {
+        if (data.requires_confirm) {
+          this.setData({ requireConfirm: true });
+          wx.showModal({
+            title: '请确认',
+            content: '该课程已临近取消截止时长，预约后不可取消。确认预约？',
+            confirmText: '确认预约',
+            success: (r) => {
+              if (r.confirm) {
+                this.doSubmit({ ...payload, confirm_locked: true });
+              } else {
+                this.setData({ submitting: false });
+              }
+            }
+          });
+          return;
+        }
+        wx.showToast({ title: '预约成功', icon: 'success' });
+        this.setData({ submitting: false, requireConfirm: false });
+        setTimeout(() => {
+          // 回到步骤1（选择时段）并刷新余量，方便继续预约
+          this.setData({ step: 0, slotIndex: -1 });
+          this.fetchSlots();
+        }, 900);
+      })
+      .catch((e) => {
+        this.setData({
+          submitting: false,
+          errorShow: true,
+          errorMsg: (e && e.message) || '预约失败，请稍后重试'
+        });
+      });
+  },
+
+  closeError() {
+    // 关弹窗并回到步骤1（选择时段），刷新余量方便重新选
+    this.setData({ errorShow: false, step: 0, slotIndex: -1 });
+    this.fetchSlots();
+  }
+});

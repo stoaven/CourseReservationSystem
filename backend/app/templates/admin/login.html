@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block heading %}管理后台登录{% endblock %}
+{% block content %}
+<div class="panel login-panel">
+  {% if error %}<div class="flash">{{ error }}</div>{% endif %}
+  <form method="post" action="/admin/login">
+    <div class="field">
+      <label>手机号</label>
+      <input name="phone" type="number" required autofocus>
+    </div>
+    <div class="field">
+      <label>密码</label>
+      <input name="password" type="password" required>
+    </div>
+    <button type="submit">登录</button>
+  </form>
+  <p class="muted tip">
+    仅教练与运营账号可登录管理后台。账号由管理员在「会员管理」里指定并设置初始密码。
+  </p>
+</div>
+{% endblock %}

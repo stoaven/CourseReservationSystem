@@ -1,0 +1,87 @@
+<view class="booking">
+  <view class="steps">
+    <view wx:for="{{steps}}" wx:key="*this" class="step {{index <= step ? 'on' : ''}}">
+      <text class="step-no">{{index + 1}}</text>
+      <text class="step-label">{{item}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{step === 0}}">
+    <view class="card-title">选择日期与时段</view>
+    <view class="field">
+      <text class="label">日期</text>
+      <picker mode="selector" range="{{dates}}" range-key="label" bindchange="onDateChange">
+        <view class="picker">{{dates[dateIndex].label}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">时段</text>
+      <view wx:if="{{slots.length === 0}}" class="muted">当日暂无可约时段</view>
+      <view wx:for="{{slots}}" wx:key="id" class="slot {{index === slotIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onSlotChange">
+        <text>{{item.start_text}} - {{item.end_text}}</text>
+        <text class="muted">{{item.remaining_text}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{step === 1}}">
+    <view class="card-title">选择训练形式</view>
+    <view wx:for="{{types}}" wx:key="key" class="type {{index === typeIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onTypeChange">
+      <view class="type-label">{{item.label}}</view>
+      <view class="muted">{{item.desc}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{step === 2 && types[typeIndex].key === 'private'}}">
+    <view class="card-title">选择教练</view>
+    <view wx:if="{{coaches.length === 0}}" class="muted">该时段暂无可约教练</view>
+    <view wx:for="{{coaches}}" wx:key="id" class="type {{index === coachIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onCoachTap">
+      <view class="type-label">{{item.name}}</view>
+      <view class="muted">{{item.subtitle}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{step === 3}}">
+    <view class="card-title">选择艇型</view>
+    <view wx:for="{{boatTypes}}" wx:key="id" class="type {{index === boatTypeIndex ? 'sel' : ''}} {{item.sold_out ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onBoatTap">
+      <view class="type-label">{{item.name}} <text class="muted">{{item.code}}</text></view>
+      <view class="muted">{{item.sold_out ? '已约满' : '剩余 ' + item.remaining + ' 条'}}</view>
+    </view>
+  </view>
+
+  <view class="actions">
+    <view wx:if="{{step > 0}}" class="ghost-btn" bindtap="prev">上一步</view>
+    <view wx:if="{{step < 3}}" class="primary-btn" bindtap="next">下一步</view>
+    <view wx:else class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '预约'}}</view>
+  </view>
+
+  <!-- 确认预约弹层 -->
+  <view wx:if="{{confirmShow}}" class="confirm-mask" catchtap="cancelConfirm">
+    <view class="confirm-card" catchtap="noop">
+      <view class="confirm-title">预约信息</view>
+      <view class="confirm-hero">
+        <view class="hero-date">{{confirmDetail.dateText}}</view>
+        <view class="hero-time">{{confirmDetail.timeText}}</view>
+      </view>
+      <view class="confirm-row" wx:for="{{confirmDetail.rows}}" wx:key="label">
+        <text class="confirm-label">{{item.label}}</text>
+        <text class="confirm-value">{{item.value}}</text>
+      </view>
+      <view class="confirm-tip">{{confirmTip}}</view>
+      <view class="confirm-tip sub">确认后完成预约，可在「我的约课」中查看</view>
+      <view class="confirm-actions">
+        <view class="confirm-cancel" bindtap="cancelConfirm">取消</view>
+        <view class="confirm-ok" bindtap="confirmBooking">确认</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 预约失败弹窗：与确认弹窗同一家族样式 -->
+  <view wx:if="{{errorShow}}" class="err-mask" catchtap="closeError">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">无法预约</view>
+      <view class="err-msg">{{errorMsg}}</view>
+      <view class="err-btn" bindtap="closeError">知道了</view>
+    </view>
+  </view>
+</view>

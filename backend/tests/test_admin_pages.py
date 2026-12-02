@@ -1,0 +1,533 @@
+"""Task 9.x：PC 管理后台页面。"""
+
+import datetime as dt
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.models import ClubHours, Member
+from app.security.password import hash_password
+from app.services import members as member_service
+
+PAGES = [
+    "/admin",
+    "/admin/boats",
+    "/admin/members",
+    "/admin/hours",
+    "/admin/coaches",
+    "/admin/announcements",
+    "/admin/attendance",
+]
+
+
+def _staff(db, name="运营", phone="13700000001"):
+    m = member_service.create_member(
+        db,
+        name=name,
+        id_type="id_card",
+        id_number="330106199001010001",
+        phone=phone,
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+        is_coach=True,
+        role_bits=7,  # 会员|教练|管理
+    )
+    member_service.bind_openid(db, m, f"openid-{m.id}")
+    m.password_hash = hash_password("s3cret-pass")
+    db.commit()
+    return m
+
+
+def _login(client: TestClient, phone="13700000001"):
+    """登录拿 Cookie；之后的请求由 client 自动携带。"""
+    resp = client.post(
+        "/admin/login",
+        data={"phone": phone, "password": "s3cret-pass"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303, resp.text
+
+
+def _member(db, name="普通会员", phone="13700000009"):
+    m = member_service.create_member(
+        db,
+        name=name,
+        id_type="id_card",
+        id_number="330106199001010002",
+        phone=phone,
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    member_service.bind_openid(db, m, f"openid-{m.id}")
+    db.commit()
+    return m
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_admin_pages_render(client: TestClient, db, path):
+    _staff(db)
+    _login(client)
+    resp = client.get(path)
+    assert resp.status_code == 200, resp.text
+    assert "赛艇俱乐部" in resp.text
+
+
+def test_admin_requires_login(client: TestClient):
+    resp = client.get("/admin")
+    assert resp.status_code in (401, 403, 307, 302)
+
+
+def test_admin_rejects_non_staff_member(client: TestClient, db):
+    _member(db)
+    resp = client.post(
+        "/admin/login",
+        data={"phone": "13700000009", "password": "s3cret-pass"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 401
+
+
+def test_admin_home_shows_today_stats(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.get("/admin")
+    assert "今日概览" in resp.text
+    assert "今日预约" in resp.text
+
+
+def test_boats_page_lists_boat_types(client: TestClient, db):
+    from app.seed import seed_all
+
+    seed_all(db, days=1)
+    db.commit()
+    _staff(db)
+    _login(client)
+    resp = client.get("/admin/boats")
+    assert resp.status_code == 200
+    assert "4x" in resp.text
+    assert "艇型库存" in resp.text
+
+
+def test_create_member_form_creates_member(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/members",
+        data={
+            "name": "新会员",
+            "id_type": "id_card",
+            "id_number": "330106199001019999",
+            "phone": "13611112222",
+            "ec_name": "张父",
+            "ec_relation": "父亲",
+            "ec_phone": "13722223333",
+            "membership_start": "2026-01-01",
+            "membership_end": "2027-12-31",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert db.scalars(select(Member).where(Member.phone == "13611112222")).first()
+
+
+def test_create_window_form_rejects_bad_duration(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/hours",
+        data={"weekday": "0", "start_time": "08:00", "end_time": "11:30"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 409
+    assert "2 小时" in resp.json()["message"]
+    assert db.scalars(select(ClubHours)).all() == []
+
+
+def test_create_window_form_accepts_two_hour_window(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/hours",
+        data={"weekday": "0", "start_time": "08:00", "end_time": "12:00"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert len(db.scalars(select(ClubHours)).all()) == 1
+
+
+def test_publish_announcement_form(client: TestClient, db):
+    from app.models import Announcement
+
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/announcements",
+        data={
+            "title": "周六封航",
+            "body": "本周六因赛事封航，全天课程取消。",
+            "scope_type": "all",
+            "pinned": "1",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert db.scalars(select(Announcement)).first().title == "周六封航"
+
+
+def test_static_css_is_served(client: TestClient):
+    resp = client.get("/static/admin.css")
+    assert resp.status_code == 200
+    assert "sidebar" in resp.text or ".side" in resp.text
+
+def test_member_edit_dialog_and_save(client: TestClient, db):
+    """成员列表页内含编辑弹窗；提交后属性与有效期一并保存。"""
+    _staff(db)
+    _login(client)
+    member = member_service.create_member(
+        db,
+        name="被编辑人",
+        id_type="id_card",
+        id_number="330106199001017777",
+        phone="13800000777",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    # 列表页包含该成员的编辑弹窗（含权限复选框与有效期字段）
+    resp = client.get("/admin/members")
+    assert resp.status_code == 200
+    assert f'id="edit-{member.id}"' in resp.text
+    assert "确认保存" in resp.text
+    assert 'name="roles"' in resp.text
+
+    # 弹窗提交（POST edit）：昵称 + 权限位 + 有效期一并保存
+    resp = client.post(
+        f"/admin/members/{member.id}/edit",
+        data={
+            "nickname": "小被编",
+            "gender": "female",
+            "roles": ["1", "2"],           # 会员+教练 = 3
+            "avatar_url": "",
+            "ec_name": "联系人",
+            "ec_relation": "父亲",
+            "ec_phone": "13711112222",
+            "membership_start": "2026-06-01",
+            "membership_end": "2028-06-01",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    db.refresh(member)
+    assert member.nickname == "小被编"
+    assert member.gender == "female"
+    assert member.role_bits == 3
+    assert member.membership_start == dt.date(2026, 6, 1)
+    assert member.membership_end == dt.date(2028, 6, 1)
+
+    # 列表页不再渲染行内调有效期表单（并入弹窗）
+    resp = client.get("/admin/members")
+    assert "调有效期" not in resp.text
+
+def test_disable_member_blocks_booking(client: TestClient, db):
+    """禁用成员：立即无法预约课程；启用后恢复。"""
+    _staff(db)
+    _login(client)
+    member = member_service.create_member(
+        db,
+        name="被禁用人",
+        id_type="id_card",
+        id_number="330106199001016666",
+        phone="13800006666",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    member_service.bind_openid(db, member, f"openid-{member.id}")
+    member.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+
+    # 禁用
+    resp = client.post(
+        f"/admin/members/{member.id}/status",
+        data={"status": "disabled"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    db.refresh(member)
+    assert member.status == "disabled"
+
+    # 禁用后无法预约（双保险：登录态失效 + 约课资格校验）
+    from app.errors import Conflict
+
+    with pytest.raises(Conflict, match="禁用"):
+        member_service.assert_booking_allowed(member, dt.date(2026, 6, 1))
+
+    # 列表页显示已禁用与启用按钮
+    resp = client.get("/admin/members")
+    assert "已禁用" in resp.text
+    assert "启用" in resp.text
+
+    # 启用恢复
+    resp = client.post(
+        f"/admin/members/{member.id}/status",
+        data={"status": "active"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    db.refresh(member)
+    assert member.status == "active"
+
+
+def test_create_member_dialog_renders_not_inline(client: TestClient, db):
+    """新增成员按钮 + 弹窗，页面不再内联展示新增表单。"""
+    _staff(db)
+    _login(client)
+    resp = client.get("/admin/members")
+    assert resp.status_code == 200
+    assert "create-dialog" in resp.text
+    assert "＋ 新增成员" in resp.text
+    # 内联表单不再出现：表单在 dialog 里，页面 body 不直接含「确认新增」之外的新增面板
+    assert resp.text.index("create-dialog") < resp.text.index("确认新增")
+    # 内联新增面板已移除：弹窗标题只出现在 create-dialog 之后
+    assert resp.text.index("新增成员</h2>") > resp.text.index("create-dialog")
+
+def test_admin_can_edit_name_and_phone(client: TestClient, db):
+    """管理员在编辑弹窗里可改姓名与手机号；用户侧不可（接口不接收）。"""
+    _staff(db)
+    _login(client)
+    member = member_service.create_member(
+        db,
+        name="原名",
+        id_type="id_card",
+        id_number="330106199001015555",
+        phone="13800005555",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    resp = client.post(
+        f"/admin/members/{member.id}/edit",
+        data={
+            "name": "改后名",
+            "phone": "13900005555",
+            "nickname": "昵称不变逻辑",
+            "roles": ["1"],
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    db.refresh(member)
+    assert member.name == "改后名"
+    assert member.phone == "13900005555"
+
+    # 手机号撞其他成员 → 409 且不改
+    other = member_service.create_member(
+        db,
+        name="占用者",
+        id_type="id_card",
+        id_number="330106199001054444",
+        phone="13700004444",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+    resp = client.post(
+        f"/admin/members/{member.id}/edit",
+        data={"name": member.name, "phone": other.phone, "roles": ["1"]},
+    )
+    assert resp.status_code == 409
+    db.refresh(member)
+    assert member.phone == "13900005555"
+
+
+def test_member_self_can_edit_identity_fields(db):
+    """用户可自助改姓名/手机号/证件；唯一性校验防冒用。"""
+    m = member_service.create_member(
+        db,
+        name="自助人",
+        id_type="id_card",
+        id_number="330106199001022222",
+        phone="13800002222",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    other = member_service.create_member(
+        db,
+        name="别人",
+        id_type="id_card",
+        id_number="330106199001023333",
+        phone="13800003333",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    member_service.update_self_profile(
+        db,
+        m,
+        name="自助人改名",
+        phone="13900002222",
+        id_number="E87654321",
+        id_type="passport",
+        nickname="昵称",
+        gender="female",
+    )
+    db.commit()
+    db.refresh(m)
+    assert m.name == "自助人改名"
+    assert m.phone == "13900002222"
+    assert m.id_type == "passport"
+    from app.services.members import _id_tail_matches
+
+    assert _id_tail_matches(m, "4321")
+
+    # 手机号撞别人 → 拒
+    from app.errors import Conflict
+
+    with pytest.raises(Conflict, match="手机号"):
+        member_service.update_self_profile(db, m, phone=other.phone)
+    # 证件号撞别人 → 拒
+    with pytest.raises(Conflict, match="证件号"):
+        member_service.update_self_profile(
+            db, m, id_number="330106199001023333", id_type="id_card"
+        )
+    db.rollback()
+
+def test_admin_can_edit_id_number(client: TestClient, db):
+    """管理员在编辑弹窗里可改证件号：重新加密存储、撞唯一被拒。"""
+    _staff(db)
+    _login(client)
+    member = member_service.create_member(
+        db,
+        name="持证人",
+        id_type="id_card",
+        id_number="330106199001033333",
+        phone="13800003333",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    other = member_service.create_member(
+        db,
+        name="另一位",
+        id_type="id_card",
+        id_number="330106199001044444",
+        phone="13800004444",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    # 改成新证件号（换类型为护照一起改）
+    resp = client.post(
+        f"/admin/members/{member.id}/edit",
+        data={
+            "name": member.name,
+            "phone": member.phone,
+            "id_type": "passport",
+            "id_number": "E12345678",
+            "roles": ["1"],
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    db.refresh(member)
+    assert member.id_type == "passport"
+    from app.services.members import _id_tail_matches
+
+    assert _id_tail_matches(member, "5678")  # 新证件号可按后四位匹配登录
+
+    # 撞另一位已有证件号 → 409 且不改
+    resp = client.post(
+        f"/admin/members/{member.id}/edit",
+        data={
+            "name": member.name,
+            "phone": member.phone,
+            "id_type": "id_card",
+            "id_number": "330106199001044444",
+            "roles": ["1"],
+        },
+    )
+    assert resp.status_code == 409
+    db.refresh(member)
+    assert member.id_number_hash != other.id_number_hash
+
+def test_contact_column_reveal_via_cookie_with_audit(client: TestClient, db):
+    """表头眼睛：批量展开整列完整手机/证件号，一次点击写一条批量审计。"""
+    _staff(db)
+    _login(client)
+    ids = []
+    for i in range(3):
+        m = member_service.create_member(
+            db,
+            name=f"列测试{i}",
+            id_type="id_card",
+            id_number=f"33010619900108000{i}",
+            phone=f"1380000800{i}",
+            membership_start=dt.date(2026, 1, 1),
+            membership_end=dt.date(2027, 12, 31),
+        )
+        ids.append(m.id)
+    db.commit()
+
+    # 列表页：表头眼睛 + 脱敏值；行内不再有单独眼睛
+    resp = client.get("/admin/members")
+    assert resp.status_code == 200
+    assert 'id="eye-phone"' in resp.text and 'id="eye-idno"' in resp.text
+    assert "toggleColumn" in resp.text
+    assert "138****8000" in resp.text
+    assert "toggleContact" not in resp.text
+
+    # 批量 reveal：返回完整值并写一条批量审计
+    from sqlalchemy import func, select
+
+    from app.models import AuditLog
+
+    before = db.scalar(select(func.count(AuditLog.id)))
+    resp = client.post(
+        "/api/admin/members/reveal", json={"member_ids": ids}
+    )
+    assert resp.status_code == 200
+    items = resp.json()["data"]["items"]
+    assert {it["id"] for it in items} == set(ids)
+    assert items[0]["phone"].startswith("1380000800")
+    assert items[0]["id_number"].startswith("3301061990010800")
+
+    after_rows = db.scalars(
+        select(AuditLog).order_by(AuditLog.id.desc()).limit(1)
+    ).all()
+    assert after_rows[0].action == "member.batch_view_contact"
+    after = db.scalar(select(func.count(AuditLog.id)))
+    assert after == before + 1  # 一次点击一条审计
+
+def test_member_self_updates_emergency_contact(db):
+    """自助编辑里的紧急联系人：同时填写才生效，缺一被拒。"""
+    from app.errors import Conflict
+    from app.security.crypto import decrypt
+
+    m = member_service.create_member(
+        db,
+        name="EC自助",
+        id_type="id_card",
+        id_number="330106199001095555",
+        phone="13800009555",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    # 只填姓名不填电话 → 拒
+    with pytest.raises(Conflict, match="同时填写"):
+        member_service.update_self_profile(db, m, ec_name="张紧急")
+    db.rollback()
+
+    # 同时填写 → 生效且加密存储
+    member_service.update_self_profile(
+        db, m, ec_name="张紧急", ec_relation="母亲", ec_phone="13700009999"
+    )
+    db.commit()
+    db.refresh(m)
+    assert m.ec_name == "张紧急"
+    assert m.ec_relation == "母亲"
+    assert decrypt(m.ec_phone_enc) == "13700009999"

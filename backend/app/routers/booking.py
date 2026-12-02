@@ -1,0 +1,144 @@
+"""会员侧约课接口。"""
+
+import datetime as dt
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.errors import NotFound, ok
+from app.models import Booking, Member, TimeSlot
+from app.security.auth import current_member
+from app.services import booking as booking_service
+from app.services import scheduling as scheduling_service
+
+router = APIRouter(prefix="/booking", tags=["约课"])
+
+
+class BookingCreate(BaseModel):
+    time_slot_id: int
+    boat_type_id: int
+    coach_id: int | None = None
+    # 代约：指定会员则挂该会员；给名字则为访客
+    actual_user_id: int | None = None
+    actual_name: str | None = Field(None, max_length=64)
+    guest_confirmed: bool = False
+    # 约完即不可取消时的二次确认标记
+    confirm_locked: bool = False
+
+
+class CancelRequest(BaseModel):
+    reason: str | None = Field(None, max_length=64)
+
+
+@router.get("/slots")
+def list_slots(
+    date: dt.date = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """某日期的可约时段。"""
+    slots = scheduling_service.list_slots(db, date)
+    items = []
+    for s in slots:
+        items.append(
+            {
+                "id": s.id,
+                "date": s.date.isoformat(),
+                "start_text": s.start_time.strftime("%H:%M"),
+                "end_text": s.end_time.strftime("%H:%M"),
+                "remaining_text": _remaining_text(db, s),
+                "cancel_before_free": _cancel_before_text(db, s, "free"),
+                "cancel_before_private": _cancel_before_text(db, s, "private"),
+            }
+        )
+    return ok({"items": items})
+
+
+def _cancel_before_text(db: Session, slot: TimeSlot, scope: str) -> str:
+    """该时间片的取消截止提示文本（按训练形式的策略计算）。"""
+    policy = booking_service.get_policy(db, scope)
+    if policy.cancel_deadline_hours <= 0:
+        return "开始前均可取消"
+    deadline = slot.starts_at - dt.timedelta(hours=policy.cancel_deadline_hours)
+    text = deadline.strftime("%m月%d日 %H:%M")
+    if deadline <= dt.datetime.now():
+        return f"预约后不可取消（已过 {text}）"
+    return f"{text} 前可取消"
+
+
+def _remaining_text(db: Session, slot: TimeSlot) -> str:
+    availability = booking_service.slot_availability(db, slot)
+    remaining = sum(i["remaining"] for i in availability["items"])
+    return f"剩 {remaining} 条艇"
+
+
+@router.get("/boat-types")
+def boat_types(
+    slot_id: int = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """某时间片各艇型的剩余可约条数。"""
+    slot = scheduling_service.get_slot(db, slot_id)
+    return ok(booking_service.slot_availability(db, slot))
+
+
+@router.get("/coaches")
+def coaches(
+    slot_id: int = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """某时间片可接私教的教练。"""
+    slot = scheduling_service.get_slot(db, slot_id)
+    return ok({"items": booking_service.coaches_for_slot(db, slot)})
+
+
+@router.post("")
+def create_booking(
+    payload: BookingCreate,
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """提交预约。"""
+    result = booking_service.submit_booking(
+        db,
+        actor=member,
+        time_slot_id=payload.time_slot_id,
+        boat_type_id=payload.boat_type_id,
+        coach_id=payload.coach_id,
+        actual_user_id=payload.actual_user_id,
+        actual_name=payload.actual_name,
+        guest_confirmed=payload.guest_confirmed,
+        confirm_locked=payload.confirm_locked,
+    )
+    db.commit()
+    return ok(result)
+
+
+@router.get("/mine")
+def my_bookings(
+    limit: int = Query(200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """我的约课，按今天 / 即将到来 / 历史分组。"""
+    return ok({"groups": booking_service.my_bookings(db, member)})
+
+
+@router.post("/{booking_id}/cancel")
+def cancel_booking(
+    booking_id: int,
+    payload: CancelRequest,
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """会员取消自己的预约。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise NotFound("预约不存在")
+    booking_service.cancel_booking(db, booking, by_member=member, reason=payload.reason)
+    db.commit()
+    return ok({"cancelled": True})

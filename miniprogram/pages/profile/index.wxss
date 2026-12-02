@@ -1,0 +1,169 @@
+.line {
+  font-size: 27rpx;
+  color: #33475b;
+  margin-top: 10rpx;
+}
+.desc {
+  margin: 14rpx 0 24rpx;
+}
+.mt {
+  margin-top: 24rpx;
+}
+.field {
+  margin-top: 20rpx;
+}
+.label {
+  display: block;
+  font-size: 25rpx;
+  color: #5a6b7d;
+  margin-bottom: 10rpx;
+}
+.input {
+  background: #f2f5f7;
+  border-radius: 12rpx;
+  padding: 22rpx;
+  font-size: 29rpx;
+}
+.row {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 28rpx;
+}
+.half {
+  flex: 1;
+}
+.login-btn {
+  margin: 40rpx auto 0;
+  width: 400rpx;
+}
+.retry {
+  margin-top: 20rpx;
+  text-decoration: underline;
+}
+
+.head-row { display: flex; align-items: center; margin-bottom: 14rpx; }
+.avatar { width: 96rpx; height: 96rpx; border-radius: 50%; background: #e8f0f6; margin-right: 20rpx; }
+.head-info { flex: 1; }
+.picker { background: #f2f5f7; border-radius: 12rpx; padding: 22rpx; font-size: 29rpx; }
+.avatar-default {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48rpx;
+  color: #8a949c;
+}
+.nickname {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+  margin-bottom: 6rpx;
+}
+.head-id {
+  font-size: 24rpx;
+  color: #8a949c;
+  margin-top: 6rpx;
+  letter-spacing: 0;
+}
+
+/* ── 我的训练：泳道时段表 ──
+   时间列上下堆叠，右侧浅蓝竖线隐喻航道分道浮标 */
+.day-chip {
+  display: inline-block;
+  background: #eaf3f8;
+  color: #0f3d5c;
+  font-size: 23rpx;
+  font-weight: 600;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+}
+.session-row {
+  display: flex;
+  align-items: stretch;
+  padding: 20rpx 0 20rpx 4rpx;
+  border-bottom: 2rpx solid #f7f9fa;
+}
+.session-row:last-child { border-bottom: 0; }
+.session-time {
+  width: 110rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 4rpx solid #eaf3f8;
+  padding-right: 20rpx;
+}
+.t-start {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+}
+.t-end {
+  font-size: 22rpx;
+  color: #8a949c;
+  margin-top: 4rpx;
+}
+.session-body {
+  flex: 1;
+  padding-left: 22rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.session-main {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1f2d3d;
+}
+.session-sub {
+  font-size: 23rpx;
+  color: #8a949c;
+  margin-top: 4rpx;
+}
+.status-badge {
+  align-self: center;
+  margin-left: 14rpx;
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+.status-badge.booked    { background: #eaf3f8; color: #0f3d5c; }
+.status-badge.attended  { background: #e6f5ec; color: #2e9e5b; }
+.status-badge.absent    { background: #fdecec; color: #c0392b; }
+.status-badge.cancelled { background: #f0f2f4; color: #b0b9c2; }
+.status-badge.adjusted  { background: #fdf6e9; color: #b7791f; }
+
+.training-title {
+  margin-bottom: 20rpx;  /* 3px */
+}
+
+/* ── 成员卡：本人档案一体卡 ── */
+.member-card .head-row { margin-bottom: 20rpx; }
+.edit-chip {
+  margin-left: auto;
+  align-self: flex-start;
+  font-size: 24rpx;
+  color: #0f3d5c;
+  background: #eaf3f8;
+  border-radius: 999rpx;
+  padding: 8rpx 22rpx;
+}
+.info-section {
+  border-top: 4rpx solid #eaf3f8;
+  padding-top: 18rpx;
+}
+.info-section.ec { margin-top: 16rpx; }
+.info-row {
+  display: flex;
+  align-items: baseline;
+  padding: 9rpx 0;
+}
+.info-label {
+  width: 150rpx;
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #8a949c;
+}
+.info-value {
+  font-size: 27rpx;
+  color: #33475b;
+}

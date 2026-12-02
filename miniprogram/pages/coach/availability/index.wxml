@@ -1,0 +1,17 @@
+<view class="avail">
+  <view class="card">
+    <picker mode="selector" range="{{dates}}" range-key="label" bindchange="onDateChange">
+      <view class="picker">{{dates[dateIndex].label}}</view>
+    </picker>
+    <view class="muted tip">关闭已有人预约的时段会级联取消该时段的私教预约，会员会收到改约邀请。</view>
+  </view>
+
+  <view class="card">
+    <view wx:for="{{slots}}" wx:key="id" class="row" data-index="{{index}}" bindtap="toggle">
+      <text class="time">{{item.start_text}}-{{item.end_text}}</text>
+      <text class="muted">{{item.booked_count}} 条预约</text>
+      <text class="state {{item.open ? 'on' : ''}}">{{item.open ? '开放接客' : '已关闭'}}</text>
+    </view>
+    <view class="primary-btn mt {{saving ? 'disabled' : ''}}" bindtap="save">{{saving ? '保存中…' : '保存'}}</view>
+  </view>
+</view>

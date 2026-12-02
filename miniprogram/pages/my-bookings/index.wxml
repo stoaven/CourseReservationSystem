@@ -1,0 +1,22 @@
+<view class="mine">
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:elif="{{groups.length === 0}}" class="empty">还没有约课记录</view>
+
+  <block wx:for="{{groups}}" wx:key="key">
+    <view class="group-title">{{item.label}}</view>
+    <view wx:for="{{item.items}}" wx:key="id" class="card bk">
+      <view class="bk-head">
+        <text class="bk-date">{{item.date_text}} {{item.start_text}}-{{item.end_text}}</text>
+        <text class="tag {{item.kind === 'private' ? '' : 'tag-warn'}}">{{item.kind_text}}</text>
+      </view>
+      <view class="bk-line">艇型：{{item.boat_type_name}} <text class="muted">{{item.boat_type_code}}</text></view>
+      <view class="bk-line" wx:if="{{item.kind === 'private'}}">教练：{{item.coach_name}}</view>
+      <view class="bk-line" wx:if="{{item.is_proxy}}">代 {{item.booked_by_name}} 为 {{item.actual_name}} 预约</view>
+      <view class="bk-line muted">状态：{{item.status_text}}</view>
+      <view class="bk-foot">
+        <view wx:if="{{item.can_cancel}}" class="ghost-btn cancel" data-id="{{item.id}}" data-title="{{item.date_text}} {{item.start_text}}" bindtap="onCancel">取消预约</view>
+        <text wx:else class="muted">{{item.lock_hint}}</text>
+      </view>
+    </view>
+  </block>
+</view>

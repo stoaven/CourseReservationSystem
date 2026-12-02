@@ -1,0 +1,67 @@
+/**
+ * 接口定义集中管理。
+ */
+const { get, post, getBaseUrl, getToken } = require('./request.js');
+
+const api = {
+  // 运维
+  health: () => get('/health', {}, { silent: true }),
+
+  // 账号
+  me: (opts) => get('/api/members/me', {}, opts),
+  login: (code, phone, idNumber, idType) =>
+    post('/api/auth/login', { code, phone, id_number: idNumber, id_type: idType || 'id_card' }),
+  bindProfile: (payload) => post('/api/members/me/profile', payload),
+  updateSelf: (payload) => post('/api/members/me/profile', payload),
+  uploadAvatar: (filePath) =>
+    new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: `${getBaseUrl()}/api/members/me/avatar`,
+        filePath,
+        name: 'file',
+        header: { Authorization: `Bearer ${getToken()}` },
+        success(res) {
+          try {
+            const body = JSON.parse(res.data);
+            if (body.code === 0) resolve(body.data);
+            else reject(new Error(body.message || '上传失败'));
+          } catch (e) {
+            reject(new Error('上传失败'));
+          }
+        },
+        fail: () => reject(new Error('网络异常'))
+      });
+    }),
+  confirmSafety: () => post('/api/members/me/safety-confirm'),
+  logout: () => post('/api/auth/logout'),
+
+  // 公告板
+  announcements: (params) => get('/api/announcements', params),
+  readAnnouncement: (id) => post(`/api/announcements/${id}/read`),
+
+  // 消息中心
+  messages: (params) => get('/api/messages', params),
+  unreadCount: () => get('/api/messages/unread-count'),
+  readMessage: (id) => post(`/api/messages/${id}/read`),
+  readAllMessages: () => post('/api/messages/read-all'),
+
+  // 约课
+  slots: (date) => get('/api/booking/slots', { date }),
+  boatTypes: (slotId) => get('/api/booking/boat-types', { slot_id: slotId }),
+  coaches: (slotId) => get('/api/booking/coaches', { slot_id: slotId }),
+  // 静默模式：错误由预约页用自定义弹窗展示
+  submitBooking: (payload) => post('/api/booking', payload, { silent: true }),
+  myBookings: (params) => get('/api/booking/mine', params),
+  cancelBooking: (id, reason) => post(`/api/booking/${id}/cancel`, { reason }),
+
+  // 教练端
+  coachDailyList: (params) => get('/api/coach/daily', params),
+  coachCheckin: (slotId) => get(`/api/coach/slots/${slotId}/rollcall`),
+  coachMark: (bookingId, status) => post(`/api/coach/bookings/${bookingId}/checkin`, { status }),
+  coachAdjust: (bookingId, payload) => post(`/api/coach/bookings/${bookingId}/adjust`, payload),
+  coachCancel: (payload) => post('/api/coach/bookings/cancel', payload),
+  coachAvailability: (params) => get('/api/coach/availability', params),
+  coachSetAvailability: (payload) => post('/api/coach/availability', payload)
+};
+
+module.exports = api;

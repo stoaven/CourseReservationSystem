@@ -1,0 +1,57 @@
+.boat-head {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 16rpx;
+}
+.boat-code {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+  margin-right: 16rpx;
+}
+.boat-type {
+  font-size: 26rpx;
+  color: #33475b;
+  margin-right: 16rpx;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 0;
+  border-top: 2rpx solid #eef1f3;
+}
+.who {
+  flex: 1;
+  font-size: 27rpx;
+  color: #1f2d3d;
+}
+.small {
+  font-size: 22rpx;
+  margin-left: 8rpx;
+}
+.acts {
+  display: flex;
+}
+.mini {
+  margin-left: 12rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  border: 2rpx solid #cfd8de;
+  color: #5a6b7d;
+}
+.mini.ok.on {
+  background: #2e9e5b;
+  border-color: #2e9e5b;
+  color: #fff;
+}
+.mini.no.on {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+.mini.adj {
+  border-color: #0f3d5c;
+  color: #0f3d5c;
+}

@@ -1,0 +1,397 @@
+"""Task 5.x：约课核心。
+
+覆盖整艇独占、时间片冲突、代约两种归属、可配置策略、取消与锁定、
+以及库存扣减的并发安全。
+"""
+
+import collections
+import datetime as dt
+import threading
+
+import pytest
+from sqlalchemy import func, select
+
+from app.errors import Conflict
+from app.models import Booking, Member, Message, SlotBoatUsage, TimeSlot
+from app.services import booking as booking_service
+from app.services import messages as message_service
+from tests.conftest import TEST_DATABASE_URL
+from tests.factories import make_boat_types, make_boats, make_member, make_usage
+
+FUTURE = dt.date.today() + dt.timedelta(days=3)
+
+
+@pytest.fixture
+def world(db):
+    """一套完整的可约世界：19 条艇、两个时间片、若干会员与教练。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = TimeSlot(
+        date=FUTURE, start_time=dt.time(8, 0), end_time=dt.time(10, 0)
+    )
+    db.add(slot)
+    db.flush()
+    make_usage(db, slot, types)
+    member = make_member(db, phone="13800000001")
+    member.safety_confirmed_at = dt.datetime.now()
+    coach = make_member(db, name="王教练", phone="13900000001", is_coach=True)
+    db.flush()
+    return {
+        "types": types,
+        "boats": boats,
+        "slot": slot,
+        "member": member,
+        "coach": coach,
+    }
+
+
+def _book(db, world, actor, **kw):
+    args = {
+        "actor": actor,
+        "time_slot_id": world["slot"].id,
+        "boat_type_id": world["types"]["2x"].id,
+    }
+    args.update(kw)
+    return booking_service.submit_booking(db, **args)
+
+
+def _usage(db, world, code="2x"):
+    return db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == world["slot"].id,
+            SlotBoatUsage.boat_type_id == world["types"][code].id,
+        )
+    ).first()
+
+
+# ---------------------------------------------------------------- 整艇独占
+def test_booking_allocates_exactly_one_boat(world, db):
+    result = _book(db, world, world["member"])
+    booking = db.get(Booking, result["booking_id"])
+    assert booking.boat_id is not None
+    assert booking.kind == "free"
+    assert _usage(db, world).used == 1
+
+
+def test_free_and_private_share_the_same_pool(world, db):
+    """自由训练与私教共用同一时间片的艇池。"""
+    _book(db, world, world["member"], boat_type_id=world["types"]["2x"].id)
+    _book(
+        db,
+        world,
+        world["member"],
+        boat_type_id=world["types"]["2x"].id,
+        coach_id=world["coach"].id,
+        actual_user_id=None,
+        actual_name="访客陈七",
+        guest_confirmed=True,
+    )
+    assert _usage(db, world).used == 2
+
+
+def test_availability_reflects_shared_pool(world, db):
+    _book(db, world, world["member"], boat_type_id=world["types"]["2x"].id)
+    availability = booking_service.slot_availability(db, world["slot"])
+    two_x = next(i for i in availability["items"] if i["code"] == "2x")
+    assert two_x["remaining"] == 4  # 5 条 2x，订掉 1 条
+
+
+# ---------------------------------------------------------------- 冲突
+def test_same_member_cannot_book_twice_in_same_slot(world, db):
+    _book(db, world, world["member"])
+    with pytest.raises(Conflict) as exc:
+        _book(db, world, world["member"])
+    assert "该时段已有" in str(exc.value)
+    db.rollback()
+
+
+def test_same_member_can_book_different_slots(db, world):
+    other = TimeSlot(
+        date=FUTURE, start_time=dt.time(10, 0), end_time=dt.time(12, 0)
+    )
+    db.add(other)
+    db.flush()
+    make_usage(db, other, world["types"])
+    _book(db, world, world["member"])
+    result = booking_service.submit_booking(
+        db,
+        actor=world["member"],
+        time_slot_id=other.id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    assert result["booking_id"]
+
+
+# ---------------------------------------------------------------- 代约
+def test_proxy_for_member_attaches_to_that_member(world, db):
+    friend = make_member(db, name="李四", phone="13800000002")
+    friend.safety_confirmed_at = dt.datetime.now()
+    result = _book(
+        db, world, world["member"], actual_user_id=friend.id
+    )
+    booking = db.get(Booking, result["booking_id"])
+    assert booking.actual_user_id == friend.id
+    assert booking.actual_name == "李四"
+    assert booking.is_proxy is True
+    assert booking.booked_by_user_id == world["member"].id
+
+
+def test_proxy_for_guest_keeps_name_and_marks_guest(world, db):
+    result = _book(
+        db,
+        world,
+        world["member"],
+        actual_name="陈七",
+        guest_confirmed=True,
+    )
+    booking = db.get(Booking, result["booking_id"])
+    assert booking.actual_user_id is None
+    assert booking.actual_name == "陈七"
+    assert booking.actual_is_member is False
+    assert booking.is_proxy is True
+
+
+def test_guest_without_confirmation_is_rejected(world, db):
+    with pytest.raises(Conflict, match="上船条件"):
+        _book(db, world, world["member"], actual_name="陈七", guest_confirmed=False)
+    db.rollback()
+
+
+def test_guest_is_not_constrained_by_time_slot_conflict(world, db):
+    """访客没有系统身份，同一时间片可以被两个不同操作人代约。"""
+    other = make_member(db, name="王五", phone="13800000003")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.flush()
+    _book(db, world, world["member"], actual_name="陈七", guest_confirmed=True)
+    _book(db, world, other, actual_name="陈七", guest_confirmed=True)
+    assert _usage(db, world).used == 2
+
+
+# ---------------------------------------------------------------- 策略
+def test_min_lead_hours_blocks_late_booking(world, db):
+    now = dt.datetime.now()
+    soon = TimeSlot(
+        date=now.date(), start_time=now.time(), end_time=(now + dt.timedelta(minutes=30)).time()
+    )
+    db.add(soon)
+    db.flush()
+    booking_service.set_policy(db, "free", min_lead_hours=2)
+    with pytest.raises(Conflict, match="提前"):
+        booking_service.submit_booking(
+            db,
+            actor=world["member"],
+            time_slot_id=soon.id,
+            boat_type_id=world["types"]["2x"].id,
+        )
+    db.rollback()
+
+
+def test_max_horizon_days_blocks_far_booking(world, db):
+    far = TimeSlot(
+        date=dt.date.today() + dt.timedelta(days=30),
+        start_time=dt.time(8, 0),
+        end_time=dt.time(10, 0),
+    )
+    db.add(far)
+    db.flush()
+    booking_service.set_policy(db, "free", max_horizon_days=14)
+    with pytest.raises(Conflict, match="最多只能预约"):
+        booking_service.submit_booking(
+            db,
+            actor=world["member"],
+            time_slot_id=far.id,
+            boat_type_id=world["types"]["2x"].id,
+        )
+    db.rollback()
+
+
+def test_cancel_deadline_later_than_lead_requires_second_confirmation(world, db):
+    """取消截止不早于最小提前期时，约课需要二次确认。"""
+    booking_service.set_policy(
+        db, "free", min_lead_hours=2, cancel_deadline_hours=100
+    )
+    result = _book(db, world, world["member"])
+    assert result["requires_confirm"] is True
+    # 确认后才真正创建
+    result2 = booking_service.submit_booking(
+        db,
+        actor=world["member"],
+        time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+        confirm_locked=True,
+    )
+    assert result2["requires_confirm"] is False
+
+
+def test_normal_window_needs_no_confirmation(world, db):
+    booking_service.set_policy(
+        db, "free", min_lead_hours=2, cancel_deadline_hours=1
+    )
+    result = _book(db, world, world["member"])
+    assert result["requires_confirm"] is False
+
+
+# ---------------------------------------------------------------- 取消
+def test_member_can_cancel_before_deadline(world, db):
+    booking_service.set_policy(db, "free", cancel_deadline_hours=1)
+    result = _book(db, world, world["member"])
+    booking = db.get(Booking, result["booking_id"])
+    booking_service.cancel_booking(db, booking, by_member=world["member"])
+    assert booking.status == "cancelled"
+    assert booking.actual_user_id is None
+    assert booking.cancelled_user_id == world["member"].id
+    assert _usage(db, world).used == 0
+
+
+def test_member_cannot_cancel_after_deadline(world, db):
+    booking_service.set_policy(db, "free", cancel_deadline_hours=1000)
+    result = _book(db, world, world["member"], confirm_locked=True)
+    booking = db.get(Booking, result["booking_id"])
+    ok, hint = booking_service.can_member_cancel(db, booking, world["member"])
+    assert ok is False
+    assert "取消" in hint
+    with pytest.raises(Conflict):
+        booking_service.cancel_booking(db, booking, by_member=world["member"])
+    db.rollback()
+
+
+def test_coach_cancel_is_not_bound_by_member_deadline(world, db):
+    booking_service.set_policy(db, "free", cancel_deadline_hours=1000)
+    result = _book(db, world, world["member"], confirm_locked=True)
+    booking = db.get(Booking, result["booking_id"])
+    booking_service.cancel_booking(db, booking, by_staff=world["coach"])
+    assert booking.status == "cancelled"
+    msgs = db.scalars(
+        select(Message).where(Message.member_id == world["member"].id)
+    ).all()
+    assert any(m.type == message_service.BOOKING_CANCELLED for m in msgs)
+
+
+def test_cancelled_booking_frees_the_slot_for_others(world, db):
+    result = _book(db, world, world["member"])
+    booking = db.get(Booking, result["booking_id"])
+    booking_service.cancel_booking(db, booking, by_member=world["member"])
+    db.flush()
+    other = make_member(db, name="李四", phone="13800000002")
+    other.safety_confirmed_at = dt.datetime.now()
+    result2 = _book(db, world, other)
+    assert result2["booking_id"]
+    assert _usage(db, world).used == 1
+
+
+# ---------------------------------------------------------------- 并发
+def test_boat_slot_cannot_be_oversold(world, db):
+    """容量 5 的 2x 只能被占用 5 次，第 6 次必须失败。
+
+    条件更新 `UPDATE ... WHERE used < capacity` 是防超卖的唯一机制，
+    这里以确定性方式验证它。
+    """
+    slot_id = world["slot"].id
+    type_id = world["types"]["2x"].id
+    acquired = [
+        booking_service._acquire_boat_slot(db, slot_id, type_id) for _ in range(6)
+    ]
+    assert acquired.count(True) == 5
+    assert acquired.count(False) == 1
+    assert _usage(db, world).used == 5
+
+
+@pytest.mark.skipif(
+    not TEST_DATABASE_URL.startswith("mysql"),
+    reason="真并发测试需要 MySQL 的 InnoDB 行锁语义；SQLite 的写锁模型不同",
+)
+def test_concurrent_bookings_do_not_oversell(db, world):
+    """并发下不允许超卖：2x 只有 5 条，10 个线程抢也不超过 5。"""
+    from tests.conftest import TestingSessionLocal
+
+    # 预置策略，避免把「策略首次创建」的并发混进这里
+    booking_service.get_policy(db, "free")
+    db.commit()
+
+    member_ids = []
+    for i in range(10):
+        m = make_member(db, phone=f"1381000{i:04d}")
+        m.safety_confirmed_at = dt.datetime.now()
+        member_ids.append(m.id)
+    db.commit()
+
+    results: list[bool] = []
+    errors: list[Exception] = []
+    lock = threading.Lock()
+    barrier = threading.Barrier(len(member_ids))
+
+    def worker(member_id: int) -> None:
+        session = TestingSessionLocal()
+        try:
+            barrier.wait()
+            booking_service.submit_booking(
+                session,
+                actor=session.get(Member, member_id),
+                time_slot_id=world["slot"].id,
+                boat_type_id=world["types"]["2x"].id,
+            )
+            session.commit()
+            with lock:
+                results.append(True)
+        except Exception as exc:  # noqa: BLE001
+            session.rollback()
+            with lock:
+                errors.append(exc)
+        finally:
+            session.close()
+
+    threads = [threading.Thread(target=worker, args=(mid,)) for mid in member_ids]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    # 用独立会话断言：pytest 的 db 会话是长事务，MySQL 的 REPEATABLE READ 下
+    # 它看到的是线程提交之前的快照，看不到并发写入的结果。
+    verify = TestingSessionLocal()
+    try:
+        usage = verify.scalars(
+            select(SlotBoatUsage).where(
+                SlotBoatUsage.time_slot_id == world["slot"].id,
+                SlotBoatUsage.boat_type_id == world["types"]["2x"].id,
+            )
+        ).first()
+        booked = verify.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.time_slot_id == world["slot"].id
+            )
+        )
+    finally:
+        verify.close()
+
+    breakdown = collections.Counter(f"{type(e).__name__}: {e}" for e in errors)
+    assert usage.used == 5, (
+        f"used={usage.used} booked={booked} ok={len(results)} 失败分布={breakdown}"
+    )
+    assert booked == 5
+    assert len(results) == 5
+    assert len(errors) == 5
+    assert all(isinstance(e, Conflict) for e in errors), breakdown
+
+
+# ---------------------------------------------------------------- 会员列表
+def test_my_bookings_groups_by_day(world, db):
+    _book(db, world, world["member"])
+    groups = booking_service.my_bookings(db, world["member"])
+    keys = [g["key"] for g in groups]
+    assert keys == ["today", "upcoming", "history"]
+    upcoming = next(g for g in groups if g["key"] == "upcoming")
+    assert len(upcoming["items"]) == 1
+    item = upcoming["items"][0]
+    assert item["kind"] == "free"
+    assert item["kind_text"] == "自由训练"
+    assert item["boat_type_code"] == "2x"
+    assert item["status_text"] == "已预约"
+
+
+def test_my_bookings_shows_coach_for_private(world, db):
+    _book(db, world, world["member"], coach_id=world["coach"].id)
+    groups = booking_service.my_bookings(db, world["member"])
+    item = next(g for g in groups if g["key"] == "upcoming")["items"][0]
+    assert item["kind"] == "private"
+    assert item["coach_name"] == "王教练"

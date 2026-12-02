@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}艇型与艇台账{% endblock %}
+{% block heading %}艇型库存与艇台账{% endblock %}
+{% block content %}
+<h2>艇型库存</h2>
+<div class="panel">
+  <p class="muted">库存条数由下方逐条艇台账统计得出（在册可用艇数），新增或退役艇只后自动更新。</p>
+  <table>
+    <tr><th>艇型</th><th>名称</th><th>座位</th><th>库存条数</th></tr>
+    {% for t in types %}
+    <tr>
+      <td>{{ t.code }}</td><td>{{ t.name }}</td>
+      <td>{{ t.seat_count }}</td>
+      <td>{{ t.capacity }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<h2>逐条艇台账</h2>
+<div class="panel">
+  <table>
+    <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th></tr>
+    {% for b in boats %}
+    <tr>
+      <td>{{ b.code }}</td>
+      <td>{{ b.boat_type_id }}</td>
+      <td>{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</td>
+      <td>
+        <form class="inline" method="post" action="/admin/boats/{{ b.id }}/unavailable">
+          <input type="date" name="date" style="width:150px">
+          <input type="text" name="reason" placeholder="原因" style="width:110px">
+          <button type="submit">标记不可用</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not boats %}<div class="empty">暂无艇</div>{% endif %}
+</div>
+{% endblock %}

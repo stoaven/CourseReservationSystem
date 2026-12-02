@@ -1,0 +1,49 @@
+{
+  "pages": [
+    "pages/board/index",
+    "pages/booking/index",
+    "pages/messages/index",
+    "pages/profile/index",
+    "pages/profile/edit/index",
+    "pages/my-bookings/index",
+    "pages/auth/login/index",
+    "pages/coach/daily/index",
+    "pages/coach/checkin/index",
+    "pages/coach/availability/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#0f3d5c",
+    "navigationBarTitleText": "赛艇约课",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7f8"
+  },
+  "tabBar": {
+    "color": "#8a949c",
+    "selectedColor": "#0f3d5c",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/board/index",
+        "text": "公告板"
+      },
+      {
+        "pagePath": "pages/booking/index",
+        "text": "约课"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "text": "消息"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ],
+    "custom": true
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

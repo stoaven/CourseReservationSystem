@@ -1,0 +1,93 @@
+<view class="profile">
+  <view wx:if="{{!loaded}}" class="empty">加载中…</view>
+
+  <view wx:if="{{loaded && loadFailed}}" class="empty">
+    <view>加载失败，请检查网络</view>
+    <view class="ghost-btn login-btn" bindtap="onShow">重新加载</view>
+  </view>
+
+  <view wx:if="{{loaded && !member && !loadFailed}}" class="empty">
+    <view>尚未绑定会员身份</view>
+    <view class="ghost-btn login-btn" bindtap="logout">去绑定</view>
+  </view>
+
+  <block wx:if="{{member}}">
+    <view class="card member-card">
+      <view class="head-row">
+        <image wx:if="{{member.avatar_url}}" class="avatar" src="{{member.avatar_url}}" mode="aspectFill" />
+        <view wx:else class="avatar avatar-default">👤</view>
+        <view class="head-info">
+          <view class="nickname">{{member.nickname || member.name}}</view>
+          <view class="head-id">ID:{{member.id}}</view>
+        </view>
+        <view class="edit-chip" bindtap="goEdit">编辑</view>
+      </view>
+
+      <view class="info-section">
+        <view class="info-row">
+          <text class="info-label">姓名</text>
+          <text class="info-value">{{member.name}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">性别</text>
+          <text class="info-value">{{member.gender_text || '未填'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">证件</text>
+          <text class="info-value">{{member.id_number_masked}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">手机</text>
+          <text class="info-value">{{member.phone_masked}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">有效期</text>
+          <text class="info-value">{{member.membership_start}} 至 {{member.membership_end}}</text>
+        </view>
+      </view>
+
+      <view class="info-section ec">
+        <view class="info-row">
+          <text class="info-label">紧急联系人</text>
+          <text class="info-value">{{member.ec_name || '未填写'}}{{member.ec_relation ? '（' + member.ec_relation + '）' : ''}}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-label">紧急电话</text>
+          <text class="info-value">{{member.ec_phone_masked || '未填写'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title training-title">我的训练</view>
+      <block wx:if="{{recentDays.length}}">
+        <view wx:for="{{recentDays}}" wx:key="date" class="recent-day">
+          <view class="day-chip">{{item.date}} {{item.weekText}}</view>
+          <view wx:for="{{item.items}}" wx:for-item="bk" wx:key="id" class="session-row">
+            <view class="session-time">
+              <text class="t-start">{{bk.start_text}}</text>
+              <text class="t-end">{{bk.end_text}}</text>
+            </view>
+            <view class="session-body">
+              <view class="session-main">{{bk.kind_text}} · {{bk.boat_type_name}}</view>
+              <view wx:if="{{bk.coach_name}}" class="session-sub">教练 {{bk.coach_name}}</view>
+            </view>
+            <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="muted">最近两天暂无约课</view>
+      <view class="ghost-btn mt" bindtap="goMyBookings">约课详情</view>
+    </view>
+
+    <view class="card" wx:if="{{isCoach}}">
+      <view class="card-title">教练工作台</view>
+      <view class="ghost-btn mt" bindtap="goCoach">今日预约与点名</view>
+      <view class="ghost-btn mt" bindtap="goCoachAvailability">我的私教时段</view>
+    </view>
+
+    <view class="card">
+      <view class="ghost-btn" bindtap="logout">退出登录</view>
+    </view>
+  </block>
+</view>
