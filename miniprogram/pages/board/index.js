@@ -30,6 +30,7 @@ Page({
       this.getTabBar().setData({ selected: 0 });
     }
     this.fetchList();
+    this.fetchImportantNotices();
     this.checkSafetyNotice();
   },
 
@@ -54,6 +55,7 @@ Page({
   checkStrongAlert(list) {
     if (!getToken()) return;
     if (this.data.showSafety) return;
+    if (this.data.showAlert) return;  // 约课变动提醒展示中，公告下次进入再弹
     const item = (list || []).find((a) => a.strong_alert && !a.read_at);
     if (item) {
       this.setData({ showAlert: true, alertItem: item });
@@ -62,10 +64,46 @@ Page({
 
   closeAlert() {
     const item = this.data.alertItem;
+    const noticeIds = this._noticeIds || [];
     this.setData({ showAlert: false, alertItem: null });
-    if (item) {
+    if (noticeIds.length) {
+      this._noticeIds = [];
+      noticeIds.forEach((id) => api.readMessage(id).catch(() => {}));
+    } else if (item) {
       api.readAnnouncement(item.id).catch(() => {});
     }
+    // 公告关闭后若还有待展示的约课变动提醒，接着弹出
+    this.tryShowNotices();
+  },
+
+  /** 未读的取消/改约消息：以强提醒弹出（在公告强提醒之后） */
+  fetchImportantNotices() {
+    if (!getToken()) return;
+    api
+      .messages({ limit: 50 })
+      .then((data) => {
+        const items = (data.items || []).filter(
+          (m) => !m.read_at && (m.type === 'booking_cancelled' || m.type === 'reschedule_offer')
+        );
+        if (!items.length) return;
+        this._pendingNotices = items;
+        this.tryShowNotices();
+      })
+      .catch(() => {});
+  },
+
+  tryShowNotices() {
+    if (!getToken()) return;
+    if (this.data.showSafety) return;   // 安全须知最优先
+    if (this.data.showAlert) return;    // 已有覆盖层在展示
+    const items = this._pendingNotices || [];
+    if (!items.length) return;
+    this._pendingNotices = [];
+    this._noticeIds = items.map((m) => m.id);
+    this.setData({
+      showAlert: true,
+      alertItem: { title: '约课变动提醒', body: items.map((m) => m.body).join('\n') },
+    });
   },
 
   /** 登录后未确认安全须知 → 强制弹出，确认前不可关闭 */
