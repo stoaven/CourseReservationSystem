@@ -25,6 +25,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 .venv/bin/python -m app.cli --help       # create-admin / set-password / list-staff
 ```
 
+改模型后生成迁移：`.venv/bin/alembic revision --autogenerate -m "..."`，生成后**必须人工检查**并 `alembic upgrade head && alembic check` 验证零漂移。本项目已知坑：时间列须 DATETIME(6) 微秒精度（普通 DATETIME 会四舍五入）；autogenerate 会丢 server_default（如 CURRENT_TIMESTAMP(6)，需手写补回）；改 NOT NULL 时注意别清掉列的 DEFAULT。
+
 环境配置在 `backend/.env`（不入库）：`DATABASE_URL`、`ENCRYPTION_KEY`（AES-GCM 加密证件号，换 key 旧数据不可解密）、`WECHAT_APP_ID/SECRET`。
 
 小程序改动用微信开发者工具重新编译即可；无 lint。JS 语法可用 `node --check <file>` 快速验证。
