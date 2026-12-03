@@ -124,6 +124,10 @@ Page({
     });
   },
 
+  goCoachBookings() {
+    wx.navigateTo({ url: '/pages/coach/bookings/index' });
+  },
+
   goMyBookings() {
     wx.navigateTo({ url: '/pages/my-bookings/index' });
   },

@@ -77,6 +77,7 @@
         </view>
       </block>
       <view wx:else class="muted">最近没有私教预约</view>
+      <view class="ghost-btn mt" bindtap="goCoachBookings">约课详情</view>
     </view>
 
     <view class="card" wx:if="{{isCoach ? recentDays.length : true}}">
@@ -123,6 +124,7 @@
         </view>
       </block>
       <view wx:else class="muted">最近没有私教预约</view>
+      <view class="ghost-btn mt" bindtap="goCoachBookings">约课详情</view>
     </view>
     <view class="card" wx:if="{{isCoach}}">
       <view class="card-title">教练工作台</view>

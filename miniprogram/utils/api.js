@@ -10,7 +10,16 @@ const api = {
   // 账号
   me: (opts) => get('/api/members/me', {}, opts),
   login: (code, phone, idNumber, idType) =>
-    post('/api/auth/login', { code, phone, id_number: idNumber, id_type: idType || 'id_card' }),
+    post(
+      '/api/auth/login',
+      {
+        code,
+        ...(phone ? { phone } : {}),
+        ...(idNumber ? { id_number: idNumber } : {}),
+        id_type: idType || 'id_card'
+      },
+      { silent: true }
+    ),
   bindProfile: (payload) => post('/api/members/me/profile', payload),
   updateSelf: (payload) => post('/api/members/me/profile', payload),
   uploadAvatar: (filePath) =>

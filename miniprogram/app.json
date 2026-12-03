@@ -8,6 +8,7 @@
     "pages/my-bookings/index",
     "pages/auth/login/index",
     "pages/coach/daily/index",
+    "pages/coach/bookings/index",
     "pages/coach/checkin/index",
     "pages/coach/availability/index"
   ],

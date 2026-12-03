@@ -24,3 +24,48 @@
 .picker-view {
   line-height: 1.4;
 }
+
+/* ── 自动登录成功弹窗（家族样式） ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 500rpx;
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.err-msg {
+  font-size: 30rpx;
+  color: #1f2d3d;
+  line-height: 1.7;
+  text-align: center;
+  padding: 8rpx 8rpx 30rpx;
+}
+.err-btn {
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+}

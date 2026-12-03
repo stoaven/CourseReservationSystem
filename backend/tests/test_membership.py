@@ -187,3 +187,36 @@ def test_booking_blocked_without_emergency_contact(db):
         member_service.assert_booking_allowed(
             m, dt.date.today() + dt.timedelta(days=3)
         )
+
+
+def test_auto_login_by_openid(client, db):
+    """已绑定微信的老用户：只带 code 即可登录，无需再填手机号/证件号。"""
+    m = _create(db, name="老会员", phone="13800000010", id_number="330106199001019999")
+    member_service.bind_openid(db, m, OPENID)
+    db.commit()
+
+    resp = client.post("/api/auth/login", json={"code": "any"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["code"] == 0 and body["data"]["token"]
+    assert body["data"]["auto"] is True
+    assert body["data"]["member"]["name"] == "老会员"
+
+
+def test_login_without_binding_requires_credentials(client, db):
+    """未绑定微信且未提供手机/证件：提示先绑定（40102）。"""
+    resp = client.post("/api/auth/login", json={"code": "any"})
+    assert resp.status_code == 400
+    body = resp.json()
+    assert body["code"] == 40102
+    assert "尚未绑定" in body["message"]
+
+
+def test_disabled_member_cannot_auto_login(client, db):
+    m = _create(db, name="被禁用户", phone="13800000011", id_number="330106199001018888")
+    member_service.bind_openid(db, m, OPENID)
+    m.status = "disabled"
+    db.commit()
+
+    resp = client.post("/api/auth/login", json={"code": "any"})
+    assert resp.status_code == 403

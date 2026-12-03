@@ -22,4 +22,13 @@
     <view class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '绑定并登录'}}</view>
     <view class="muted tip">首次使用请联系俱乐部办理会员，暂不支持自助注册。</view>
   </view>
+
+  <!-- 自动登录成功弹窗：家族样式，点确认后进入公告板 -->
+  <view wx:if="{{dlgShow}}" class="err-mask" catchtap="noop">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">自动登录成功</view>
+      <view class="err-msg">{{dlgMsg}}</view>
+      <view class="err-btn" bindtap="closeDlg">知道了</view>
+    </view>
+  </view>
 </view>

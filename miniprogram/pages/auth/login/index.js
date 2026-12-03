@@ -8,13 +8,38 @@ Page({
     idType: 'id_card',
     idTypes: ['身份证', '护照'],
     idTypeIndex: 0,
-    submitting: false
+    submitting: false,
+    dlgShow: false,
+    dlgMsg: ''
   },
 
   onLoad() {
-    // 不在页面加载时预取 code：code 一次性有效且 5 分钟过期，
-    // 停留稍久或第二次提交就会失效。改为每次提交时实时获取（见 submit）。
+    // 先尝试微信自动登录：已绑定过的微信直接进系统，不再要求绑定表单。
+    // 未绑定时后端返回 40102，停留本页由用户手动绑定。
+    this.tryAutoLogin();
   },
+
+  async tryAutoLogin() {
+    try {
+      const code = await this.getLoginCode();
+      const data = await api.login(code);
+      setToken(data.token);
+      const app = getApp();
+      app.globalData.member = data.member;
+      app.globalData.isCoach = !!data.member.is_coach;
+      const name = (data.member && data.member.name) || '';
+      this.setData({ dlgShow: true, dlgMsg: `欢迎回来，${name}` });
+    } catch (e) {
+      // 40102（未绑定）/ 网络失败：停留绑定页，由用户手动操作
+    }
+  },
+
+  closeDlg() {
+    this.setData({ dlgShow: false });
+    wx.switchTab({ url: '/pages/board/index' });
+  },
+
+  noop() {},
 
   onPhoneInput(e) {
     this.setData({ phone: e.detail.value.trim() });
@@ -64,6 +89,12 @@ Page({
       const app = getApp();
       app.globalData.member = data.member;
       app.globalData.isCoach = !!data.member.is_coach;
+      if (data.auto) {
+        // 已绑定过的微信重复提交表单：后端按 openid 直登，走白色确认弹窗
+        const nm = (data.member && data.member.name) || '';
+        this.setData({ dlgShow: true, dlgMsg: `欢迎回来，${nm}` });
+        return;
+      }
       wx.showToast({ title: '绑定成功', icon: 'success' });
       // 跳公告板首屏；若未确认安全须知，公告板会弹出强制确认层
       setTimeout(() => wx.switchTab({ url: '/pages/board/index' }), 800);
