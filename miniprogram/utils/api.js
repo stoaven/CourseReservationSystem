@@ -9,14 +9,13 @@ const api = {
 
   // 账号
   me: (opts) => get('/api/members/me', {}, opts),
-  login: (code, phone, idNumber, idType) =>
+  login: (code, phone, password) =>
     post(
       '/api/auth/login',
       {
         code,
         ...(phone ? { phone } : {}),
-        ...(idNumber ? { id_number: idNumber } : {}),
-        id_type: idType || 'id_card'
+        ...(password ? { password } : {})
       },
       { silent: true }
     ),

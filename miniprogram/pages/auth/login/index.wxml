@@ -1,7 +1,7 @@
 <view class="login">
   <view class="card">
     <view class="card-title">绑定会员身份</view>
-    <view class="mutured hint">请填写俱乐部登记的手机号，以及姓名或身份证/护照号后四位，用于匹配你的会员档案。</view>
+    <view class="hint">请填写俱乐部登记的手机号和登录密码（初始密码 00000000，可联系管理员重置），用于绑定你的会员档案。</view>
 
     <view class="field">
       <text class="label">手机号</text>
@@ -9,14 +9,8 @@
     </view>
 
     <view class="field">
-      <view class="field">
-        <text class="label">证件类型</text>
-        <picker mode="selector" range="{{idTypes}}" value="{{idTypeIndex}}" bindchange="onIdTypeChange">
-          <view class="input picker-view">{{idTypes[idTypeIndex]}}</view>
-        </picker>
-      </view>
-      <text class="label">证件号（完整）</text>
-      <input class="input" placeholder="与俱乐部登记的证件号一致" value="{{idNumber}}" bindinput="onIdNumberInput" />
+      <text class="label">登录密码</text>
+      <input class="input" password placeholder="初始密码 00000000" value="{{password}}" bindinput="onPasswordInput" />
     </view>
 
     <view class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '绑定并登录'}}</view>

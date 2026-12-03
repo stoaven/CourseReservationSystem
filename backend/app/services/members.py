@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.errors import Conflict, NotFound
 from app.models import ROLE_COACH, ROLE_MEMBER, AuditLog, Member
 from app.security.crypto import blind_index, decrypt, encrypt, mask_id_number, mask_phone
+from app.security.password import hash_password
 
 ID_TYPES = {"id_card": "身份证", "passport": "护照"}
 
@@ -15,6 +16,9 @@ ID_TYPES = {"id_card": "身份证", "passport": "护照"}
 # --------------------------------------------------------------------------
 # 档案
 # --------------------------------------------------------------------------
+DEFAULT_MEMBER_PASSWORD = "00000000"  # 新会员默认登录密码
+
+
 def create_member(
     db: Session,
     *,
@@ -51,6 +55,7 @@ def create_member(
         id_number_enc=encrypt(id_number),
         id_number_hash=id_hash,
         phone=phone,
+        password_hash=hash_password(DEFAULT_MEMBER_PASSWORD),
         ec_name=ec_name,
         ec_relation=ec_relation,
         ec_phone_enc=encrypt(ec_phone),

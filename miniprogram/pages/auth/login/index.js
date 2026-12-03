@@ -4,10 +4,7 @@ const { setToken } = require('../../../utils/request.js');
 Page({
   data: {
     phone: '',
-    idNumber: '',
-    idType: 'id_card',
-    idTypes: ['身份证', '护照'],
-    idTypeIndex: 0,
+    password: '',
     submitting: false,
     dlgShow: false,
     dlgMsg: ''
@@ -45,13 +42,8 @@ Page({
     this.setData({ phone: e.detail.value.trim() });
   },
 
-  onIdNumberInput(e) {
-    this.setData({ idNumber: e.detail.value.trim() });
-  },
-
-  onIdTypeChange(e) {
-    const map = ['id_card', 'passport'];
-    this.setData({ idTypeIndex: Number(e.detail.value), idType: map[Number(e.detail.value)] });
+  onPasswordInput(e) {
+    this.setData({ password: e.detail.value });
   },
 
   /** 实时取微信登录凭证，避免 code 过期或被重复消费 */
@@ -71,19 +63,19 @@ Page({
   },
 
   async submit() {
-    const { phone, idNumber } = this.data;
+    const { phone, password } = this.data;
     if (!phone) {
       wx.showToast({ title: '请填写手机号', icon: 'none' });
       return;
     }
-    if (!idNumber) {
-      wx.showToast({ title: '请填写完整证件号', icon: 'none' });
+    if (!password) {
+      wx.showToast({ title: '请填写登录密码', icon: 'none' });
       return;
     }
     this.setData({ submitting: true });
     try {
       const code = await this.getLoginCode();
-      const data = await api.login(code, phone, idNumber, this.data.idType);
+      const data = await api.login(code, phone, password);
       setToken(data.token);
       // 更新全局登录态，供公告板的安全须知弹层判断
       const app = getApp();

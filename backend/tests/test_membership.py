@@ -93,17 +93,12 @@ def test_safety_notice_required_before_booking(db):
 
 
 # ---------------------------------------------------------------- 3.3 绑定
-def test_login_matches_by_phone_and_full_id(client: TestClient, db):
-    """首次绑定：完整手机号 + 完整证件号（盲索引匹配加密存储）。"""
+def test_login_matches_by_phone_and_default_password(client, db):
+    """首次绑定：手机号 + 默认登录密码（00000000，create_member 自动设置）。"""
     _create(db, name="张三", phone="13800000001", id_number="330106199001011234")
     resp = client.post(
         "/api/auth/login",
-        json={
-            "code": "any",
-            "phone": "13800000001",
-            "id_number": "330106199001011234",
-            "id_type": "id_card",
-        },
+        json={"code": "any", "phone": "13800000001", "password": "00000000"},
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -114,36 +109,37 @@ def test_login_matches_by_phone_and_full_id(client: TestClient, db):
     assert member.status == "active"
 
 
-def test_login_matches_passport(client: TestClient, db):
-    _create(db, name="护照户", phone="13800000009", id_number="E12345678", id_type="passport")
+
+def test_login_rejects_wrong_password(client, db):
+    _create(db, name="张三", phone="13800000001", id_number="330106199001011234", openid=None)
     resp = client.post(
         "/api/auth/login",
-        json={
-            "code": "any",
-            "phone": "13800000009",
-            "id_number": "E12345678",
-            "id_type": "passport",
-        },
+        json={"code": "any", "phone": "13800000001", "password": "111111"},
     )
-    assert resp.status_code == 200
+    assert resp.status_code == 401
+    member = db.scalars(select(Member)).first()
+    assert member.openid is None      # 密码错误不绑定
 
 
-def test_login_matches_by_id_tail(client: TestClient, db):
-    """只给证件后四位：完整证件号校验不通过（绑定必须完整证件号）。"""
-    _create(db, id_number="330106199001011234", phone="13800000001")
+
+def test_login_rejects_member_without_password(client, db):
+    """无密码的历史档案：登录拒绝（管理员可用后台重置密码后登录）。"""
+    m = _create(db, id_number="330106199001011234", phone="13800000001", openid=None)
+    m.password_hash = None
+    db.commit()
     resp = client.post(
-        "/api/auth/login",
-        json={"code": "any", "phone": "13800000001", "id_number": "1234"},
+        "/api/auth/login", json={"code": "any", "phone": "13800000001", "password": "00000000"}
     )
-    assert resp.status_code == 404
+    assert resp.status_code == 401
+
 
 
 def test_login_does_not_self_register(client: TestClient, db):
     resp = client.post(
         "/api/auth/login",
-        json={"code": "any", "phone": "13999999999", "id_number": "999999999999"},
+        json={"code": "any", "phone": "13999999999", "password": "00000000"},
     )
-    assert resp.status_code == 404
+    assert resp.status_code == 401
     assert db.scalars(select(Member)).all() == []
 
 

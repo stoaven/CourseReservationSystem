@@ -69,7 +69,8 @@ function request(options) {
         const body = res.data || {};
         if (res.statusCode === 401) {
           clearToken();
-          wx.navigateTo({ url: '/pages/auth/login/index' });
+          // reLaunch 清空页面栈：登录页成为唯一页面，无返回按钮、无法跳回其他页面
+          wx.reLaunch({ url: '/pages/auth/login/index' });
           reject(new Error(body.message || '登录已失效'));
           return;
         }

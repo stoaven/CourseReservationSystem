@@ -7,10 +7,10 @@ from pydantic import BaseModel, Field
 
 class LoginRequest(BaseModel):
     code: str = Field(..., description="wx.login 返回的 code")
-    # 首次绑定时必填；老用户自动登录可不带（按 openid 直接登录）
+    # 首次绑定时必填（手机号 + 登录密码，新会员默认 00000000）；
+    # 老用户自动登录可不带（按 openid 直接登录）
     phone: str | None = Field(None, max_length=32)
-    id_number: str | None = Field(None, max_length=64, description="完整证件号")
-    id_type: str = Field("id_card", description="id_card / passport")
+    password: str | None = Field(None, max_length=64, description="登录密码")
 
 
 class SelfProfileUpdate(BaseModel):
