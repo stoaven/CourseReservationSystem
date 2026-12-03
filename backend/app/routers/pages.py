@@ -835,7 +835,11 @@ def login_submit(
     password: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    """手机号 + 密码登录，成功后把令牌写进 HttpOnly Cookie。"""
+    """手机号 + 密码登录，成功后把令牌写进 HttpOnly Cookie。
+
+    管理员/教练用密码登录后台即视为账号启用：pending_bind 自动转 active
+    （微信绑定是小程序侧的事，不阻塞 PC 后台使用）。
+    """
     member = db.scalars(select(Member).where(Member.phone == phone)).first()
     if (
         member is None
@@ -849,6 +853,9 @@ def login_submit(
             _ANON,
             status=401,
         )
+    if member.status == "pending_bind":
+        member.status = "active"
+        db.commit()
     token = issue_token(member)
     response = RedirectResponse("/admin", status_code=303)
     response.set_cookie(
