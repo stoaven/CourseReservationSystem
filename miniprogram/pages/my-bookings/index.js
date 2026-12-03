@@ -6,7 +6,10 @@ Page({
     loading: true,
     cfmShow: false,
     cfmId: null,
-    cfmTitle: ''
+    cfmTitle: '',
+    matesShow: false,
+    matesText: '',
+    matesList: []
   },
 
   onShow() {
@@ -22,59 +25,73 @@ Page({
     api
       .myBookings({ limit: 200 })
       .then((data) => {
-        // 分组全部用手机本地时钟计算，不依赖服务器分组的"今天"（服务器时区可能不同）：
-        //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消），排在最前
-        //   今天：今天日历日的全部课次（含已取消、含已开始）
-        //   历史：开始时间在最近 72 小时内、且已开始的课次（含已取消），倒序
+        // 分组规则（手机本地时钟计算）：三大组内再按日期分块
+        //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
+        //   今天：今天的全部课次（含已取消、含已开始）
+        //   历史：开始时间在最近 72 小时内、且已开始的课次（含已取消）
         const raw = data.groups || [];
-        const all = [];
-        raw.forEach((x) => { all.push(...(x.items || [])); });
-        // 按 id 去重（同一课次可能出现在多个服务端分组里）
         const uniq = {};
-        all.forEach((b) => { uniq[b.id] = b; });
+        raw.forEach((x) => {
+          (x.items || []).forEach((b) => { uniq[b.id] = b; });
+        });
+        const items = Object.keys(uniq).map((k) => uniq[k]);
 
         const dstr = (offset) => {
           const d = new Date(Date.now() - offset * 86400000);
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         };
-        const todayStr = dstr(0);
+
         const nowTs = Date.now();
-        const upMax = nowTs + 7 * 24 * 3600000;  // 未来 7×24 小时
-        const histMin = nowTs - 72 * 3600000;    // 最近 72 小时
+        const upMin = nowTs;
+        const upMax = nowTs + 7 * 24 * 3600000;
         const histMax = nowTs - 1000;            // 已开始（now-1s 前）
+        const histMin = nowTs - 72 * 3600000;    // 最近 72 小时
         const toTs = (b) =>
           new Date(`${b.date_text}T${b.start_text}:00`).getTime();
+        const todayStr = dstr(0);                // 今天
+        const dayLabel = (d) => {
+          const parts = d.split('-');
+          const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
+          return `${Number(parts[1])}月${Number(parts[2])}日 周${week}`;
+        };
 
-        const items = Object.keys(uniq).map((k) => uniq[k]);
+        const byDate = (list, asc) => {
+          const map = {};
+          list.forEach((b) => { (map[b.date_text] = map[b.date_text] || []).push(b); });
+          const days = Object.keys(map)
+            .sort((a, b) => (asc ? a.localeCompare(b) : b.localeCompare(a)));
+          return days.map((d) => ({
+            date: d,
+            label: dayLabel(d),
+            items: map[d].sort((a, b) =>
+              asc
+                ? a.start_text.localeCompare(b.start_text)
+                : b.start_text.localeCompare(a.start_text)
+            )
+          }));
+        };
+
         const upcoming = items.filter((b) => {
           const t = toTs(b);
-          return (
-            b.status !== 'cancelled' &&
-            t > nowTs &&
-            t <= upMax
-          );
+          return b.status !== 'cancelled' && t > upMin && t <= upMax;
         });
-        const today = items
-          .filter((b) => b.date_text === todayStr)
-          .sort((a, b) => a.start_text.localeCompare(b.start_text));
-        const history = items
-          .filter((b) => {
-            const t = toTs(b);
-            return t <= histMax && t >= histMin;
-          })
-          .sort((a, b) =>
-            (b.date_text + b.start_text).localeCompare(a.date_text + a.start_text)
-          );   // 倒序：离现在最近的在最上面
+        const today = items.filter((b) => b.date_text === todayStr);
+        const history = items.filter((b) => {
+          const t = toTs(b);
+          return t <= histMax && t >= histMin;
+        });
 
         this.setData({
           groups: [
-            { key: 'upcoming', label: '即将到来', items: upcoming },
-            { key: 'today', label: '今天', items: today },
-            { key: 'history', label: '历史', items: history }
-          ].filter((x) => x.items.length > 0)   // 空分组不显示标题
+            { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
+            { key: 'today', label: '今天', count: today.length, days: byDate(today, true) },
+            { key: 'history', label: '历史', count: history.length, days: byDate(history, false) }
+          ].filter((x) => x.days.length > 0)
         });
       })
-      .catch(() => {})
+      .catch((e) => {
+        console.error('[my-bookings] 加载失败:', e);
+      })
       .finally(() => this.setData({ loading: false }));
   },
 
@@ -104,6 +121,29 @@ Page({
           confirmText: '知道了'
         });
       });
+  },
+
+  /** 查看同时段的其他人预约：数据到位后一次性弹出，避免先闪"暂无" */
+  viewMates(e) {
+    const slotId = e.currentTarget.dataset.slot;
+    const text = e.currentTarget.dataset.text;
+    api
+      .slotMates(slotId)
+      .then((data) => {
+        this.setData({
+          matesShow: true,
+          matesText: text,
+          matesList: data.items || []
+        });
+      })
+      .catch(() => {
+        // 接口失败也一次性展示（空列表态）
+        this.setData({ matesShow: true, matesText: text, matesList: [] });
+      });
+  },
+
+  closeMates() {
+    this.setData({ matesShow: false });
   },
 
   noop() {}

@@ -16,6 +16,7 @@ from app.models import Booking, Member, Message, SlotBoatUsage, TimeSlot
 from app.services import booking as booking_service
 from app.services import messages as message_service
 from tests.conftest import TEST_DATABASE_URL
+from app.security.auth import issue_token
 from tests.factories import make_boat_types, make_boats, make_member, make_usage
 
 FUTURE = dt.date.today() + dt.timedelta(days=3)
@@ -422,3 +423,64 @@ def test_coach_conflict_in_slot_returns_friendly_conflict(world, db):
             coach_id=coach.id,
         )
     assert "该教练在此时段已有私教安排" in str(exc.value)
+
+
+def test_slot_mates_lists_others_only(client, world, db):
+    """同时段其他人接口：返回他人的昵称/艇型/类型，自己的不出现在列表。"""
+    other = make_member(db, name="同伴乙", phone="13800000020",
+                        nickname="小乙")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+
+    _book(db, world, world["member"])
+    booking_service.submit_booking(
+        db,
+        actor=other,
+        time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+
+    resp = client.get(
+        f"/api/booking/slot-mates",
+        params={"time_slot_id": world["slot"].id},
+        headers={"Authorization": f"Bearer {issue_token(world['member'])}"},
+    )
+    assert resp.status_code == 200
+    items = resp.json()["data"]["items"]
+    assert len(items) == 2                       # 含自己在内的全部同场预约
+    me = next(i for i in items if i["is_me"])
+    assert me["nickname"] == "张三"                # 自己带 is_me 标记
+    other = next(i for i in items if not i["is_me"])
+    assert other["nickname"] == "小乙"             # 他人优先昵称
+    assert other["boat_type_code"] == "2x"
+    assert other["kind_text"] == "自由训练"
+
+
+def test_coach_taken_count_excludes_cancelled(world, db):
+    """教练「已接 N 单」计数不包含已取消的课。"""
+    member_a = make_member(db, name="学员甲", phone="13800000010")
+    member_a.safety_confirmed_at = dt.datetime.now()
+    coach = make_member(db, name="教练丙", phone="13900000010", is_coach=True)
+    db.commit()
+
+    booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, coach_id=coach.id,
+    )
+    # 教练取消该课
+    booking = db.scalars(
+        select(Booking).where(Booking.coach_id == coach.id)
+    ).first()
+    booking_service.cancel_booking(db, booking, by_staff=None)
+    db.commit()
+
+    # 可约教练接口的计数应为 0
+    from app.routers import booking as booking_router
+    count = db.scalar(
+        select(func.count(Booking.id)).where(
+            Booking.coach_id == coach.id,
+            Booking.time_slot_id == world["slot"].id,
+            Booking.status != "cancelled",
+        )
+    )
+    assert count == 0

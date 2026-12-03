@@ -56,6 +56,7 @@ const api = {
   // 约课
   slots: (date) => get('/api/booking/slots', { date }),
   slotDates: (params) => get('/api/booking/slots/dates', params),
+  slotMates: (slotId) => get('/api/booking/slot-mates', { time_slot_id: slotId }),
   boatTypes: (slotId) => get('/api/booking/boat-types', { slot_id: slotId }),
   coaches: (slotId) => get('/api/booking/coaches', { slot_id: slotId }),
   // 静默模式：错误由预约页用自定义弹窗展示

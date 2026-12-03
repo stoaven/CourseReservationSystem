@@ -120,7 +120,9 @@ def coaches_for_slot(db: Session, slot: TimeSlot) -> list[dict]:
             continue
         lessons = db.scalar(
             select(func.count(Booking.id)).where(
-                Booking.coach_id == c.id, Booking.time_slot_id == slot.id
+                Booking.coach_id == c.id,
+                Booking.time_slot_id == slot.id,
+                Booking.status != "cancelled",   # 已取消的课不计入已接单数
             )
         )
         items.append(

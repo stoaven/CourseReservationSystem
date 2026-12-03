@@ -215,14 +215,6 @@
   border-radius: 24rpx;
   padding: 40rpx 36rpx 32rpx;
 }
-.err-title {
-  text-align: center;
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #8a949c;
-  letter-spacing: 2rpx;
-  margin-bottom: 20rpx;
-}
 .err-msg {
   font-size: 30rpx;
   color: #1f2d3d;
@@ -238,6 +230,7 @@
   color: #ffffff;
   font-size: 30rpx;
   font-weight: 600;
+  margin-top: 20rpx;
 }
 
 /* ── 与自己已有预约冲突的时段：置灰不可选 ── */
@@ -297,3 +290,23 @@
   color: #b8c2cb;
   text-decoration: line-through;
 }
+
+/* ── 同场伙伴列表 ── */
+.err-sub {
+  text-align: center;
+  font-size: 26rpx;
+  color: #8a949c;
+  margin: -8rpx 0 18rpx;
+}
+.mates-list { max-height: 44vh; }
+.mates-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 8rpx;
+  border-bottom: 2rpx solid #f2f5f7;
+}
+.mates-item:last-child { border-bottom: 0; }
+.mates-name { font-size: 26rpx; color: #0f3d5c; font-weight: 600; }
+.mates-meta { font-size: 26rpx; color: #8a949c; }
+.mates-empty { text-align: center; color: #8a949c; font-size: 26rpx; padding: 30rpx 0 26rpx; }

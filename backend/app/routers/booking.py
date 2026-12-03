@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import NotFound, ok
-from app.models import Booking, Member, TimeSlot
+from app.models import BoatType, Booking, Member, TimeSlot
 from app.security.auth import current_member
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
@@ -87,6 +87,43 @@ def slot_dates(
         days.append({"date": d.isoformat(), "open": open_})
         d += dt.timedelta(days=1)
     return ok({"items": days})
+
+
+@router.get("/slot-mates")
+def slot_mates(
+    time_slot_id: int = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """同时段的全部预约（昵称/艇支类别/课程类型），含自己并带 is_me 标记。"""
+    rows = db.scalars(
+        select(Booking)
+        .where(
+            Booking.time_slot_id == time_slot_id,
+            Booking.status.in_(["booked", "attended", "absent", "adjusted"]),
+        )
+        .order_by(Booking.id)
+    ).all()
+    items = []
+    for b in rows:
+        bt = db.get(BoatType, b.boat_type_id)
+        if b.actual_user_id is not None:
+            actual = db.get(Member, b.actual_user_id)
+            who = (actual.nickname or actual.name) if actual else b.actual_name
+        else:
+            who = b.actual_name   # 访客显示登记名
+        is_me = b.actual_user_id == member.id or (
+            b.booked_by_user_id == member.id and b.actual_user_id is None
+        )
+        items.append(
+            {
+                "nickname": who,
+                "boat_type_code": bt.code if bt else None,
+                "kind_text": "私教课" if b.coach_id else "自由训练",
+                "is_me": is_me,
+            }
+        )
+    return ok({"items": items})
 
 
 def _cancel_before_text(db: Session, slot: TimeSlot, scope: str) -> str:

@@ -35,7 +35,13 @@ Page({
     errorMsg: '',
     // 预约成功弹窗
     okShow: false,
-    okMsg: ''
+    okMsg: '',
+    // 同场伙伴弹窗（选择时段时预览）
+    matesShow: false,
+    matesText: '',
+    matesList: [],
+    pendingSlotIndex: -1,
+    pendingSelectable: false
   },
 
   onLoad() {
@@ -104,27 +110,55 @@ Page({
       .catch(() => {});
   },
 
-  onSlotChange(e) {
-    const index = Number(e.currentTarget.dataset.index);
-    const slot = this.data.slots[index];
-    if (slot && slot.conflict) {
-      wx.showToast({ title: '该时段已有你的预约，不可重复选择', icon: 'none' });
-      return;
-    }
+  selectSlot(index) {
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
   },
 
+  closeMates() {
+    const { pendingSlotIndex: index, pendingSelectable } = this.data;
+    this.setData({ matesShow: false });
+    if (pendingSelectable && index >= 0) this.selectSlot(index);
+  },
+
+  noop() {},
+
   onSlotChange(e) {
     const index = Number(e.currentTarget.dataset.index);
     const slot = this.data.slots[index];
-    if (slot && slot.conflict) {
-      wx.showToast({ title: '该时段已有你的预约，不可重复选择', icon: 'none' });
-      return;
-    }
+    if (!slot) return;
+    // 点时段先展示同场伙伴；无冲突的时段在关闭弹窗后正式选中，
+    // 冲突时段（已有自己的预约）仅查看，不选中
+    const selectable = !slot.conflict;
+    this.setData({ pendingSlotIndex: index, pendingSelectable: selectable });
+    api
+      .slotMates(slot.id)
+      .then((data) => {
+        const dateLabel = this.data.dates[this.data.dateIndex].label;
+        this.setData({
+          matesShow: true,
+          matesText: `${dateLabel} ${slot.start_text} - ${slot.end_text}`,
+          matesList: data.items || []
+        });
+      })
+      .catch(() => {
+        // 接口失败不阻塞约课流程：可选中时直接选中
+        if (selectable) this.selectSlot(index);
+      });
+  },
+
+  selectSlot(index) {
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
   },
+
+  closeMates() {
+    const { pendingSlotIndex: index, pendingSelectable } = this.data;
+    this.setData({ matesShow: false });
+    if (pendingSelectable && index >= 0) this.selectSlot(index);
+  },
+
+  noop() {},
 
   onTypeChange(e) {
     const typeIndex = Number(e.currentTarget.dataset.index);

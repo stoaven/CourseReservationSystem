@@ -2,21 +2,21 @@
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:elif="{{groups.length === 0}}" class="empty">最近没有私教预约</view>
 
-  <block wx:for="{{groups}}" wx:key="key">
-    <view class="group-title">{{item.label}}</view>
-    <view wx:for="{{item.items}}" wx:key="id" wx:for-item="b" class="card bk">
-      <view class="bk-head">
-        <text class="bk-date">{{b.date}} {{b.start_text}}-{{b.end_text}}</text>
-        <text class="tag">私教课</text>
+  <block wx:for="{{groups}}" wx:key="key" wx:for-item="grp">
+    <view class="group-title">{{grp.label}}<text class="group-count">{{grp.count}}</text></view>
+    <block wx:for="{{grp.days}}" wx:key="date" wx:for-item="day">
+      <view class="date-chip">{{day.label}}</view>
+      <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
+        <view class="bk-head">
+          <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
+          <text class="status-pill {{b.status}}">{{b.status_text}}</text>
+        </view>
+        <view class="bk-meta-row">
+          <view class="bk-meta">学员 {{b.student_name}} · 私教课 · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}</text><text wx:else class="muted"> 未分配</text></view>
+          <text wx:if="{{b.status === 'booked'}}" class="cancel-link" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}}" catchtap="onCancel">取消预约</text>
+        </view>
       </view>
-      <view class="bk-line">学员：{{b.student_name}}</view>
-      <view class="bk-line">艇型：{{b.boat_type_name}} <text wx:if="{{b.boat_code}}" class="muted">{{b.boat_code}}</text><text wx:else class="muted">未分配</text></view>
-      <view class="bk-line">状态：<text class="status-pill {{b.status}}">{{b.status_text}}</text></view>
-      <view class="bk-foot">
-        <view wx:if="{{b.status === 'booked'}}" class="ghost-btn cancel" data-id="{{b.id}}" data-title="{{b.date}} {{b.start_text}}" bindtap="onCancel">取消预约</view>
-        <text wx:else class="muted">该课次已核销，无需操作</text>
-      </view>
-    </view>
+    </block>
   </block>
 </view>
 
@@ -29,5 +29,21 @@
       <view class="cfm-btn cfm-no" bindtap="cfmCancel">再想想</view>
       <view class="cfm-btn cfm-yes" bindtap="cfmConfirm">确认取消</view>
     </view>
+  </view>
+</view>
+
+<!-- 同时段其他人弹窗：家族样式 -->
+<view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
+  <view class="err-card" catchtap="noop">
+    <view class="err-title">同场伙伴</view>
+    <view class="err-sub">{{matesText}}</view>
+    <view wx:if="{{matesList.length === 0}}" class="muted mates-empty">暂无其他人的预约</view>
+    <view wx:else class="mates-list">
+      <view wx:for="{{matesList}}" wx:key="index" class="mates-item">
+        <text class="mates-name">{{item.nickname}}{{item.is_me ? "（我）" : ""}}</text>
+        <text class="mates-meta">{{item.kind_text}} · {{item.boat_type_code}}</text>
+      </view>
+    </view>
+    <view class="err-btn" bindtap="closeMates">知道了</view>
   </view>
 </view>
