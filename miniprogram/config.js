@@ -6,8 +6,8 @@
 // 且手机与电脑连同一 WiFi，后端启动改为 --host 0.0.0.0。
 module.exports = {
   // 开发环境：微信开发者工具需勾选「不校验合法域名」
-  devBaseUrl: 'http://192.168.31.48:8123',
-  prodBaseUrl: 'https://api.example.com',
+  devBaseUrl: 'http://47.117.155.176:30881',
+  prodBaseUrl: 'http://47.117.155.176:30881',
 
   // 订阅消息模板 ID（上线前替换）
   subscribeTemplateIds: {

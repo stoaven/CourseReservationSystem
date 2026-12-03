@@ -48,7 +48,13 @@
 
 <div class="dialog-section">安全与联络（紧急联系人为下水安全兜底信息）</div>
 <div><label>紧急联系人</label><input name="ec_name" value="{{ m.ec_name if m else '' }}"></div>
-<div><label>关系</label><input name="ec_relation" value="{{ m.ec_relation if m else '' }}"></div>
+<div><label>关系</label>
+      {% set ec_opts = ['亲属', '朋友', '子女', '父母', '其他', '配偶'] %}
+      <select name="ec_relation">
+        {% for o in ec_opts %}<option value="{{ o }}" {{ 'selected' if m and m.ec_relation == o }}>{{ o }}</option>{% endfor %}
+        {% if m and m.ec_relation and m.ec_relation not in ec_opts %}<option value="{{ m.ec_relation }}" selected>{{ m.ec_relation }}（历史）</option>{% endif %}
+      </select>
+    </div>
 <div><label>紧急电话</label><input name="ec_phone" value="{{ m.ec_phone if m else '' }}"></div>
 
 <div class="dialog-section">会员有效期（闭区间；散客/教练可不限）</div>
