@@ -63,6 +63,7 @@ const api = {
     coachAdjust: (bookingId, payload) =>
     post(`/api/coach/bookings/${bookingId}/adjust`, payload, { silent: true }),
   coachCancel: (payload) => post('/api/coach/bookings/cancel', payload),
+  coachMine: () => get('/api/coach/mine'),
   coachAvailability: (params) => get('/api/coach/availability', params),
   coachSetAvailability: (payload) => post('/api/coach/availability', payload)
 };

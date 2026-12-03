@@ -12,6 +12,9 @@ Page({
     // 昵称/性别/姓名/手机/证件自助编辑 '男', '女', '其他'], '护照'],
     // 最近两天的约课（按日期分组）
     recentDays: [],
+    // 教练：我的私教预约（按日期分组）
+    coachDays: [],
+    lastTrainDays: null,
   },
 
   onShow() {
@@ -41,6 +44,11 @@ Page({
           loaded: true,
         });
         this.fetchRecent();
+        if (data.is_coach) {
+          this.fetchCoachBookings();
+        } else {
+          this.setData({ coachDays: [] });
+        }
       })
       .catch(() => {
         // 请求失败（网络不可达或 401 后令牌被清除）：给出重试入口
@@ -48,7 +56,7 @@ Page({
       });
   },
 
-  /** 最近两天的约课：今天 + 未来，按日期分组取前两天 */
+  /** 最近两天的约课：今天 + 未来，按日期分组取前两天；并计算距上次训练的天数 */
   fetchRecent() {
     api
       .myBookings()
@@ -56,6 +64,7 @@ Page({
         const groups = data.groups || [];
         const today = (groups.find((g) => g.key === 'today') || { items: [] }).items;
         const upcoming = (groups.find((g) => g.key === 'upcoming') || { items: [] }).items;
+        const history = (groups.find((g) => g.key === 'history') || { items: [] }).items;
         const byDate = {};
         [...today, ...upcoming].forEach((b) => {
           (byDate[b.date_text] = byDate[b.date_text] || []).push(b);
@@ -67,7 +76,39 @@ Page({
             const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
             return { date: d, weekText: `周${week}`, items: byDate[d] };
           });
-        this.setData({ recentDays });
+        // 距上次训练天数：历史记录按时间升序，最后一条即最近一次
+        let lastTrainDays = null;
+        if (history.length) {
+          const last = history[history.length - 1].date;
+          const now = new Date();
+          const days = Math.floor(
+            (now - new Date(`${last}T00:00:00`)) / 86400000
+          );
+          if (days >= 1) {
+            lastTrainDays = days;
+          }
+        }
+        this.setData({ recentDays, lastTrainDays });
+      })
+      .catch(() => {});
+  },
+
+  /** 教练：我的私教预约（今天起 14 天，按日期分组） */
+  fetchCoachBookings() {
+    api
+      .coachMine()
+      .then((data) => {
+        const byDate = {};
+        (data.items || []).forEach((b) => {
+          (byDate[b.date] = byDate[b.date] || []).push(b);
+        });
+        const coachDays = Object.keys(byDate)
+          .sort()
+          .map((d) => {
+            const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
+            return { date: d, weekText: `周${week}`, items: byDate[d] };
+          });
+        this.setData({ coachDays });
       })
       .catch(() => {});
   },

@@ -733,3 +733,28 @@ def test_adjust_cross_type_rejected_when_target_full(client, club):
     assert booking.boat_id == club["boats"][("1x", 1)].id
     assert booking.boat_type_id == club["types"]["1x"].id
     assert booking.status == "booked"
+
+
+def test_coach_mine_lists_own_private_bookings(client, club):
+    """/api/coach/mine：只含我带教的私教课，按时间排序，学员名可见。"""
+    db = club["db"]
+    member = _member(db, name="张三", phone="13800000001")
+    # /mine 只查今天起 14 天，夹具课次（昨天）移到今天
+    club["slot_a"].date = dt.date.today()
+    club["slot_b"].date = dt.date.today()
+    db.commit()
+    mine = _book(club, member, "2x", 1, coach_id=club["coach"].id)
+    others = _book(club, member, "2x", 2, coach_id=club["other_coach"].id,
+                   slot=club["slot_b"])
+    db.commit()
+
+    resp = client.get("/api/coach/mine", headers=_auth(club["coach"]))
+    assert resp.status_code == 200
+    items = resp.json()["data"]["items"]
+    ids = [i["id"] for i in items]
+    assert mine.id in ids
+    assert others.id not in ids          # 别人的课不出现
+
+    item = next(i for i in items if i["id"] == mine.id)
+    assert item["student_name"] == "张三"
+    assert item["status_text"] == "已预约"

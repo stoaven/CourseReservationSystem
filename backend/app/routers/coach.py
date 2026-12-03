@@ -72,6 +72,50 @@ def daily_list(
     )
 
 
+@router.get("/mine")
+def my_private_bookings(
+    db: Session = Depends(get_db),
+    coach: Member = Depends(current_coach),
+):
+    """我的私教预约：今天起 14 天内、我带教的私教课，按时间排序。"""
+    today = dt.date.today()
+    slots = {
+        s.id: s
+        for s in scheduling_service.list_slots_between(
+            db, today, today + dt.timedelta(days=14)
+        )
+    }
+    rows = db.scalars(
+        select(Booking).where(
+            Booking.coach_id == coach.id,
+            Booking.time_slot_id.in_(list(slots) or [0]),
+            Booking.status.in_(["booked", "attended", "absent", "adjusted"]),
+        )
+    ).all()
+    rows = sorted(
+        rows, key=lambda b: (slots[b.time_slot_id].date, slots[b.time_slot_id].start_time)
+    )
+    items = []
+    for b in rows:
+        s = slots[b.time_slot_id]
+        bt = db.get(BoatType, b.boat_type_id)
+        boat = db.get(Boat, b.boat_id) if b.boat_id else None
+        items.append(
+            {
+                "id": b.id,
+                "date": s.date.isoformat(),
+                "start_text": s.start_time.strftime("%H:%M"),
+                "end_text": s.end_time.strftime("%H:%M"),
+                "boat_type_name": bt.name if bt else "",
+                "boat_code": boat.code if boat else None,
+                "student_name": b.actual_name,
+                "status": b.status,
+                "status_text": booking_service._status_text(b.status),
+            }
+        )
+    return ok({"items": items})
+
+
 def _booking_view(db: Session, b: Booking, slot: TimeSlot) -> dict:
     bt = db.get(BoatType, b.boat_type_id)
     boat = db.get(Boat, b.boat_id) if b.boat_id else None

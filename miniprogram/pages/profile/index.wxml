@@ -58,7 +58,28 @@
       </view>
     </view>
 
-    <view class="card">
+    <view class="card" wx:if="{{isCoach}}">
+      <view class="card-title training-title">我的私教预约</view>
+      <block wx:if="{{coachDays.length}}">
+        <view wx:for="{{coachDays}}" wx:key="date" class="recent-day">
+          <view class="day-chip">{{item.date}} {{item.weekText}}</view>
+          <view wx:for="{{item.items}}" wx:for-item="bk" wx:key="id" class="session-row">
+            <view class="session-time">
+              <text class="t-start">{{bk.start_text}}</text>
+              <text class="t-end">{{bk.end_text}}</text>
+            </view>
+            <view class="session-body">
+              <view class="session-main">私教课 · {{bk.boat_type_name}}</view>
+              <view class="session-sub">学员 {{bk.student_name}}</view>
+            </view>
+            <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="muted">最近没有私教预约</view>
+    </view>
+
+    <view class="card" wx:if="{{isCoach ? recentDays.length : true}}">
       <view class="card-title training-title">我的训练</view>
       <block wx:if="{{recentDays.length}}">
         <view wx:for="{{recentDays}}" wx:key="date" class="recent-day">
@@ -76,10 +97,33 @@
           </view>
         </view>
       </block>
-      <view wx:else class="muted">最近两天暂无约课</view>
+      <block wx:else>
+        <view class="muted" wx:if="{{!isCoach && lastTrainDays !== null}}">距离上次训练已经有{{lastTrainDays}}天了</view>
+        <view class="muted" wx:elif="{{!isCoach}}">还没有训练记录</view>
+      </block>
       <view class="ghost-btn mt" bindtap="goMyBookings">约课详情</view>
     </view>
 
+    <view class="card" wx:if="{{isCoach}}">
+      <view class="card-title training-title">我的私教预约</view>
+      <block wx:if="{{coachDays.length}}">
+        <view wx:for="{{coachDays}}" wx:key="date" class="recent-day">
+          <view class="day-chip">{{item.date}} {{item.weekText}}</view>
+          <view wx:for="{{item.items}}" wx:for-item="bk" wx:key="id" class="session-row">
+            <view class="session-time">
+              <text class="t-start">{{bk.start_text}}</text>
+              <text class="t-end">{{bk.end_text}}</text>
+            </view>
+            <view class="session-body">
+              <view class="session-main">私教课 · {{bk.boat_type_name}}</view>
+              <view class="session-sub">学员 {{bk.student_name}}</view>
+            </view>
+            <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="muted">最近没有私教预约</view>
+    </view>
     <view class="card" wx:if="{{isCoach}}">
       <view class="card-title">教练工作台</view>
       <view class="ghost-btn mt" bindtap="goCoach">今日预约与点名</view>

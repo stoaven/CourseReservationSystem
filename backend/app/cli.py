@@ -65,14 +65,27 @@ def set_password(args) -> int:
 
 
 def list_staff(args) -> int:
+    from app.models import ROLE_ADMIN, ROLE_COACH
+
     with session_scope() as db:
-        rows = db.scalars(select(Member).where(Member.is_coach.is_(True))).all()
+        rows = db.scalars(
+            select(Member).where(
+                Member.role_bits.bitwise_and(ROLE_ADMIN | ROLE_COACH) != 0
+            )
+        ).all()
         if not rows:
             print("还没有教练/运营账号")
             return 0
         for m in rows:
             has_pw = "已设密码" if m.password_hash else "未设密码"
-            print(f"  id={m.id} {m.name} {m.phone} [{has_pw}]")
+            roles = []
+            if m.role_bits & ROLE_ADMIN:
+                roles.append("管理")
+            if m.role_bits & ROLE_COACH:
+                roles.append("教练")
+            print(
+                f"  id={m.id} {m.name} {m.phone} [{'/'.join(roles) or '无角色'}] [{has_pw}]"
+            )
         return 0
 
 
