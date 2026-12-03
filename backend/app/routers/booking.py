@@ -161,7 +161,7 @@ def coaches(
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """某时间片可接私教的教练。"""
+    """某时间片可约的教练。"""
     slot = scheduling_service.get_slot(db, slot_id)
     return ok({"items": booking_service.coaches_for_slot(db, slot)})
 

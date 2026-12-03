@@ -53,6 +53,10 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
     }
+    // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
+    if (this._slotsInited) {
+      this.fetchSlots();
+    }
   },
 
   buildDates() {
@@ -84,6 +88,7 @@ Page({
         (data.items || []).forEach((x) => { openMap[x.date] = x.open; });
         const openDays = dates.filter((d) => openMap[d.value]);
         this.setData({ dates: openDays, dateIndex: 0 });
+        this._slotsInited = true;   // 首次初始化完成后，onShow 才接管刷新
         this.fetchSlots();
       })
       .catch(() => this.fetchSlots());

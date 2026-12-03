@@ -94,11 +94,11 @@ def test_page_renders_single_slot_controls(client: TestClient, db):
     assert resp.status_code == 200
     # 当前状态用状态块显式标出（点击即循环切换）
     assert "chip-available" in resp.text
-    assert "可接私教" in resp.text
+    assert "可约" in resp.text
     # 点击状态块提交的是下一个状态
     assert 'name="state" value="present_only"' in resp.text
-    assert "全天可接私教" in resp.text
-    assert "全天不在场" in resp.text
+    assert "全天可约" in resp.text
+    assert "全天不在" in resp.text
 
 
 def test_page_shows_state_change_after_switch(client: TestClient, db):
@@ -112,7 +112,7 @@ def test_page_shows_state_change_after_switch(client: TestClient, db):
     resp = client.get(f"/admin/coaches?date={DAY.isoformat()}")
     assert "chip-absent" in resp.text
     assert resp.text.count("state-chip chip-absent") == 1  # 只有被切的那一格
-    assert 'value="available"' in resp.text  # 该格点击后切回可接私教
+    assert 'value="available"' in resp.text  # 该格点击后切回可约
 
 
 def test_admin_can_set_single_slot_state(client: TestClient, db):

@@ -787,11 +787,13 @@ def attendance(
         for b in bookings:
             checker = db.get(Member, b.checked_in_by) if b.checked_in_by else None
             bt = db.get(BoatType, b.boat_type_id)
+            coach = db.get(Member, b.coach_id) if b.coach_id else None
             row = {
                 "booking": b,
                 "slot": slot,
                 "member_name": b.actual_name,
                 "course_type": "私教课" if b.coach_id else "自由训练",
+                "coach_name": coach.name if coach else "",
                 "boat_type": bt.name if bt else "",
                 "status_text": booking_service._status_text(b.status),
                 "checker_name": checker.name if checker else "",

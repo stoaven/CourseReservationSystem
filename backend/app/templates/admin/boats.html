@@ -5,7 +5,8 @@
 <h2>艇型库存</h2>
 <div class="panel">
   <p class="muted">库存条数由下方逐条艇台账统计得出（在册可用艇数），新增或退役艇只后自动更新。</p>
-  <table>
+  <table class="table-aligned">
+    <colgroup><col style="width:15%"><col style="width:25%"><col style="width:20%"><col style="width:40%"></colgroup>
     <tr><th>艇型</th><th>名称</th><th>座位</th><th>库存条数</th></tr>
     {% for t in types %}
     <tr>
@@ -19,7 +20,8 @@
 
 <h2>逐条艇台账</h2>
 <div class="panel">
-  <table>
+  <table class="table-aligned">
+    <colgroup><col style="width:15%"><col style="width:25%"><col style="width:20%"><col style="width:40%"></colgroup>
     <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th></tr>
     {% for b in boats %}
     <tr>

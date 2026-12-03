@@ -228,3 +228,29 @@ def test_admin_pages_require_login(client, db):
         else:
             resp = client.get(path, follow_redirects=False)
         assert resp.status_code in (303, 401, 403), (path, resp.status_code)
+
+
+def test_page_orders_rows_by_slot_time_not_booking_id(client, db):
+    """同时段多天/多片时按时间片时间排序，而不是按预约创建顺序。
+
+    回归：先约晚时段（id 更小）、后约早时段时，早时段仍须排在前面。
+    """
+    from app.models import TimeSlot
+
+    w = _world(db)
+    day = w["slot"].date
+    later = TimeSlot(date=day, start_time=dt.time(10, 0), end_time=dt.time(12, 0))
+    db.add(later)
+    db.flush()
+    make_usage(db, later, w["types"])
+
+    _login(client)
+    first = _book(db, w, w["member"], time_slot_id=later.id)  # 先约 10:00 片
+    second = _book(db, w, w["member"], time_slot_id=w["slot"].id)  # 再约 08:00 片
+    db.commit()
+    assert first["booking_id"] < second["booking_id"]  # 前置：id 序与时间序相反
+
+    resp = client.get(f"/admin/attendance?start={day.isoformat()}&end={day.isoformat()}")
+    assert resp.status_code == 200
+    body = resp.text
+    assert body.index("08:00 - 10:00") < body.index("10:00 - 12:00")

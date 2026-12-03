@@ -13,10 +13,10 @@ from sqlalchemy import func, select
 
 from app.errors import Conflict
 from app.models import Booking, Member, Message, SlotBoatUsage, TimeSlot
+from app.security.auth import issue_token
 from app.services import booking as booking_service
 from app.services import messages as message_service
 from tests.conftest import TEST_DATABASE_URL
-from app.security.auth import issue_token
 from tests.factories import make_boat_types, make_boats, make_member, make_usage
 
 FUTURE = dt.date.today() + dt.timedelta(days=3)
@@ -441,7 +441,7 @@ def test_slot_mates_lists_others_only(client, world, db):
     )
 
     resp = client.get(
-        f"/api/booking/slot-mates",
+        "/api/booking/slot-mates",
         params={"time_slot_id": world["slot"].id},
         headers={"Authorization": f"Bearer {issue_token(world['member'])}"},
     )
@@ -475,7 +475,6 @@ def test_coach_taken_count_excludes_cancelled(world, db):
     db.commit()
 
     # 可约教练接口的计数应为 0
-    from app.routers import booking as booking_router
     count = db.scalar(
         select(func.count(Booking.id)).where(
             Booking.coach_id == coach.id,
@@ -484,3 +483,31 @@ def test_coach_taken_count_excludes_cancelled(world, db):
         )
     )
     assert count == 0
+
+
+def test_cancel_message_includes_kind_and_coach(world, db):
+    """取消通知包含训练类型与带教教练昵称。"""
+    student = make_member(db, name="学员甲", phone="13800000030")
+    student.safety_confirmed_at = dt.datetime.now()
+    coach = make_member(db, name="教练丙", phone="13900000030", is_coach=True,
+                        nickname="丙教练")
+    db.commit()
+
+    result = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, coach_id=coach.id,
+    )
+    booking = db.get(Booking, result["booking_id"])
+    staff = make_member(db, name="运营", phone="13900000031", role_bits=5)
+    booking_service.cancel_booking(db, booking, by_staff=staff)
+    db.commit()
+
+    from app.models import Message
+    msgs = db.scalars(
+        select(Message).where(
+            Message.member_id == world["member"].id,
+            Message.type == "booking_cancelled",
+        )
+    ).all()
+    assert msgs and "私教课" in msgs[0].body
+    assert "丙教练" in msgs[0].body

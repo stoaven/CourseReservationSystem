@@ -25,15 +25,16 @@
     <span class="day-count">{{ d.rows | length }} 人次</span>
   </div>
   <table>
-    <tr><th>时段</th><th>课程类型</th><th>会员</th><th>艇型</th><th>结果</th><th>点名的教练</th><th class="ops">操作</th></tr>
+    <tr><th>时段</th><th>课程类型</th><th>教练</th><th>会员</th><th>艇型</th><th>结果</th><th>签到人</th><th class="ops">操作</th></tr>
     {% for r in d.rows %}
     <tr>
       <td>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
       <td>{{ r.course_type }}</td>
+      <td>{{ r.coach_name or '-' }}</td>
       <td>{{ r.member_name }}</td>
       <td>{{ r.boat_type }}</td>
       <td>{{ r.status_text }}</td>
-      <td>{{ r.checker_name }}</td>
+      <td>{{ r.checker_name or '-' }}</td>
       <td class="ops">
         <div class="ops-group">
           <form class="inline" method="post" action="/admin/attendance/{{ r.booking.id }}/checkin">

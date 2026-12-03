@@ -96,8 +96,8 @@ class CoachSlotState(Base, TimestampMixin):
     """教练在某时间片的私教可约状态与在场状态。
 
     state:
-      available   —— 在场且可接私教（默认，不入库即为该状态）
-      present_only—— 在场但不接私教
+      available   —— 在场且可约（默认，不入库即为该状态）
+      present_only—— 在场但不可约
       absent      —— 不在场，既不接客也不点名
     """
 

@@ -23,14 +23,15 @@
     <div><label>结束</label><input type="time" name="end_time" value="12:00" required></div>
     <div><button type="submit">新增窗口</button></div>
   </form>
-  <table>
-    <tr><th>星期</th><th>时段</th><th>启用</th><th class="ops">操作</th></tr>
+  <table class="table-aligned">
+    <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>
+    <tr><th>星期</th><th colspan="2">时段</th><th>启用</th><th colspan="2" class="ops">操作</th></tr>
     {% for w in weekly_windows %}
     <tr>
       <td>{{ weekdays[w.weekday] }}</td>
-      <td>{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}</td>
+      <td colspan="2">{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}</td>
       <td>{{ '是' if w.enabled else '否' }}</td>
-      <td class="ops">
+      <td colspan="2" class="ops">
         <form class="inline" method="post" action="/admin/hours/{{ w.id }}/delete">
           <button class="ghost" type="submit">删除</button>
         </form>
@@ -57,7 +58,8 @@
     <div><label>结束</label><input type="time" name="end_time" value="11:00" required></div>
     <div><button type="submit">新增日期窗口</button></div>
   </form>
-  <table>
+  <table class="table-aligned">
+    <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>
     <tr><th>生效起</th><th>生效止</th><th>星期</th><th>时段</th><th>启用</th><th class="ops">操作</th></tr>
     {% for w in dated_windows %}
     <tr>
@@ -89,14 +91,15 @@
     <div><label>结束（加开时填）</label><input type="time" name="end_time"></div>
     <div><button type="submit">新增例外</button></div>
   </form>
-  <table>
-    <tr><th>日期</th><th>类型</th><th>时段</th><th class="ops">操作</th></tr>
+  <table class="table-aligned">
+    <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>
+    <tr><th colspan="2">日期</th><th>类型</th><th>时段</th><th colspan="2" class="ops">操作</th></tr>
     {% for e in exceptions %}
     <tr>
-      <td>{{ e.date.strftime('%Y-%m-%d') }}</td>
+      <td colspan="2">{{ e.date.strftime('%Y-%m-%d') }}</td>
       <td>{{ '关闭当日' if e.mode == 'closed' else '加开时段' }}</td>
       <td>{{ e.start_time.strftime('%H:%M') if e.start_time else '-' }}</td>
-      <td class="ops">
+      <td colspan="2" class="ops">
         <form class="inline" method="post" action="/admin/hours/exceptions/{{ e.id }}/delete">
           <button class="ghost" type="submit">删除</button>
         </form>

@@ -325,16 +325,7 @@ def submit_booking(
                 raise Conflict("该艇刚被其他人占用，请重试") from exc
         raise
 
-    message_service.create_system_message(
-        db,
-        actor.id,
-        message_service.BOOKED,
-        "预约成功",
-        f"已为你预约 {slot.date.isoformat()} "
-        f"{slot.start_time.strftime('%H:%M')}-{slot.end_time.strftime('%H:%M')} "
-        f"的{boat_type.name}。",
-        ref_id=booking.id,
-    )
+    # 预约成功不再发系统消息（消息中心只保留取消/改约等必要通知）
     return {"booking_id": booking.id, "requires_confirm": False}
 
 
@@ -387,6 +378,11 @@ def cancel_booking(
 
     slot = db.get(TimeSlot, booking.time_slot_id)
     member_id = booking.actual_user_id or booking.booked_by_user_id
+    kind = "私教课" if booking.coach_id else "自由训练"
+    coach_name = ""
+    if booking.coach_id:
+        coach = db.get(Member, booking.coach_id)
+        coach_name = (coach.nickname or coach.name) if coach else ""
     slot_label = f"{slot.date.isoformat()} {slot.start_time.strftime('%H:%M')}"
 
     booking.status = STATUS_CANCELLED
@@ -404,7 +400,8 @@ def cancel_booking(
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"{slot_label} 的训练已被取消，如有疑问请联系教练。",
+            f"以下训练已被取消：{slot_label} {kind}。"
+            f"如有疑问请联系 {coach_name or '俱乐部'}。",
             ref_id=booking.id,
         )
     db.flush()
@@ -426,9 +423,13 @@ def cancel_bookings(
             continue
         member_id = b.actual_user_id or b.booked_by_user_id
         slot = db.get(TimeSlot, b.time_slot_id)
-        affected.setdefault(member_id, []).append(
-            f"{slot.date.isoformat()} {slot.start_time.strftime('%H:%M')}"
-        )
+        kind = "私教课" if b.coach_id else "自由训练"
+        line = f"{slot.date.isoformat()} {slot.start_time.strftime('%H:%M')} {kind}"
+        if b.coach_id:
+            c = db.get(Member, b.coach_id)
+            if c:
+                line += f"（教练 {c.nickname or c.name}）"
+        affected.setdefault(member_id, []).append(line)
         b.status = STATUS_CANCELLED
         b.cancelled_user_id = b.actual_user_id
         b.cancelled_boat_id = b.boat_id
@@ -444,7 +445,7 @@ def cancel_bookings(
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"以下训练已被取消：{'、'.join(slots)}。如有疑问请联系教练。",
+            f"以下训练已被取消：{'、'.join(slots)}。如有疑问请联系教练或俱乐部。",
             ref_id=None,
         )
     db.flush()

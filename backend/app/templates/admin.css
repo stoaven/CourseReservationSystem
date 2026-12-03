@@ -207,3 +207,7 @@ button.ghost[disabled] {
   text-decoration: none;
 }
 .logout-link:hover { color: #c0392b; }
+
+/* ── 双表栏位对齐：固定列宽网格 ── */
+.table-aligned { table-layout: fixed; width: 100%; }
+.table-aligned td { overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }

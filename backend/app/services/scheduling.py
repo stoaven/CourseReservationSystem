@@ -438,7 +438,7 @@ def set_coach_state(
 
 
 def coaches_available_for_slot(db: Session, slot_id: int) -> list[Member]:
-    """该时间片可接私教的教练（状态 available 且不是 absent）。"""
+    """该时间片可约的教练（状态 available 且不是 absent）。"""
     coaches = db.scalars(
         select(Member).where(Member.role_bits.bitwise_and(ROLE_COACH) != 0)
     ).all()

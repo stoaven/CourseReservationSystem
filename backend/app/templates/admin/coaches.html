@@ -11,14 +11,14 @@
   </form>
   <p class="muted">
     点击各时段的状态块循环切换：
-    <b class="chip-legend chip-available">可接私教</b>（在场且可被约）→
+    <b class="chip-legend chip-available">可约</b>（在场且可被约）→
     <b class="chip-legend chip-present_only">仅在场</b>（可点名）→
     <b class="chip-legend chip-absent">不在场</b>（不接客也不点名）。
     把已有人预约私教的时段设为「不在场」，会取消那些私教并邀请会员改约。
   </p>
 </div>
 
-{% set LABEL = {'available': '可接私教', 'present_only': '仅在场', 'absent': '不在场'} %}
+{% set LABEL = {'available': '可约', 'present_only': '仅在场', 'absent': '不在场'} %}
 {% set NEXT = {'available': 'present_only', 'present_only': 'absent', 'absent': 'available'} %}
 
 {% macro state_cell(item, slot, st, day, start, end) %}
@@ -58,8 +58,8 @@
           <input type="hidden" name="date" value="{{ d.date.isoformat() }}">
           <input type="hidden" name="start" value="{{ start }}">
           <input type="hidden" name="end" value="{{ end }}">
-          <button name="present" value="1" class="ghost" type="submit">全天可接私教</button>
-          <button name="present" value="0" class="ghost" type="submit">全天不在场</button>
+          <button name="present" value="1" class="ghost" type="submit">全天可约</button>
+          <button name="present" value="0" class="ghost" type="submit">全天不在</button>
         </form>
       </td>
     </tr>
