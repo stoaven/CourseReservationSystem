@@ -190,3 +190,10 @@ button.ghost[disabled] {
   border-color: #e2e8ec;
   cursor: not-allowed;
 }
+
+/* ── 日期范围选择框之间的 ～ 分隔 ── */
+.range-tilde {
+  padding: 0 2px 9px;   /* 与 input 底边对齐 */
+  color: #5a6b7d;
+  font-size: 14px;
+}

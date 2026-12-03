@@ -10,14 +10,31 @@
   <div><b>{{ unread }}</b><span>我的未读消息</span></div>
 </div>
 
-<h2>今日课次</h2>
+<h2>今日约课</h2>
+<div class="panel">
+  {% if today_rows %}
+  <table>
+    <tr><th>时段</th><th>课程类型</th><th>会员</th><th>艇型</th><th>状态</th></tr>
+    {% for r in today_rows %}
+    <tr>
+      <td>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
+      <td>{{ r.course_type }}</td>
+      <td>{{ r.member_name }}</td>
+      <td>{{ r.boat_type }}</td>
+      <td>{{ r.status_text }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">今日暂无约课</div>{% endif %}
+</div>
+
+<h2>今日课次可预约时段</h2>
 <div class="panel">
   {% if slots %}
   <table>
-    <tr><th>时段</th><th>日期</th></tr>
+    <tr><th>时段</th></tr>
     {% for s in slots %}
-    <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td>
-        <td>{{ s.date }}</td></tr>
+    <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td></tr>
     {% endfor %}
   </table>
   {% else %}<div class="empty">今日暂无课次</div>{% endif %}

@@ -87,6 +87,23 @@ def index(
     ) or 0
     boat_count = db.scalar(select(func.count(Boat.id))) or 0
     unread = message_service.unread_count(db, staff.id)
+    # 今日约课明细（按课次时间排序）
+    today_rows = []
+    for s in slots:
+        bookings = db.scalars(
+            select(Booking).where(Booking.time_slot_id == s.id).order_by(Booking.id)
+        ).all()
+        for b in bookings:
+            bt = db.get(BoatType, b.boat_type_id)
+            today_rows.append(
+                {
+                    "slot": s,
+                    "member_name": b.actual_name,
+                    "course_type": "私教课" if b.coach_id else "自由训练",
+                    "boat_type": bt.name if bt else "",
+                    "status_text": booking_service._status_text(b.status),
+                }
+            )
     return _render(
         request,
         "admin/index.html",
@@ -96,6 +113,7 @@ def index(
             "boat_count": boat_count,
             "unread": unread,
             "member_count": db.scalar(select(func.count(Member.id))) or 0,
+            "today_rows": today_rows,
         },
         staff,
     )

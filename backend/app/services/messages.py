@@ -36,6 +36,20 @@ def create_system_message(
     return msg
 
 
+MESSAGE_RETENTION_DAYS = 7  # 个人消息保留期，过期由每日任务滚动清理
+
+
+def purge_old_messages(db: Session, days: int = MESSAGE_RETENTION_DAYS) -> int:
+    """删除超过保留期的个人消息，控制数据库体积。返回删除条数。
+
+    无论已读未读一并无条件过期——超过 7 天的旧通知已无行动价值。
+    """
+    cutoff = dt.datetime.now() - dt.timedelta(days=days)
+    deleted = db.query(Message).filter(Message.created_at < cutoff).delete()
+    db.flush()
+    return deleted
+
+
 def unread_count(db: Session, member_id: int) -> int:
     return len(
         db.scalars(

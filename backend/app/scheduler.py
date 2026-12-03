@@ -25,6 +25,19 @@ def _generate_slots_job() -> None:
         logger.exception("时间片生成失败")
 
 
+def _purge_messages_job() -> None:
+    """每日清理过期个人消息。失败只记录日志，不影响进程。"""
+    try:
+        from app.db import session_scope
+        from app.services.messages import MESSAGE_RETENTION_DAYS, purge_old_messages
+
+        with session_scope() as db:
+            count = purge_old_messages(db, MESSAGE_RETENTION_DAYS)
+        logger.info("过期消息清理完成，删除 %s 条", count)
+    except Exception:  # noqa: BLE001 - 定时任务不应打断进程
+        logger.exception("过期消息清理失败")
+
+
 def start_scheduler() -> None:
     global _scheduler
     if _scheduler is not None:
@@ -36,6 +49,15 @@ def start_scheduler() -> None:
         hour=3,
         minute=17,
         id="generate_time_slots",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+    _scheduler.add_job(
+        _purge_messages_job,
+        "cron",
+        hour=3,
+        minute=43,
+        id="purge_old_messages",
         replace_existing=True,
         misfire_grace_time=3600,
     )

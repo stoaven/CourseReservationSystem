@@ -111,6 +111,7 @@
       <td>
         {% if m.status == 'disabled' %}<span class="tag warn">已禁用</span>
         {% elif m.status == 'active' %}正常
+        {% elif m.status == 'pending_bind' %}待绑定
         {% else %}{{ m.status }}{% endif %}
       </td>
       <td class="ops">

@@ -1,7 +1,12 @@
 {
   "description": "赛艇俱乐部约课小程序",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "scripts"
+      }
+    ],
     "include": []
   },
   "setting": {

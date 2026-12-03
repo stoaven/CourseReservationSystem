@@ -19,6 +19,7 @@
       </select>
     </div>
     <div><label>开始</label><input type="time" name="start_time" value="08:00" required></div>
+    <div class="range-tilde">～</div>
     <div><label>结束</label><input type="time" name="end_time" value="12:00" required></div>
     <div><button type="submit">新增窗口</button></div>
   </form>
@@ -44,6 +45,7 @@
 <div class="panel">
   <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px">
     <div><label>生效起</label><input type="date" name="valid_from" required></div>
+    <div class="range-tilde">～</div>
     <div><label>生效止</label><input type="date" name="valid_to" required></div>
     <div><label>星期</label>
       <select name="weekday">
@@ -51,6 +53,7 @@
       </select>
     </div>
     <div><label>开始</label><input type="time" name="start_time" value="07:00" required></div>
+    <div class="range-tilde">～</div>
     <div><label>结束</label><input type="time" name="end_time" value="11:00" required></div>
     <div><button type="submit">新增日期窗口</button></div>
   </form>
@@ -82,6 +85,7 @@
       <select name="mode"><option value="closed">关闭当日</option><option value="extra">加开时段</option></select>
     </div>
     <div><label>开始（加开时填）</label><input type="time" name="start_time"></div>
+    <div class="range-tilde">～</div>
     <div><label>结束（加开时填）</label><input type="time" name="end_time"></div>
     <div><button type="submit">新增例外</button></div>
   </form>
