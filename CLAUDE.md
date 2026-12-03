@@ -79,4 +79,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 提交习惯
 
-功能完成即 commit（中文标题 + 要点列表），随做随推 GitHub（origin/main）。已验证可登录的管理员：13900000000 / Rowing@2026（本地开发库）。
+功能完成即 commit（中文标题 + 要点列表），随做随推 GitHub（origin/main）。管理员密码用 CLI 重置（`python -m app.cli set-password --phone <手机号>`），不在任何文件里明文保存。
