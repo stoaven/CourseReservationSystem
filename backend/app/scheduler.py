@@ -25,6 +25,19 @@ def _generate_slots_job() -> None:
         logger.exception("时间片生成失败")
 
 
+def _reset_safety_job() -> None:
+    """每日重置所有会员的安全须知确认。失败只记录日志，不影响进程。"""
+    try:
+        from app.db import session_scope
+        from app.services.members import reset_safety_confirmations
+
+        with session_scope() as db:
+            count = reset_safety_confirmations(db)
+        logger.info("安全须知确认已重置，涉及 %s 名会员", count)
+    except Exception:  # noqa: BLE001 - 定时任务不应打断进程
+        logger.exception("安全须知确认重置失败")
+
+
 def _purge_messages_job() -> None:
     """每日清理过期个人消息。失败只记录日志，不影响进程。"""
     try:
@@ -49,6 +62,15 @@ def start_scheduler() -> None:
         hour=3,
         minute=17,
         id="generate_time_slots",
+        replace_existing=True,
+        misfire_grace_time=3600,
+    )
+    _scheduler.add_job(
+        _reset_safety_job,
+        "cron",
+        hour=2,
+        minute=0,
+        id="reset_safety_confirmations",
         replace_existing=True,
         misfire_grace_time=3600,
     )

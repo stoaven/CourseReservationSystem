@@ -233,3 +233,18 @@ def test_pending_bind_member_can_bind_with_password(client, db):
     db.refresh(m)
     assert m.status == "active"          # 绑定后转正
     assert m.openid == OPENID
+
+
+def test_reset_safety_confirmations_clears_all(db):
+    """每日例行：所有会员的安全须知重置为未确认。"""
+    a = _create(db, name="甲", phone="13800000021", id_number="330106199001010021")
+    b = _create(db, name="乙", phone="13800000022", id_number="330106199001010022")
+    a.safety_confirmed_at = dt.datetime.now()
+    # 乙保持未确认
+    db.commit()
+
+    count = member_service.reset_safety_confirmations(db)
+    db.expire_all()
+    assert count >= 1
+    assert db.get(Member, a.id).safety_confirmed_at is None
+    assert db.get(Member, b.id).safety_confirmed_at is None

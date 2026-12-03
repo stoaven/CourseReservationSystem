@@ -19,6 +19,17 @@ ID_TYPES = {"id_card": "身份证", "passport": "护照"}
 DEFAULT_MEMBER_PASSWORD = "00000000"  # 新会员默认登录密码
 
 
+def reset_safety_confirmations(db: Session) -> int:
+    """每日例行：将所有会员的安全须知重置为未确认。返回涉及人数。"""
+    count = (
+        db.query(Member)
+        .filter(Member.safety_confirmed_at.is_not(None))
+        .update({Member.safety_confirmed_at: None})
+    )
+    db.flush()
+    return count
+
+
 def create_member(
     db: Session,
     *,
