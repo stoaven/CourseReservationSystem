@@ -62,6 +62,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **弹窗家族**：预约确认/失败、签到失败、自动登录欢迎等弹窗共用同一套自绘样式（`err-mask/err-card/err-title/err-msg/err-btn`，卡片 620rpx），样式在每个页面的 wxss 里各自有一份同名定义（微信页面样式不共享）——改样式要注意多页同步。遮罩位置用 padding 不对称控制（哪边留白多弹窗偏反方向）；遮罩定位必须用显式 `top/left/right/bottom`，**不要用 `inset`**（真机 WebView 不支持）。
 - 教练端页面（coach/*）按角色进入；后台/小程序的角色数据源都是 `role_bits`。
 
+## 小程序字号对照表
+
+全局基准（app.wxss）：`page` 28 / `.card-title` 32 / `.primary-btn` 30 / `.ghost-btn` 28 / `.muted` 24 / `.tag` 22 / `.empty` 26 / tabBar `.tab-item` 30（rpx，下同）。
+
+**通用弹窗家族（err-*，各页有独立同名定义）**：`.err-msg` 30、`.err-btn` 30 统一；`.err-title` 各页不一致——login 30 / booking 28+32（重复定义，后者生效）/ coach-bookings 26 / coach-checkin 32。对齐时以目标页实际值为准。
+
+**状态徽章与胶囊**：`.status-pill/.status-badge` 22、`.date-chip` 25、`.pin-chip` 22、`.tag`（含 tag-warn）22。
+
+**主要页面速查**：
+
+| 页面 | 关键类 → 字号 |
+|---|---|
+| board 公告板 | `.ann-title` 32 / `.alert-title` 34 / `.ann-body`、`.safety-body` 27 / `.ann-foot` 23 |
+| booking 约课 | `.hero-date` 40 / `.hero-time` 28 / `.confirm-value` 29 / `.confirm-label` 27 / `.confirm-title` 26 / `.type-label` 30 / `.step-label` 22 / `.label` 26 |
+| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 24 / `.date-chip` 25 / `.group-title` 30 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 |
+| profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 27 / `.label` 25 / `.status-badge` 22 |
+| auth/login 登录 | `.input` 30 / `.err-title` 30 / `.label` 26 / `.form-grid`（表单）27 / 24 |
+| coach/daily 每日预约 | `.slot-time` 32 / `.bname` 29 / `.bk-line` 26 / `.bmeta`、`.status`、`.slot-count` 24 / `.chk` 20 |
+| coach/checkin 点名 | `.boat-code` 34 / `.who` 27 / `.adj-item` 29 / `.mini` 24 / `.small` 22 |
+| coach/bookings 私教详情 | `.bk-date` 30 / `.bk-line` 26 / `.group-title` 26 / `.status-pill` 22 |
+| coach/availability 可约时段 | `.time` 28 / `.state` 24 |
+
+改字号前先 `grep "font-size" <页面>.wxss` 确认同名类是否有重复定义（后者覆盖前者）。
+
 ## 管理后台 SSR
 
 模板在 `backend/app/templates/admin/`，全局样式 `backend/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。
