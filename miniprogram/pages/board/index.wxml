@@ -2,7 +2,7 @@
   <!-- 安全须知：未确认时强制弹出，点击遮罩不关闭 -->
   <view wx:if="{{showSafety}}" class="alert-mask" catchtap="noop">
     <view class="alert-box" catchtap="noop">
-      <view class="alert-title">水上活动安全须知</view>
+      <view class="alert-title">安全须知</view>
       <scroll-view scroll-y class="safety-body">{{safetyNotice}}</scroll-view>
       <view class="primary-btn {{confirmingSafety ? 'disabled' : ''}}" bindtap="confirmSafety">
         {{confirmingSafety ? '提交中…' : '我已阅读并承诺遵守'}}

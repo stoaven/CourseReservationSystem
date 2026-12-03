@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   /* 底部留白大于顶部：弹窗视觉中心上移，不挡视线焦点 */
-  padding: 48rpx 48rpx 480rpx;
+  padding: 48rpx 48rpx 400rpx;
 }
 .alert-box {
   background: #ffffff;

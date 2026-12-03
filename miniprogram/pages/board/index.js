@@ -1,7 +1,7 @@
 const api = require('../../utils/api.js');
 const { getToken } = require('../../utils/request.js');
 
-/** 水上活动安全须知正文（确认前强制弹出） */
+/** 安全须知正文（确认前强制弹出） */
 const SAFETY_NOTICE = [
   '参加水上活动前，请确认：',
   '一、本人身体健康，无心脏病、高血压等不适宜水上运动的疾病，不具备相关健康条件的，不得预约下水；',
@@ -100,8 +100,8 @@ Page({
         if (app.globalData.member) {
           app.globalData.member.safety_confirmed = true;
         }
+        // 确认层收起即是反馈，不再弹提示
         this.setData({ showSafety: false });
-        wx.showToast({ title: '已确认，开始使用', icon: 'success' });
       })
       .catch(() => {})
       .finally(() => this.setData({ confirmingSafety: false }));
