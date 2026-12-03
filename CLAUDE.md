@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目概览
+
+赛艇俱乐部约课系统，三个组成部分：
+
+- `backend/` — FastAPI + SQLAlchemy 2.x + MySQL，提供小程序 API 与 PC 管理后台（Jinja2 SSR）
+- `miniprogram/` — 微信原生小程序（公告板/约课/消息/我的 + 教练端），无构建步骤，用微信开发者工具打开
+- `openspec/` — 需求规格（specs/）与变更提案（changes/），业务规则的权威来源
+
+## 常用命令
+
+所有后端命令在 `backend/` 目录下执行：
+
+```bash
+.venv/bin/pytest -q                      # 全量测试（默认 SQLite 文件库；设 TEST_DATABASE_URL 走 MySQL）
+.venv/bin/pytest -q tests/test_booking.py            # 单文件
+.venv/bin/pytest tests/test_booking.py::test_name    # 单用例
+.venv/bin/ruff check app tests           # lint（IDE 的 pylint 噪音可忽略，以项目 ruff 为准）
+.venv/bin/alembic upgrade head           # 建表/迁移
+.venv/bin/python -m app.seed             # 初始数据（仅首次；艇型/窗口/策略/时间片）
+.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8123   # 本地运行
+.venv/bin/python -m app.cli --help       # create-admin / set-password / list-staff
+```
+
+环境配置在 `backend/.env`（不入库）：`DATABASE_URL`、`ENCRYPTION_KEY`（AES-GCM 加密证件号，换 key 旧数据不可解密）、`WECHAT_APP_ID/SECRET`。
+
+小程序改动用微信开发者工具重新编译即可；无 lint。JS 语法可用 `node --check <file>` 快速验证。
+
+## 后端架构
+
+分层固定：`routers/`（参数校验+编排，不放业务规则）→ `services/`（业务规则，唯一写业务数据的地方）→ `models/`。改业务行为先找 service。
+
+### 请求与错误
+
+- 所有 API 挂在 `/api` 前缀下（`routers/__init__.py` 组装）；管理后台 SSR 页面在 `routers/pages.py`（`/admin/*`），用 HttpOnly Cookie（`rowing_admin`）鉴权，API 用 Bearer token（`security/auth.py` 的 `issue_token/current_member`）。
+- 统一响应体 `{code, message, data}`，`code != 0` 即失败。业务错误抛 `app/errors.py` 的异常类（NotFound/Conflict/Unauthorized/Forbidden），全局 handler 转 JSON。新增业务校验优先抛 `Conflict`。
+
+### 核心领域规则（改代码前必读）
+
+- **防超卖**：预约占用走 `UPDATE slot_boat_usage SET used=used+1 WHERE used < capacity` 条件更新 + 插入用 `SAVEPOINT (begin_nested)` 包住，靠唯一索引 `uq_booking_slot_user`（一人一时段一条）与 `uq_booking_slot_boat` 兜底。改并发相关代码必须真 MySQL 并发压测（SQLite 语义一致但弱）。
+- **取消**：`booking_service.cancel_booking` 置 `boat_id=None`（唯一索引允许多 NULL）、原艇号存 `cancelled_boat_id`、按 `boat_type_id` 释放额度、给会员发消息。任何新的取消入口必须走这个函数。
+- **权限位**：`member.role_bits` 位掩码——1=会员、2=教练、4=管理、8=散客。`is_coach/is_admin` 是 property（不是列）。行锁查询用 `role_bits.bitwise_and(N)`。
+- **约课策略**：`BookingPolicy.scope`（"free"/"private"）各一条，含提前时长/取消截止/展望天数。改派/取消是否受限由调用方身份决定（会员受限，教练/运营不受限）。
+- **时间窗口三层优先级**（`scheduling.windows_for_date`）：日期例外(closed/extra) > 日期设置（带 valid_from/to 的临时周规则）> 星期几设置（长期）。重叠时高优先级覆盖，低优先级只保留"能整切成 2 小时片"的剩余段。**生成时间片只增不删**——改窗口后旧时间片仍在库里，需要按当前配置清理无人预约的时间片。
+- **签到闸门**：教练点名在课次开始前 60 分钟才开放（`coach.py checkin`）；后台代签到不受限。
+- **个人消息保留 7 天**：每日 03:43 定时清理（`scheduler.py`）；03:17 滚动生成未来 7 天时间片。定时任务随进程启动，**后端只能单实例**。
+
+### 敏感数据
+
+证件号/紧急联系人电话 AES-GCM 加密存储（`security/crypto.py`），精确匹配靠 HMAC 盲索引 `id_number_hash`。查看完整值必须走带审计的接口（`audit_log`）。不要在日志/响应里带明文。
+
+## 小程序架构
+
+- 页面在 `pages/`，TabBar 是自定义组件 `custom-tab-bar/`（z-index 99；各 tab 页 `onShow` 需 `getTabBar().setData({selected})`）。
+- 网络请求只经 `utils/request.js`（自动带 token、统一 `{code,message,data}` 解包、401 清 token 跳登录）。`post/get` 第三参可选：`silent: true` 关闭全局错误 toast（页面自己用弹窗展示错误时用）。
+- 接口方法集中在 `utils/api.js`，页面不得直接 `wx.request`。新页面要在 `app.json` 注册。
+- **弹窗家族**：预约确认/失败、签到失败、自动登录欢迎等弹窗共用同一套自绘样式（`err-mask/err-card/err-title/err-msg/err-btn`，卡片 620rpx），样式在每个页面的 wxss 里各自有一份同名定义（微信页面样式不共享）——改样式要注意多页同步。遮罩位置用 padding 不对称控制（哪边留白多弹窗偏反方向）；遮罩定位必须用显式 `top/left/right/bottom`，**不要用 `inset`**（真机 WebView 不支持）。
+- 教练端页面（coach/*）按角色进入；后台/小程序的角色数据源都是 `role_bits`。
+
+## 管理后台 SSR
+
+模板在 `backend/app/templates/admin/`，全局样式 `backend/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。
+
+## 测试约定
+
+- `tests/factories.py` 提供造数工具（艇池/会员/时段/额度）；`conftest.py` 每用例清表。
+- 客户端 fixture 与测试共用同一 session（无 REPEATABLE READ 快照问题）；对真实 MySQL 验证并发时另开会话并注意快照隔离。
+- 微信 `code2session` 可用 `set_code2session_override` 替身（见 test_membership.py）。
+- 时间敏感逻辑（签到闸门、消息保留期）的测试通过移动 `TimeSlot.date` / 直接设置 `created_at` 制造条件，不要 mock 时钟。
+
+## 部署
+
+见 README.md「部署到服务器」与 `backend/docs/deployment.md`。关键点：单实例、`alembic upgrade head` 在发版时执行、`media/` 与 `.env` 不入 git。
+
+## 提交习惯
+
+功能完成即 commit（中文标题 + 要点列表），随做随推 GitHub（origin/main）。已验证可登录的管理员：13900000000 / Rowing@2026（本地开发库）。
