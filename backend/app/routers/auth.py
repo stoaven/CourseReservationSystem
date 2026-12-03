@@ -48,9 +48,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             http_status=400,
         )
     member = db.scalars(select(Member).where(Member.phone == payload.phone)).first()
+    # pending_bind 正是待绑定的目标状态，允许通过；只拒绝禁用/注销
     if (
         member is None
-        or member.status != "active"
+        or member.status in ("disabled", "cancelled")
         or not verify_password(payload.password, member.password_hash)
     ):
         raise Unauthorized("手机号或密码不正确")

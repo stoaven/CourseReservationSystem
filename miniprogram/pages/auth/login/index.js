@@ -7,7 +7,19 @@ Page({
     password: '',
     submitting: false,
     dlgShow: false,
-    dlgMsg: ''
+    dlgMsg: '',
+    // 首次绑定后的资料补充表单
+    bindShow: false,
+    idTypes: ['身份证', '护照'],
+    idTypeIndex: 0,
+    idNumber: '',
+    genders: ['男', '女', '其他'],
+    genderIndex: -1,
+    ecName: '',
+    ecRelations: ['亲属', '朋友', '子女', '父母', '其他', '配偶'],
+    ecRelationIndex: -1,
+    ecPhone: '',
+    saving: false
   },
 
   onLoad() {
@@ -37,6 +49,74 @@ Page({
   },
 
   noop() {},
+
+  onIdTypeChange(e) {
+    this.setData({ idTypeIndex: Number(e.detail.value) });
+  },
+  onIdNumberInput(e) {
+    this.setData({ idNumber: e.detail.value.trim() });
+  },
+  onGenderChange(e) {
+    this.setData({ genderIndex: Number(e.detail.value) });
+  },
+  onEcNameInput(e) {
+    this.setData({ ecName: e.detail.value.trim() });
+  },
+  onEcRelationChange(e) {
+    this.setData({ ecRelationIndex: Number(e.detail.value) });
+  },
+  onEcPhoneInput(e) {
+    this.setData({ ecPhone: e.detail.value.trim() });
+  },
+
+  /** 资料补充表单提交：保存后进入公告板 */
+  submitProfile() {
+    const { idTypes, idTypeIndex, idNumber, genders, genderIndex, ecName,
+            ecRelations, ecRelationIndex, ecPhone } = this.data;
+    if (!idNumber || idNumber.length < 4) {
+      wx.showToast({ title: '请填写证件号', icon: 'none' });
+      return;
+    }
+    if (genderIndex < 0) {
+      wx.showToast({ title: '请选择性别', icon: 'none' });
+      return;
+    }
+    if (!ecName) {
+      wx.showToast({ title: '请填写紧急联系人', icon: 'none' });
+      return;
+    }
+    if (ecRelationIndex < 0) {
+      wx.showToast({ title: '请选择与紧急联系人的关系', icon: 'none' });
+      return;
+    }
+    if (!ecPhone || !/^1\d{10}$/.test(ecPhone)) {
+      wx.showToast({ title: '请填写紧急联系人电话', icon: 'none' });
+      return;
+    }
+    this.setData({ saving: true });
+    api
+      .updateSelf({
+        id_type: idTypeIndex === 1 ? 'passport' : 'id_card',
+        id_number: idNumber,
+        gender: ['male', 'female', 'other'][genderIndex],
+        ec_name: ecName,
+        ec_relation: ecRelations[ecRelationIndex],
+        ec_phone: ecPhone
+      })
+      .then(() => {
+        // 不弹提示，直接进入公告板；若未确认安全须知，公告板会弹出强制确认层
+        wx.switchTab({ url: '/pages/board/index' });
+      })
+      .catch((err) => {
+        this.setData({ saving: false });
+        wx.showModal({
+          title: '保存失败',
+          content: (err && err.message) || '请稍后重试',
+          showCancel: false,
+          confirmText: '知道了'
+        });
+      });
+  },
 
   onPhoneInput(e) {
     this.setData({ phone: e.detail.value.trim() });
@@ -87,9 +167,17 @@ Page({
         this.setData({ dlgShow: true, dlgMsg: `欢迎回来，${nm}` });
         return;
       }
-      wx.showToast({ title: '绑定成功', icon: 'success' });
-      // 跳公告板首屏；若未确认安全须知，公告板会弹出强制确认层
-      setTimeout(() => wx.switchTab({ url: '/pages/board/index' }), 800);
+      // 首次绑定成功：弹出资料补充表单，填写完整后进入系统
+      const m = data.member || {};
+      const map = ['身份证', '护照'];
+      this.setData({
+        bindShow: true,
+        idTypeIndex: Math.max(0, map.indexOf(m.id_type)),
+        idNumber: m.id_number || '',
+        genderIndex: m.gender ? Math.max(0, ['male', 'female', 'other'].indexOf(m.gender)) : -1,
+        ecName: m.ec_name || '',
+        ecRelationIndex: m.ec_relation ? Math.max(0, this.data.ecRelations.indexOf(m.ec_relation)) : -1
+      });
     } catch (e) {
       // 匹配失败由后端返回明确文案
     } finally {

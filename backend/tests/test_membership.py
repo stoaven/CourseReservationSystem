@@ -216,3 +216,20 @@ def test_disabled_member_cannot_auto_login(client, db):
 
     resp = client.post("/api/auth/login", json={"code": "any"})
     assert resp.status_code == 403
+
+
+def test_pending_bind_member_can_bind_with_password(client, db):
+    """待绑定（pending_bind）成员：手机号 + 默认密码即可完成首次绑定。"""
+    m = _create(db, name="待绑定户", phone="13800000012", id_number="330106199001017777",
+                openid=None)
+    m.status = "pending_bind"      # 模拟后台新建、尚未绑定微信的初始状态
+    db.commit()
+
+    resp = client.post(
+        "/api/auth/login",
+        json={"code": "any", "phone": "13800000012", "password": "00000000"},
+    )
+    assert resp.status_code == 200
+    db.refresh(m)
+    assert m.status == "active"          # 绑定后转正
+    assert m.openid == OPENID

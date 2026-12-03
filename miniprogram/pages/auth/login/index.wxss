@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48rpx 48rpx 500rpx;
+  padding: 48rpx 48rpx 250rpx;
 }
 .err-card {
   width: 620rpx;
@@ -68,4 +68,25 @@
   color: #ffffff;
   font-size: 30rpx;
   font-weight: 600;
+}
+
+/* ── 首次绑定资料补充表单 ── */
+.form-card { width: 660rpx; padding: 40rpx 40rpx 36rpx; }
+.form-grid { display: flex; flex-direction: column; }
+.form-grid .field {
+  width: 100%;
+  margin-bottom: 18rpx;
+}
+.form-grid .label { font-size: 24rpx; color: #5a6b7d; display: block; margin-bottom: 8rpx; }
+.form-grid .input {
+  border: 2rpx solid #d5dde3;
+  border-radius: 10rpx;
+  padding: 14rpx 16rpx;
+  font-size: 27rpx;
+  color: #1f2d3d;
+}
+.form-grid .picker-view { line-height: 1.4; color: #1f2d3d; }
+.form-card .primary-btn {
+  margin-top: 24rpx;          /* ① 与上方"紧急电话"的距离 */
+  width: 100%;                /* ② 占满卡片宽度（当前默认） */
 }

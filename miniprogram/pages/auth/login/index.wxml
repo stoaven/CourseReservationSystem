@@ -17,6 +17,46 @@
     <view class="muted tip">首次使用请联系俱乐部办理会员，暂不支持自助注册。</view>
   </view>
 
+  <!-- 首次绑定：资料补充表单（填写完整后进入系统） -->
+  <view wx:if="{{bindShow}}" class="err-mask" catchtap="noop">
+    <view class="err-card form-card">
+      <view class="err-title">完善会员资料</view>
+      <view class="form-grid">
+        <view class="field">
+          <text class="label">证件类型</text>
+          <picker mode="selector" range="{{idTypes}}" value="{{idTypeIndex}}" bindchange="onIdTypeChange">
+            <view class="input picker-view">{{idTypes[idTypeIndex]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">证件号</text>
+          <input class="input" value="{{idNumber}}" placeholder="与俱乐部登记一致" bindinput="onIdNumberInput" />
+        </view>
+        <view class="field">
+          <text class="label">性别</text>
+          <picker mode="selector" range="{{genders}}" value="{{genderIndex}}" bindchange="onGenderChange">
+            <view class="input picker-view">{{genderIndex < 0 ? '请选择' : genders[genderIndex]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">紧急联系人</text>
+          <input class="input" value="{{ecName}}" placeholder="姓名" bindinput="onEcNameInput" />
+        </view>
+        <view class="field">
+          <text class="label">关系</text>
+          <picker mode="selector" range="{{ecRelations}}" value="{{ecRelationIndex}}" bindchange="onEcRelationChange">
+            <view class="input picker-view">{{ecRelationIndex < 0 ? '请选择' : ecRelations[ecRelationIndex]}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">紧急电话</text>
+          <input class="input" type="number" maxlength="11" value="{{ecPhone}}" placeholder="11 位手机号" bindinput="onEcPhoneInput" />
+        </view>
+      </view>
+      <view class="primary-btn {{saving ? 'disabled' : ''}}" bindtap="submitProfile">{{saving ? '保存中…' : '保存'}}</view>
+    </view>
+  </view>
+
   <!-- 自动登录成功弹窗：家族样式，点确认后进入公告板 -->
   <view wx:if="{{dlgShow}}" class="err-mask" catchtap="noop">
     <view class="err-card" catchtap="noop">
