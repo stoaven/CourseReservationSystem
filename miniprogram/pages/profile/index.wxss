@@ -129,7 +129,7 @@
 .status-badge.booked    { background: #eaf3f8; color: #0f3d5c; }
 .status-badge.attended  { background: #e6f5ec; color: #2e9e5b; }
 .status-badge.absent    { background: #fdecec; color: #c0392b; }
-.status-badge.cancelled { background: #f0f2f4; color: #b0b9c2; }
+.status-badge.cancelled { background: #fdecec; color: #c0392b; }
 .status-badge.adjusted  { background: #fdf6e9; color: #b7791f; }
 
 .training-title {

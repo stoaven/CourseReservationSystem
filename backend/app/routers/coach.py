@@ -51,7 +51,10 @@ def daily_list(
     for slot in slots:
         rows = db.scalars(
             select(Booking)
-            .where(Booking.time_slot_id == slot.id)
+            .where(
+                Booking.time_slot_id == slot.id,
+                Booking.status != "cancelled",   # 已取消的预约不在点名列表展示
+            )
             .order_by(Booking.id)
         ).all()
         for b in rows:

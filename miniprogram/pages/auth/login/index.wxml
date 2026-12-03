@@ -57,6 +57,15 @@
     </view>
   </view>
 
+  <!-- 表单校验提示弹窗：确认后留在本页 -->
+  <view wx:if="{{warnShow}}" class="err-mask" catchtap="noop">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">提示</view>
+      <view class="err-msg">{{warnMsg}}</view>
+      <view class="err-btn" bindtap="warnClose">知道了</view>
+    </view>
+  </view>
+
   <!-- 自动登录成功弹窗：家族样式，点确认后进入公告板 -->
   <view wx:if="{{dlgShow}}" class="err-mask" catchtap="noop">
     <view class="err-card" catchtap="noop">

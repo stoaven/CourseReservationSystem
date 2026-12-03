@@ -591,9 +591,8 @@ def test_coach_cancel_does_not_count_as_absence(client, club):
     resp = client.get(
         f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
-    item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
-    assert item["status"] == "cancelled"
-    assert item["status_text"] == "已取消"
+    # 已取消的预约不在每日列表展示
+    assert all(i["id"] != booking.id for i in resp.json()["data"]["items"])
 
 
 def test_coach_cancel_is_not_bound_by_member_deadline(client, club):

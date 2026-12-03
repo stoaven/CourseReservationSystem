@@ -4,6 +4,7 @@ import datetime as dt
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -38,8 +39,17 @@ def list_slots(
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """某日期的可约时段。"""
+    """某日期的可约时段。conflict=当前用户在该时段已有自己的预约（不可再选）。"""
     slots = scheduling_service.list_slots(db, date)
+    ACTIVE = ("booked", "attended", "absent", "adjusted")
+    mine = set(
+        db.scalars(
+            select(Booking.time_slot_id).where(
+                Booking.actual_user_id == member.id,
+                Booking.status.in_(ACTIVE),
+            )
+        ).all()
+    )
     items = []
     for s in slots:
         items.append(
@@ -51,9 +61,32 @@ def list_slots(
                 "remaining_text": _remaining_text(db, s),
                 "cancel_before_free": _cancel_before_text(db, s, "free"),
                 "cancel_before_private": _cancel_before_text(db, s, "private"),
+                "conflict": s.id in mine,
             }
         )
     return ok({"items": items})
+
+
+@router.get("/slots/dates")
+def slot_dates(
+    start: dt.date = Query(...),
+    end: dt.date = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """逐日可用性：日期范围内每天是否有可约时间片（用于日期选择置灰）。"""
+    days = []
+    now = dt.datetime.now()
+    d = start
+    while d <= end:
+        slots = scheduling_service.list_slots(db, d)
+        # 当天尚有未结束的时间片才算可约（已过去的时间片不算）
+        open_ = any(
+            dt.datetime.combine(d, s.end_time) > now for s in slots
+        )
+        days.append({"date": d.isoformat(), "open": open_})
+        d += dt.timedelta(days=1)
+    return ok({"items": days})
 
 
 def _cancel_before_text(db: Session, slot: TimeSlot, scope: str) -> str:

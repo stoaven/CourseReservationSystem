@@ -32,12 +32,15 @@ Page({
     pendingPayload: null,
     // 错误弹窗
     errorShow: false,
-    errorMsg: ''
+    errorMsg: '',
+    // 预约成功弹窗
+    okShow: false,
+    okMsg: ''
   },
 
   onLoad() {
     this.buildDates();
-    this.fetchSlots();
+    this.fetchDateAvailability();
   },
 
   onShow() {
@@ -53,7 +56,7 @@ Page({
       const d = new Date(today.getTime() + i * 86400000);
       dates.push({
         value: this.fmt(d),
-        label: `${d.getMonth() + 1}月${d.getDate()}日 ${'日一二三四五六'[d.getDay()]}`
+        label: `${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`
       });
     }
     this.setData({ dates });
@@ -64,25 +67,61 @@ Page({
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   },
 
-  fetchSlots() {
-    const date = this.data.dates[this.data.dateIndex].value;
+  /** 逐日可用性：全天不可预约的日期不进入选择列表 */
+  fetchDateAvailability() {
+    const dates = this.data.dates;
+    if (!dates.length) return;
     api
-      .slots(date)
+      .slotDates({ start: dates[0].value, end: dates[dates.length - 1].value })
       .then((data) => {
-        const slots = data.items || [];
-        this.setData({ slots, slotIndex: slots.length ? 0 : -1 });
-        this.refreshBoatTypes();
+        const openMap = {};
+        (data.items || []).forEach((x) => { openMap[x.date] = x.open; });
+        const openDays = dates.filter((d) => openMap[d.value]);
+        this.setData({ dates: openDays, dateIndex: 0 });
+        this.fetchSlots();
       })
-      .catch(() => {});
+      .catch(() => this.fetchSlots());
   },
+
 
   onDateChange(e) {
     this.setData({ dateIndex: e.detail.value, slotIndex: -1, boatTypeIndex: -1 });
     this.fetchSlots();
   },
 
+  fetchSlots() {
+    const date = this.data.dates[this.data.dateIndex];
+    if (!date) return;                       // 全部日期不可约时不拉取
+    api
+      .slots(date.value)
+      .then((data) => {
+        const slots = data.items || [];
+        // 默认选中第一个无冲突的时段
+        const firstFree = slots.findIndex((s) => !s.conflict);
+        this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
+        this.refreshBoatTypes();
+      })
+      .catch(() => {});
+  },
+
   onSlotChange(e) {
     const index = Number(e.currentTarget.dataset.index);
+    const slot = this.data.slots[index];
+    if (slot && slot.conflict) {
+      wx.showToast({ title: '该时段已有你的预约，不可重复选择', icon: 'none' });
+      return;
+    }
+    this.setData({ slotIndex: index, boatTypeIndex: -1 });
+    this.refreshBoatTypes();
+  },
+
+  onSlotChange(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const slot = this.data.slots[index];
+    if (slot && slot.conflict) {
+      wx.showToast({ title: '该时段已有你的预约，不可重复选择', icon: 'none' });
+      return;
+    }
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
   },
@@ -285,13 +324,13 @@ Page({
           });
           return;
         }
-        wx.showToast({ title: '预约成功', icon: 'success' });
-        this.setData({ submitting: false, requireConfirm: false });
-        setTimeout(() => {
-          // 回到步骤1（选择时段）并刷新余量，方便继续预约
-          this.setData({ step: 0, slotIndex: -1 });
-          this.fetchSlots();
-        }, 900);
+        // 预约成功改白色弹窗（与全站弹窗一致），点「知道了」回到步骤1
+        this.setData({
+          submitting: false,
+          requireConfirm: false,
+          okShow: true,
+          okMsg: '预约已完成，将回到第一步继续预约'
+        });
       })
       .catch((e) => {
         this.setData({
@@ -306,5 +345,13 @@ Page({
     // 关弹窗并回到步骤1（选择时段），刷新余量方便重新选
     this.setData({ errorShow: false, step: 0, slotIndex: -1 });
     this.fetchSlots();
-  }
+  },
+
+  /** 预约成功弹窗确认：回步骤1并刷新时段余量 */
+  okConfirm() {
+    this.setData({ okShow: false, step: 0, slotIndex: -1 });
+    this.fetchSlots();
+  },
+
+  noop() {}
 });

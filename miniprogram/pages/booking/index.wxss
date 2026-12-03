@@ -239,3 +239,61 @@
   font-size: 30rpx;
   font-weight: 600;
 }
+
+/* ── 与自己已有预约冲突的时段：置灰不可选 ── */
+.slot.disabled {
+  opacity: 1;                 /* 关掉整体淡化 */
+  background: #f2f5f7;        /* 灰底 */
+  color: #9aa7b0;             /* 灰字 */
+  border-color: #d5dde3;
+}
+.slot.disabled .slot-time { text-decoration: line-through; }
+
+/* ── 日期选择弹窗 ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 340rpx;
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.date-list { max-height: 52vh; }
+.date-item {
+  padding: 22rpx 10rpx;
+  border-bottom: 2rpx solid #f2f5f7;
+  font-size: 29rpx;
+  color: #1f2d3d;
+  text-align: center;
+}
+.date-item:last-child { border-bottom: 0; }
+.date-item:active { background: #f2f7fa; }
+.date-item.date-sel {
+  color: #0f3d5c;
+  font-weight: 700;
+  background: #eaf3f8;
+  border-radius: 12rpx;
+}
+.date-item.date-off {
+  color: #b8c2cb;
+  text-decoration: line-through;
+}

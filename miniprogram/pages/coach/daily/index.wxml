@@ -3,9 +3,6 @@
     <picker mode="selector" range="{{dates}}" range-key="label" bindchange="onDateChange">
       <view class="picker">{{dates[dateIndex].label}}</view>
     </picker>
-    <view class="row">
-      <view class="primary-btn half" bindtap="batchCancel">批量取消({{selected.length}})</view>
-    </view>
   </view>
 
   <view wx:if="{{loading}}" class="empty">加载中…</view>
@@ -42,4 +39,8 @@
       </view>
     </view>
   </view>
+  <view wx:if="{{groups.length}}" class="card">
+    <view class="primary-btn {{selected.length ? '' : 'disabled'}}" bindtap="batchCancel">批量取消({{selected.length}})</view>
+  </view>
+
 </view>

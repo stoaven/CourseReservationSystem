@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48rpx 48rpx 250rpx;
+  padding: 48rpx 48rpx 400rpx;
 }
 .err-card {
   width: 620rpx;

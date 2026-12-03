@@ -395,3 +395,30 @@ def test_my_bookings_shows_coach_for_private(world, db):
     item = next(g for g in groups if g["key"] == "upcoming")["items"][0]
     assert item["kind"] == "private"
     assert item["coach_name"] == "王教练"
+
+
+def test_coach_conflict_in_slot_returns_friendly_conflict(world, db):
+    """同一教练同一时段已有私教课：再次预约返回友好 Conflict（修复裸 500）。"""
+    member_a = make_member(db, name="学员甲", phone="13800000010")
+    member_a.safety_confirmed_at = dt.datetime.now()
+    coach = make_member(db, name="教练丙", phone="13900000010", is_coach=True)
+    db.commit()
+
+    first = booking_service.submit_booking(
+        db,
+        actor=world["member"],
+        time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+        coach_id=coach.id,
+    )
+    assert first["requires_confirm"] is False
+
+    with pytest.raises(Conflict) as exc:
+        booking_service.submit_booking(
+            db,
+            actor=member_a,
+            time_slot_id=world["slot"].id,
+            boat_type_id=world["types"]["2x"].id,
+            coach_id=coach.id,
+        )
+    assert "该教练在此时段已有私教安排" in str(exc.value)

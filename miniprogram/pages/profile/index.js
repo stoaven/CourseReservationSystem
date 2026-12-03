@@ -65,8 +65,15 @@ Page({
         const today = (groups.find((g) => g.key === 'today') || { items: [] }).items;
         const upcoming = (groups.find((g) => g.key === 'upcoming') || { items: [] }).items;
         const history = (groups.find((g) => g.key === 'history') || { items: [] }).items;
+        // 只展示开始时间在当前时刻之后、且未被取消的训练
+        const nowTs = Date.now();
+        const upcomingAll = [...today, ...upcoming].filter((b) => {
+          if (b.status === 'cancelled') return false;
+          const t = new Date(`${b.date_text}T${b.start_text}:00`).getTime();
+          return t > nowTs;
+        });
         const byDate = {};
-        [...today, ...upcoming].forEach((b) => {
+        upcomingAll.forEach((b) => {
           (byDate[b.date_text] = byDate[b.date_text] || []).push(b);
         });
         const recentDays = Object.keys(byDate)
@@ -93,15 +100,18 @@ Page({
       .catch(() => {});
   },
 
-  /** 教练：我的私教预约（今天起 14 天，按日期分组） */
+  /** 教练：我的私教预约（今天起 14 天，只展示开始时间在当前时刻之后的，按日期分组） */
   fetchCoachBookings() {
     api
       .coachMine()
       .then((data) => {
+        const nowTs = Date.now();
         const byDate = {};
-        (data.items || []).forEach((b) => {
-          (byDate[b.date] = byDate[b.date] || []).push(b);
-        });
+        (data.items || [])
+          .filter((b) => new Date(`${b.date}T${b.start_text}:00`).getTime() > nowTs)
+          .forEach((b) => {
+            (byDate[b.date] = byDate[b.date] || []).push(b);
+          });
         const coachDays = Object.keys(byDate)
           .sort()
           .map((d) => {

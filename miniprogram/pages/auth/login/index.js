@@ -8,6 +8,8 @@ Page({
     submitting: false,
     dlgShow: false,
     dlgMsg: '',
+    warnShow: false,
+    warnMsg: '',
     // 首次绑定后的资料补充表单
     bindShow: false,
     idTypes: ['身份证', '护照'],
@@ -46,6 +48,11 @@ Page({
   closeDlg() {
     this.setData({ dlgShow: false });
     wx.switchTab({ url: '/pages/board/index' });
+  },
+
+  /** 表单校验提示弹窗：确认后留在本页 */
+  warnClose() {
+    this.setData({ warnShow: false });
   },
 
   noop() {},
@@ -145,11 +152,11 @@ Page({
   async submit() {
     const { phone, password } = this.data;
     if (!phone) {
-      wx.showToast({ title: '请填写手机号', icon: 'none' });
+      this.setData({ warnShow: true, warnMsg: '请填写手机号' });
       return;
     }
     if (!password) {
-      wx.showToast({ title: '请填写登录密码', icon: 'none' });
+      this.setData({ warnShow: true, warnMsg: '请填写登录密码' });
       return;
     }
     this.setData({ submitting: true });

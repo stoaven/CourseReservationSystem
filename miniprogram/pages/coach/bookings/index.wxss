@@ -1,3 +1,4 @@
+/* 与 pages/my-bookings/index 同构的展现风格 */
 .group-title {
   padding: 24rpx 32rpx 8rpx;
   font-size: 26rpx;
@@ -25,4 +26,69 @@
 .cancel {
   border-color: #c0392b;
   color: #c0392b;
+}
+.status-pill {
+  display: inline-block;
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+.status-pill.booked    { background: #eaf3f8; color: #0f3d5c; }
+.status-pill.attended  { background: #e6f5ec; color: #2e9e5b; }
+.status-pill.cancelled { background: #fdecec; color: #c0392b; }
+.status-pill.absent    { background: #f0f2f4; color: #b0b9c2; }
+.status-pill.adjusted  { background: #fdf6e9; color: #b7791f; }
+
+/* ── 取消确认弹窗（家族样式） ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 200rpx;
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.err-msg {
+  font-size: 30rpx;
+  color: #1f2d3d;
+  line-height: 1.7;
+  text-align: center;
+  padding: 8rpx 8rpx 30rpx;
+}
+.cfm-row { display: flex; gap: 20rpx; }
+.cfm-btn {
+  flex: 1;
+  text-align: center;
+  line-height: 84rpx;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+}
+.cfm-no {
+  background: #c0392b;
+  color: #ffffff;
+  font-weight: 600;
+}
+.cfm-yes {
+  border: 2rpx solid #cfd8de;
+  color: #5a6b7d;
+  background: #ffffff;
 }

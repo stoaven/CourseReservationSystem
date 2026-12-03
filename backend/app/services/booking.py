@@ -261,6 +261,16 @@ def submit_booking(
         coach = db.get(Member, coach_id)
         if coach is None or not coach.is_coach:
             raise NotFound("教练不存在")
+        # 同一教练同一时段只能带一节私教课（唯一索引 uq_booking_coach_slot 兜底并发）
+        dup_coach = db.scalars(
+            select(Booking).where(
+                Booking.time_slot_id == time_slot_id,
+                Booking.coach_id == coach_id,
+                Booking.status.in_(ACTIVE_STATUSES),
+            )
+        ).first()
+        if dup_coach is not None:
+            raise Conflict("该教练在此时段已有私教安排，请选择其他教练或时段")
     member_service.assert_booking_allowed(actor, slot.date)
 
     # 同一时段一人只能有一条预约：先给友好提示（唯一索引 uq_booking_slot_user 兜底并发）
@@ -300,8 +310,17 @@ def submit_booking(
             )
             db.add(booking)
             db.flush()
-    except Exception:
+    except Exception as exc:
         release_boat_slot_by_type(db, time_slot_id, boat_type_id)
+        if isinstance(exc, IntegrityError):
+            # 并发兜底：把三把唯一锁的冲突翻译成业务提示
+            msg = str(getattr(exc, "orig", exc))
+            if "uq_booking_coach_slot" in msg:
+                raise Conflict("该教练在此时段已有私教安排，请选择其他教练或时段") from exc
+            if "uq_booking_slot_user" in msg:
+                raise Conflict("该时段已有一条约课，请先取消或改约") from exc
+            if "uq_booking_slot_boat" in msg:
+                raise Conflict("该艇刚被其他人占用，请重试") from exc
         raise
 
     message_service.create_system_message(
