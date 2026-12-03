@@ -17,9 +17,21 @@
   margin-bottom: 12rpx;
 }
 .chk {
-  font-size: 36rpx;
-  color: #0f3d5c;
-  margin-right: 12rpx;
+  display: inline-block;
+  vertical-align: -1rpx;   /* 与姓名文字垂直居中对齐 */
+  width: 22rpx;
+  height: 22rpx;
+  text-align: center;
+  border: 3rpx solid #0f3d5c;
+  border-radius: 8rpx;
+  color: transparent;
+  font-size: 20rpx;
+  font-weight: 700;
+  margin-right: 10rpx;
+}
+.chk.on {
+  background: #0f3d5c;
+  color: #ffffff;
 }
 .bk-date {
   font-size: 28rpx;
@@ -40,3 +52,51 @@
 .mt {
   margin-top: 20rpx;
 }
+
+/* ── 按时段分块的预约列表 ── */
+.slot { margin-bottom: 20rpx; }
+.slot-head {
+  display: flex;
+  align-items: center;
+  padding-bottom: 14rpx;
+  border-bottom: 2rpx solid #f2f5f7;
+}
+.slot-time {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+}
+.slot-count {
+  font-size: 24rpx;
+  color: #8a949c;
+  margin-left: 14rpx;
+  flex: 1;
+}
+.mini-roll {
+  font-size: 24rpx;
+  color: #0f3d5c;
+  border: 2rpx solid #0f3d5c;
+  border-radius: 999rpx;
+  padding: 6rpx 22rpx;
+  font-weight: 600;
+}
+.slot-empty {
+  padding: 26rpx 0 10rpx;
+  text-align: center;
+  color: #8a949c;
+  font-size: 26rpx;
+}
+.brow {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f7f9fa;
+}
+.brow:last-child { border-bottom: 0; padding-bottom: 6rpx; }
+.bmain { flex: 1; margin-left: 4rpx; }
+.bname { font-size: 29rpx; color: #1f2d3d; font-weight: 600; }
+.bmeta { font-size: 24rpx; color: #8a949c; margin-top: 6rpx; }
+
+.slot-head-active { opacity: 0.55; }
+
+.brow-active { background: #f2f7fa; }

@@ -26,4 +26,30 @@
       </view>
     </view>
   </view>
+
+  <!-- 改派：空闲艇选择弹窗（自绘，无 6 项限制） -->
+  <view wx:if="{{adjShow}}" class="err-mask" catchtap="closeAdjust">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">改派到空闲艇</view>
+      <scroll-view scroll-y class="adj-list">
+        <view
+          wx:for="{{adjBoats}}"
+          wx:key="id"
+          class="adj-item"
+          data-id="{{item.id}}"
+          bindtap="pickAdjust"
+        >{{item.boat_type_name}} #{{item.boat_code}}</view>
+      </scroll-view>
+      <view class="err-btn adj-cancel" bindtap="closeAdjust">取消</view>
+    </view>
+  </view>
+
+  <!-- 结果弹窗（成功/失败通用）：与预约确认/失败弹窗同一家族样式 -->
+  <view wx:if="{{dlgShow}}" class="err-mask" catchtap="closeDlg">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">{{dlgTitle}}</view>
+      <view class="err-msg">{{dlgMsg}}</view>
+      <view class="err-btn" bindtap="closeDlg">知道了</view>
+    </view>
+  </view>
 </view>

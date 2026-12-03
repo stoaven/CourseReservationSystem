@@ -6,6 +6,7 @@ Page({
     dateIndex: 0,
     list: [],
     selected: [],
+    groups: [],
     loading: true
   },
 
@@ -25,7 +26,7 @@ Page({
   },
 
   onDateChange(e) {
-    this.setData({ dateIndex: e.detail.value, selected: [] });
+    this.setData({ dateIndex: e.detail.value, selected: [], groups: [] });
     this.fetchList();
   },
 
@@ -35,7 +36,18 @@ Page({
     api
       .coachDailyList({ date })
       .then((data) => {
-        this.setData({ list: data.items || [] });
+        // 按时段分块：当日每个课次一块，块内一行一条预约
+        const bySlot = {};
+        (data.items || []).forEach((it) => {
+          (bySlot[it.time_slot_id] = bySlot[it.time_slot_id] || []).push(it);
+        });
+        const groups = (data.slots || []).map((sl) => ({
+          slotId: sl.id,
+          startText: sl.start_text,
+          endText: sl.end_text,
+          items: bySlot[sl.id] || []
+        }));
+        this.setData({ groups });
       })
       .catch(() => {})
       .finally(() => this.setData({ loading: false }));
@@ -45,12 +57,22 @@ Page({
     const id = e.currentTarget.dataset.id;
     const selected = this.data.selected.slice();
     const idx = selected.indexOf(id);
+    const nowChecked = idx < 0;
     if (idx >= 0) {
       selected.splice(idx, 1);
     } else {
       selected.push(id);
     }
-    this.setData({ selected });
+    // 同步嵌套列表项的勾选状态，驱动勾选框样式变化
+    const updates = { selected };
+    this.data.groups.forEach((g, gi) => {
+      g.items.forEach((b, bi) => {
+        if (b.id === id) {
+          updates[`groups[${gi}].items[${bi}].selected`] = nowChecked;
+        }
+      });
+    });
+    this.setData(updates);
   },
 
   goCheckin(e) {

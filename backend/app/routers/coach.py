@@ -56,7 +56,20 @@ def daily_list(
         ).all()
         for b in rows:
             items.append(_booking_view(db, b, slot))
-    return ok({"items": items})
+    return ok(
+        {
+            "items": items,
+            # 当日全部课次（含无预约的），供前端按时段分块展示
+            "slots": [
+                {
+                    "id": s.id,
+                    "start_text": s.start_time.strftime("%H:%M"),
+                    "end_text": s.end_time.strftime("%H:%M"),
+                }
+                for s in slots
+            ],
+        }
+    )
 
 
 def _booking_view(db: Session, b: Booking, slot: TimeSlot) -> dict:
@@ -173,15 +186,28 @@ def checkin(
     db: Session = Depends(get_db),
     coach: Member = Depends(current_coach),
 ):
-    """点名：标记到 / 缺勤。"""
+    """点名：标记到 / 缺勤。课次开始前 60 分钟才开放签到。"""
     if payload.status not in ("attended", "absent"):
         raise Conflict("核销状态只能是 attended 或 absent")
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
+    slot = db.get(TimeSlot, booking.time_slot_id)
+    opens_at = slot.starts_at - dt.timedelta(minutes=60)
+    now = dt.datetime.now()
+    if now < opens_at:
+        wait = int((opens_at - now).total_seconds() // 60)
+        if wait >= 60:
+            hint = f"{wait // 60} 小时 {wait % 60} 分钟"
+        else:
+            hint = f"{wait} 分钟"
+        raise Conflict(
+            f"签到在课次开始前 60 分钟开放（{slot.start_time.strftime('%H:%M')} 的课次），"
+            f"请在 {hint} 后再操作"
+        )
     booking.status = payload.status
     booking.checked_in_by = coach.id
-    booking.checked_in_at = dt.datetime.now()
+    booking.checked_in_at = now
     db.commit()
     return ok({"status": booking.status})
 
@@ -193,15 +219,18 @@ def adjust(
     db: Session = Depends(get_db),
     coach: Member = Depends(current_coach),
 ):
-    """现场调整：把会员改派到另一条空闲艇，或取消该条。不计缺勤。"""
+    """现场调整：把会员改派到另一条空闲艇（可跨艇型），或取消该条。不计缺勤。
+
+    跨艇型时同步迁移时段额度：目标艇型 +1（防超卖），原艇型 -1。
+    """
+    from app.models import SlotBoatUsage
+
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
     boat = db.get(Boat, payload.boat_id)
     if boat is None:
         raise NotFound("艇不存在")
-    if boat.boat_type_id != booking.boat_type_id:
-        raise Conflict("只能改派到同一艇型")
 
     conflicting = db.scalars(
         select(Booking).where(
@@ -214,10 +243,40 @@ def adjust(
     if conflicting:
         raise Conflict("该艇已被占用")
 
+    old_type_id = booking.boat_type_id
+    new_type_id = boat.boat_type_id
+    if new_type_id != old_type_id:
+        new_usage = db.scalar(
+            select(SlotBoatUsage).where(
+                SlotBoatUsage.time_slot_id == booking.time_slot_id,
+                SlotBoatUsage.boat_type_id == new_type_id,
+            )
+        )
+        if new_usage is None or new_usage.used >= new_usage.capacity:
+            raise Conflict("该艇型的时段额度已满")
+
     booking.boat_id = boat.id
+    booking.boat_type_id = new_type_id
     booking.status = "adjusted"
     booking.checked_in_by = coach.id
     booking.checked_in_at = dt.datetime.now()
+
+    if new_type_id != old_type_id:
+        new_usage = db.scalar(
+            select(SlotBoatUsage).where(
+                SlotBoatUsage.time_slot_id == booking.time_slot_id,
+                SlotBoatUsage.boat_type_id == new_type_id,
+            )
+        )
+        new_usage.used += 1
+        old_usage = db.scalar(
+            select(SlotBoatUsage).where(
+                SlotBoatUsage.time_slot_id == booking.time_slot_id,
+                SlotBoatUsage.boat_type_id == old_type_id,
+            )
+        )
+        old_usage.used = max((old_usage.used or 0) - 1, 0)
+
     db.commit()
     return ok({"boat_code": boat.code, "status": booking.status})
 

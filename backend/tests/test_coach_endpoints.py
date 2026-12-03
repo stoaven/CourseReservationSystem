@@ -18,6 +18,7 @@ from app.services import scheduling as scheduling_service
 from tests.factories import make_boat_types, make_boats, make_member, make_usage
 
 FUTURE = dt.date.today() + dt.timedelta(days=3)
+YESTERDAY = dt.date.today() - dt.timedelta(days=1)
 
 
 def _member(db, name="张三", phone="13800000001", is_coach=False):
@@ -37,8 +38,9 @@ def club(db):
     """一套教练端世界：艇池、两个时间片、两名教练。"""
     types = make_boat_types(db)
     boats = make_boats(db, types)
-    slot_a = TimeSlot(date=FUTURE, start_time=dt.time(8, 0), end_time=dt.time(10, 0))
-    slot_b = TimeSlot(date=FUTURE, start_time=dt.time(10, 0), end_time=dt.time(12, 0))
+    # 课次设为昨天：签到闸门（开始前 60 分钟开放）默认处于开放状态
+    slot_a = TimeSlot(date=YESTERDAY, start_time=dt.time(8, 0), end_time=dt.time(10, 0))
+    slot_b = TimeSlot(date=YESTERDAY, start_time=dt.time(10, 0), end_time=dt.time(12, 0))
     db.add_all([slot_a, slot_b])
     db.flush()
     make_usage(db, slot_a, types)
@@ -100,7 +102,7 @@ def test_daily_list_contains_all_bookings_of_the_day(client, club):
     second_slot = _book(club, member, "1x", 2, slot=club["slot_b"])
 
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(club["coach"])
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     assert resp.status_code == 200
     items = resp.json()["data"]["items"]
@@ -116,7 +118,7 @@ def test_daily_list_shows_slot_type_boat_and_member(client, club):
     booking = _book(club, member, "1x", 3)
 
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(club["coach"])
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
     assert item["start_text"] == "08:00"
@@ -139,7 +141,7 @@ def test_daily_list_shows_coach_name_for_private_booking(client, club):
     private = _book(club, other, "2x", 1, coach_id=club["coach"].id)
 
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(club["coach"])
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     items = {i["id"]: i for i in resp.json()["data"]["items"]}
     assert items[private.id]["kind"] == "private"
@@ -152,7 +154,7 @@ def test_daily_list_requires_coach_identity(client, club):
     """普通会员不能进入教练端。"""
     member = _member(club["db"], name="张三", phone="13800000001")
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(member)
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(member)
     )
     assert resp.status_code == 401
 
@@ -401,29 +403,47 @@ def test_adjusted_booking_is_not_counted_as_absence(client, club):
     assert absent == []
 
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(club["coach"])
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
     assert item["status"] == "adjusted"
     assert item["status_text"] == "教练调整"
 
 
-def test_adjust_to_another_boat_type_is_rejected(client, club):
-    """只能改派到同一艇型。"""
+def test_adjust_to_another_boat_type_moves_usage(client, club):
+    """跨艇型改派：预约迁移到新艇型，时段额度同步迁移（原型-1，新型+1）。"""
     db = club["db"]
     member = _member(db, name="张三", phone="13800000001")
     booking = _book(club, member, "1x", 1)
+    usage_1x = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == club["slot_a"].id,
+            SlotBoatUsage.boat_type_id == club["types"]["1x"].id,
+        )
+    ).first()
+    usage_2x = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == club["slot_a"].id,
+            SlotBoatUsage.boat_type_id == club["types"]["2x"].id,
+        )
+    ).first()
+    assert usage_1x.used == 1 and usage_2x.used == 0
 
     resp = client.post(
         f"/api/coach/bookings/{booking.id}/adjust",
         headers=_auth(club["coach"]),
         json={"boat_id": club["boats"][("2x", 1)].id},
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 200
 
     db.refresh(booking)
-    assert booking.boat_id == club["boats"][("1x", 1)].id
-    assert booking.status == "booked"
+    assert booking.boat_id == club["boats"][("2x", 1)].id
+    assert booking.boat_type_id == club["types"]["2x"].id
+    assert booking.status == "adjusted"
+    db.refresh(usage_1x)
+    db.refresh(usage_2x)
+    assert usage_1x.used == 0   # 原艇型额度归还
+    assert usage_2x.used == 1   # 新艇型额度占用
 
 
 def test_adjust_to_occupied_boat_is_rejected(client, club):
@@ -569,7 +589,7 @@ def test_coach_cancel_does_not_count_as_absence(client, club):
     assert absent == []
 
     resp = client.get(
-        f"/api/coach/daily?date={FUTURE.isoformat()}", headers=_auth(club["coach"])
+        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
     assert item["status"] == "cancelled"
@@ -599,3 +619,117 @@ def test_coach_cancel_is_not_bound_by_member_deadline(client, club):
     db.refresh(booking)
     assert booking.status == "cancelled"
     assert _usage(club, club["slot_a"]).used == 0
+
+
+def test_checkin_too_early_rejected_with_hint(client, club):
+    """课次开始 60 分钟前不可签到，提示还需等待多久。"""
+    import datetime as dt
+
+    from sqlalchemy import select
+
+    from app.models import Booking, TimeSlot
+
+    db = club["db"]
+    future_slot = db.scalars(
+        select(TimeSlot).where(TimeSlot.id != club["slot_a"].id)
+    ).first()
+    future_slot.date = dt.date.today() + dt.timedelta(days=3)
+    future_slot.start_time = dt.time(8, 0)
+    db.commit()
+
+    member = _member(db, name="张三", phone="13800000001")
+    booking = Booking(
+        time_slot_id=future_slot.id,
+        boat_type_id=club["types"]["1x"].id,
+        boat_id=club["boats"][("1x", 1)].id,
+        actual_user_id=member.id,
+        actual_name=member.name,
+        actual_is_member=True,
+        booked_by_user_id=member.id,
+        status="booked",
+    )
+    db.add(booking)
+    db.commit()
+
+    resp = client.post(
+        f"/api/coach/bookings/{booking.id}/checkin",
+        headers=_auth(club["coach"]),
+        json={"status": "attended"},
+    )
+    assert resp.status_code == 409
+    msg = resp.json()["message"]
+    assert "签到在课次开始前 60 分钟开放" in msg
+    assert "请在" in msg and "后再操作" in msg
+
+    db.refresh(booking)
+    assert booking.status == "booked"          # 未被误标
+    assert booking.checked_in_by is None
+
+
+def test_checkin_opens_60min_before_start(client, club):
+    """课次开始前 60 分钟内（含）可签到。"""
+    import datetime as dt
+
+    from app.models import TimeSlot
+
+    db = club["db"]
+    now = dt.datetime.now()
+    near = TimeSlot(
+        date=now.date(),
+        start_time=(now + dt.timedelta(minutes=30)).time().replace(second=0, microsecond=0),
+        end_time=(now + dt.timedelta(minutes=150)).time().replace(second=0, microsecond=0),
+    )
+    db.add(near)
+    db.flush()
+    make_usage(db, near, club["types"])
+
+    member = _member(db, name="张三", phone="13800000001")
+    booking = Booking(
+        time_slot_id=near.id,
+        boat_type_id=club["types"]["1x"].id,
+        boat_id=club["boats"][("1x", 1)].id,
+        actual_user_id=member.id,
+        actual_name=member.name,
+        actual_is_member=True,
+        booked_by_user_id=member.id,
+        status="booked",
+    )
+    db.add(booking)
+    db.commit()
+
+    resp = client.post(
+        f"/api/coach/bookings/{booking.id}/checkin",
+        headers=_auth(club["coach"]),
+        json={"status": "attended"},
+    )
+    assert resp.status_code == 200
+    db.refresh(booking)
+    assert booking.status == "attended"
+
+
+def test_adjust_cross_type_rejected_when_target_full(client, club):
+    """目标艇型时段额度已满时拒绝跨型改派，预约保持原状。"""
+    db = club["db"]
+    member = _member(db, name="张三", phone="13800000001")
+    booking = _book(club, member, "1x", 1)
+    usage_2x = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == club["slot_a"].id,
+            SlotBoatUsage.boat_type_id == club["types"]["2x"].id,
+        )
+    ).first()
+    usage_2x.used = usage_2x.capacity          # 2x 额度打满
+    db.commit()
+
+    resp = client.post(
+        f"/api/coach/bookings/{booking.id}/adjust",
+        headers=_auth(club["coach"]),
+        json={"boat_id": club["boats"][("2x", 1)].id},
+    )
+    assert resp.status_code == 409
+    assert "额度已满" in resp.json()["message"]
+
+    db.refresh(booking)
+    assert booking.boat_id == club["boats"][("1x", 1)].id
+    assert booking.boat_type_id == club["types"]["1x"].id
+    assert booking.status == "booked"

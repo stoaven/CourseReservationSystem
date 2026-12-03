@@ -13,6 +13,9 @@
   padding: 22rpx 0;
   border-bottom: 2rpx solid #eef1f3;
 }
+.row .muted {
+  margin-right: 16rpx;
+}
 .time {
   flex: 1;
   font-size: 28rpx;

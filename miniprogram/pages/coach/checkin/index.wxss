@@ -55,3 +55,68 @@
   border-color: #0f3d5c;
   color: #0f3d5c;
 }
+
+/* ── 签到失败弹窗（与预约确认/失败弹窗同一家族，宽高一致） ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx 400rpx;
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #8a949c;
+  letter-spacing: 2rpx;
+  margin-bottom: 20rpx;
+}
+.err-msg {
+  font-size: 30rpx;
+  color: #1f2d3d;
+  line-height: 1.7;
+  text-align: center;
+  padding: 8rpx 8rpx 30rpx;
+}
+.err-btn {
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+/* ── 改派：空闲艇选择列表 ── */
+.adj-list {
+  max-height: 44vh;
+  margin-bottom: 30rpx;
+}
+.adj-item {
+  padding: 22rpx 10rpx;
+  border-bottom: 2rpx solid #f2f5f7;
+  font-size: 29rpx;
+  color: #1f2d3d;
+  text-align: center;
+}
+.adj-item:last-child { border-bottom: 0; }
+.adj-item:active { background: #f2f7fa; }
+.adj-cancel {
+  background: #ffffff;
+  color: #0f3d5c;
+  border: 2rpx solid #0f3d5c;
+}

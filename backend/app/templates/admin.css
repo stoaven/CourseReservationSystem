@@ -197,3 +197,13 @@ button.ghost[disabled] {
   color: #5a6b7d;
   font-size: 14px;
 }
+
+/* ── 侧边栏退出登录 ── */
+.logout-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #8a949c;
+  text-decoration: none;
+}
+.logout-link:hover { color: #c0392b; }

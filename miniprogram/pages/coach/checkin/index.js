@@ -6,7 +6,13 @@ Page({
     slotText: '',
     boats: [],
     loading: true,
-    freeBoats: []
+    freeBoats: [],
+    dlgShow: false,
+    dlgTitle: '',
+    dlgMsg: '',
+    adjShow: false,
+    adjBookingId: null,
+    adjBoats: []
   },
 
   onLoad(options) {
@@ -30,36 +36,55 @@ Page({
       .finally(() => this.setData({ loading: false }));
   },
 
+  showDlg(title, msg) {
+    this.setData({ dlgShow: true, dlgTitle: title, dlgMsg: msg });
+  },
+
+  closeDlg() {
+    this.setData({ dlgShow: false });
+  },
+
+  noop() {},
+
   mark(e) {
     const { id, status } = e.currentTarget.dataset;
     api
       .coachMark(id, status)
       .then(() => {
-        wx.showToast({ title: status === 'attended' ? '已签到' : '已记缺勤', icon: 'success' });
         this.fetchRollcall();
+        this.showDlg('操作成功', status === 'attended' ? '已签到' : '已记缺勤');
       })
-      .catch(() => {});
+      .catch((err) => {
+        this.showDlg('无法签到', (err && err.message) || '请稍后重试');
+      });
   },
 
   adjust(e) {
     const id = e.currentTarget.dataset.id;
     const freeBoats = this.data.freeBoats || [];
     if (!freeBoats.length) {
-      wx.showToast({ title: '本课次没有空闲艇可改派', icon: 'none' });
+      this.showDlg('无法改派', '本课次没有空闲艇可改派');
       return;
     }
-    const labels = freeBoats.map((b) => `${b.boat_type_name} #${b.boat_code}`);
-    wx.showActionSheet({
-      itemList: labels,
-      success: (r) => {
-        api
-          .coachAdjust(id, { boat_id: freeBoats[r.tapIndex].id })
-          .then(() => {
-            wx.showToast({ title: '已改派', icon: 'success' });
-            this.fetchRollcall();
-          })
-          .catch(() => {});
-      }
-    });
+    this.setData({ adjShow: true, adjBookingId: id, adjBoats: freeBoats });
+  },
+
+  pickAdjust(e) {
+    const boatId = e.currentTarget.dataset.id;
+    const bookingId = this.data.adjBookingId;
+    this.setData({ adjShow: false });
+    api
+      .coachAdjust(bookingId, { boat_id: boatId })
+      .then(() => {
+        this.fetchRollcall();
+        this.showDlg('操作成功', '已改派到空闲艇');
+      })
+      .catch((err) => {
+        this.showDlg('无法改派', (err && err.message) || '请稍后重试');
+      });
+  },
+
+  closeAdjust() {
+    this.setData({ adjShow: false });
   }
 });

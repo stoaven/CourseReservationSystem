@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}管理后台{% endblock %} · 赛艇俱乐部</title>
-  <link rel="stylesheet" href="/static/admin.css?v=5">
+  <link rel="stylesheet" href="/static/admin.css?v=6">
 </head>
 <body>
   <aside class="side">
@@ -14,7 +14,10 @@
         <a href="{{ href }}">{{ label }}</a>
       {% endfor %}
     </nav>
-    <div class="who">当前操作人：{{ staff.name }}</div>
+    <div class="who">
+      当前操作人：{{ staff.name }}
+      <a class="logout-link" href="/admin/logout">退出登录</a>
+    </div>
   </aside>
   <main class="main">
     <h1>{% block heading %}{% endblock %}</h1>

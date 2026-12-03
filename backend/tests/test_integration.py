@@ -147,6 +147,16 @@ def test_end_to_end_member_books_then_coach_checks_in(client: TestClient, db):
     assert len(boats) == 1
     assert boats[0]["bookings"][0]["actual_name"] == "张三"
 
+    # 时间推进：课次进入开始前 60 分钟的签到窗口（模拟时间流逝）
+    slot.date = dt.date.today()
+    slot.start_time = (
+        dt.datetime.now() + dt.timedelta(minutes=30)
+    ).time().replace(second=0, microsecond=0)
+    slot.end_time = (
+        dt.datetime.now() + dt.timedelta(minutes=150)
+    ).time().replace(second=0, microsecond=0)
+    db.commit()
+
     # 5. 教练标记签到
     mark = client.post(
         f"/api/coach/bookings/{booking_id}/checkin",
@@ -155,11 +165,11 @@ def test_end_to_end_member_books_then_coach_checks_in(client: TestClient, db):
     )
     assert mark.status_code == 200
 
-    # 6. 会员在"我的约课"里看到已签到
+    # 6. 会员在"我的约课"里看到已签到（课次已被推进到今天，落在"今天"组）
     mine = client.get("/api/booking/mine", headers=member_token)
     assert mine.status_code == 200
     groups = {g["key"]: g["items"] for g in mine.json()["data"]["groups"]}
-    item = next(i for i in groups["upcoming"] if i["id"] == booking_id)
+    item = next(i for g in groups.values() for i in g if i["id"] == booking_id)
     assert item["status_text"] == "已签到"
 
 

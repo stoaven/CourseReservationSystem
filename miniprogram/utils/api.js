@@ -57,8 +57,11 @@ const api = {
   // 教练端
   coachDailyList: (params) => get('/api/coach/daily', params),
   coachCheckin: (slotId) => get(`/api/coach/slots/${slotId}/rollcall`),
-  coachMark: (bookingId, status) => post(`/api/coach/bookings/${bookingId}/checkin`, { status }),
-  coachAdjust: (bookingId, payload) => post(`/api/coach/bookings/${bookingId}/adjust`, payload),
+    // 静默模式：错误由教练端页面用弹窗展示
+  coachMark: (bookingId, status) =>
+    post(`/api/coach/bookings/${bookingId}/checkin`, { status }, { silent: true }),
+    coachAdjust: (bookingId, payload) =>
+    post(`/api/coach/bookings/${bookingId}/adjust`, payload, { silent: true }),
   coachCancel: (payload) => post('/api/coach/bookings/cancel', payload),
   coachAvailability: (params) => get('/api/coach/availability', params),
   coachSetAvailability: (payload) => post('/api/coach/availability', payload)

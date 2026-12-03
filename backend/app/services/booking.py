@@ -447,6 +447,12 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
     ).all()
 
     today = dt.date.today()
+
+    def _start_key(b):
+        slot = db.get(TimeSlot, b.time_slot_id)
+        return (slot.date, slot.start_time, b.id)
+
+    rows = sorted(rows, key=_start_key)  # 组内按课次开始时间先后展示
     groups = {"today": [], "upcoming": [], "history": []}
     for b in rows:
         slot = db.get(TimeSlot, b.time_slot_id)
