@@ -780,11 +780,15 @@ def attendance(
     slots = scheduling_service.list_slots_between(db, day_start, day_end)
     rows = []
     days = []  # 按天分组：[{date, rows}]
+    cancelled_count = 0  # 已取消不进列表，仅在顶部统计中保留数量
     for slot in slots:
         bookings = db.scalars(
             select(Booking).where(Booking.time_slot_id == slot.id).order_by(Booking.id)
         ).all()
         for b in bookings:
+            if b.status == "cancelled":
+                cancelled_count += 1
+                continue
             checker = db.get(Member, b.checked_in_by) if b.checked_in_by else None
             bt = db.get(BoatType, b.boat_type_id)
             coach = db.get(Member, b.coach_id) if b.coach_id else None
@@ -803,7 +807,13 @@ def attendance(
                 days[-1]["rows"].append(row)
             else:
                 days.append({"date": slot.date, "rows": [row]})
-    counts = {"attended": 0, "absent": 0, "adjusted": 0, "booked": 0, "cancelled": 0}
+    counts = {
+        "attended": 0,
+        "absent": 0,
+        "adjusted": 0,
+        "booked": 0,
+        "cancelled": cancelled_count,
+    }
     for r in rows:
         counts[r["booking"].status] = counts.get(r["booking"].status, 0) + 1
     return _render(

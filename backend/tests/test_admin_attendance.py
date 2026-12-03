@@ -254,3 +254,27 @@ def test_page_orders_rows_by_slot_time_not_booking_id(client, db):
     assert resp.status_code == 200
     body = resp.text
     assert body.index("08:00 - 10:00") < body.index("10:00 - 12:00")
+
+
+def test_page_hides_cancelled_bookings(client, db):
+    """已取消的预约不出现在考勤列表，只在顶部统计里保留计数。"""
+    w = _world(db)
+    _login(client)
+    r1 = _book(db, w, w["member"])
+    _book(db, w, w["other"])
+    db.commit()
+
+    resp = client.post(
+        f"/admin/attendance/{r1['booking_id']}/cancel", follow_redirects=False
+    )
+    assert resp.status_code == 303
+
+    resp = client.get(
+        f"/admin/attendance?start={w['slot'].date.isoformat()}"
+        f"&end={w['slot'].date.isoformat()}"
+    )
+    assert resp.status_code == 200
+    body = resp.text
+    assert w["member"].name not in body            # 已取消的行不展现
+    assert w["other"].name in body                 # 有效预约仍在
+    assert "<b>1</b><span>已取消</span>" in body   # 统计计数保留
