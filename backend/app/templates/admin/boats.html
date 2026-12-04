@@ -127,7 +127,8 @@
         <td class="row-del">
           <form method="post" action="/admin/boats/{{ b.id }}/delete"
                 onsubmit="return confirm('确定删除 {{ b.code }}？')">
-            <button class="ghost" type="submit">删除</button>
+            <button class="ghost" type="button"
+                    onclick="boatDeleteAsk('{{ b.code }}', this.closest('form'))">删除</button>
           </form>
         </td>
       </tr>
@@ -204,6 +205,16 @@
   </form>
 </dialog>
 
+{# 删除二次确认弹窗 #}
+<dialog id="boat-del-dialog" class="boat-cd">
+  <h2>删除该艇</h2>
+  <p class="bcd-tip">确定删除 <span id="boat-del-code" class="bcd-code-em"></span> ？删除后不可恢复。</p>
+  <div class="bcd-actions">
+    <button type="button" class="ghost" onclick="document.getElementById('boat-del-dialog').close()">取消</button>
+    <button type="button" id="boat-del-ok">确定删除</button>
+  </div>
+</dialog>
+
 {# 艇详情弹窗（移动端点行弹出，成员页同款） #}
 <dialog id="boat-info-dialog" class="edit-dialog">
   <div class="dialog-form">
@@ -248,7 +259,7 @@
       });
     }
     // 点击弹窗内其他区域收起所有下拉
-    ['boat-edit-dialog', 'boat-create-dialog'].forEach(function (id) {
+    ['boat-edit-dialog', 'boat-create-dialog', 'boat-del-dialog'].forEach(function (id) {
       var d = document.getElementById(id);
       if (d) {
         d.addEventListener('click', function (ev) {
@@ -259,6 +270,28 @@
           }
         });
       }
+    });
+
+    // 弹窗打开时锁定背景滚动（touchmove 拦截 + body 锁定类）
+    ['boat-info-dialog', 'boat-edit-dialog', 'boat-create-dialog', 'boat-del-dialog'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (!d) { return; }
+      d.addEventListener('open', function () {
+        document.body.style.overflow = 'hidden';
+        document.body.classList.add('dialog-lock');
+      });
+      d.addEventListener('close', function () {
+        document.body.style.overflow = '';
+        document.body.classList.remove('dialog-lock');
+      });
+      d.addEventListener('click', function (ev) {
+        if (ev.target === d) { d.close(); }   // 点遮罩=点 dialog 本身
+      });
+    });
+    ['touchmove'].forEach(function (t) {
+      document.addEventListener(t, function (ev) {
+        if (document.body.classList.contains('dialog-lock')) { ev.preventDefault(); }
+      }, { passive: false, capture: true });
     });
 
     // 移动端点行 → 艇详情弹窗（实现方式与成员列表完全一致）
@@ -285,6 +318,19 @@
         });
         dlg.showModal();
       });
+    });
+
+    // 删除二次确认
+    var delDlg = document.getElementById('boat-del-dialog');
+    var delForm = null;
+    window.boatDeleteAsk = function (code, form) {
+      document.getElementById('boat-del-code').textContent = code;
+      delForm = form;
+      delDlg.showModal();
+    };
+    document.getElementById('boat-del-ok').addEventListener('click', function () {
+      delDlg.close();
+      if (delForm) { delForm.submit(); }
     });
 
     // 详情弹窗「编辑」：关闭详情，打开该艇的编辑弹窗并回填
