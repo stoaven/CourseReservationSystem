@@ -379,7 +379,7 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
   .row-del { text-align: right; }
-  .row-del button { padding: 4px 12px; font-size: 13px; }
+  .row-del button.ghost { padding: 4px 12px; font-size: 12px; }
   .boat-table-inline input[type="date"] { width: 150px; }
   .only-desktop .table-aligned td { vertical-align: middle; }
   th, td { padding: 10px 9px; }
