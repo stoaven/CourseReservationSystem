@@ -241,7 +241,7 @@ button.ghost[disabled] {
 .info-v { color: #1f2d3d; font-size: 14px; text-align: right;
           overflow-wrap: anywhere; }
 
-#boat-edit-dialog[open], #boat-create-dialog[open] {
+#boat-edit-dialog[open] {
   height: auto !important;
   max-height: 80vh !important;
   position: fixed !important;
