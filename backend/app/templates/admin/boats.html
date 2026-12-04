@@ -4,18 +4,18 @@
 {% block content %}
 <style>
   /* 新增/编辑/删除确认艇弹窗：统一样式，高度随内容、屏幕居中，无下方留白 */
-  #boat-create-dialog, #boat-edit-dialog, #boat-del-dialog {
+  #boat-del-dialog {
     border: 0; border-radius: 12px; padding: 22px 20px 18px;
     width: 720px; max-width: 92vw;   /* 桌面宽度与新增成员弹窗一致；移动端 92vw 兜底 */
   }
-  #boat-create-dialog[open], #boat-edit-dialog[open], #boat-del-dialog[open] {
+  #boat-del-dialog[open] {
     display: block; position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
     margin: auto; height: fit-content;
     max-height: 80vh; overflow-y: auto;
     background: #fff;
   }
-  #boat-create-dialog h2, #boat-edit-dialog h2, #boat-del-dialog h2 {
+  #boat-del-dialog h2 {
     font-size: 17px; font-weight: 700; color: #0f3d5c; margin: 0 0 16px;
   }
   .bcd-label { display: block; font-size: 13px; color: #5a6b7d; margin: 14px 0 6px; }
@@ -144,65 +144,82 @@
 </div>
 
 {# 新增艇弹窗 #}
-<dialog id="boat-create-dialog" class="boat-cd">
-  <form method="post" action="/admin/boats/create" class="bcd-form">
-    <h2>新增艇</h2>
-    <label class="bcd-label">艇编号</label>
-    <input name="code" placeholder="如 1x-05" required>
-    <label class="bcd-label">艇型</label>
-    <div class="dropdown" id="bc-type-dd">
-      <button type="button" class="dropdown-toggle" onclick="toggleDd('bc-type-menu', event)">
-        <span id="bc-type-label">请选择</span><span class="dd-arrow">▾</span>
-      </button>
-      <div class="dropdown-menu" id="bc-type-menu" style="display:none">
-        {% for t in types %}
-        <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('bc-type', 'bc-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
-        {% endfor %}
-      </div>
-      <input type="hidden" name="boat_type_id" id="bc-type" required>
+<dialog id="boat-create-dialog" class="edit-dialog">
+  <form method="post" action="/admin/boats/create" class="dialog-form">
+    <div class="dialog-head full">
+      <h2>新增艇</h2>
+      <button type="button" class="dialog-close"
+              onclick="document.getElementById('boat-create-dialog').close()">×</button>
     </div>
-    <label class="bcd-label">备注（可选）</label>
-    <input name="note" placeholder="选填">
-    <div class="bcd-actions">
-      <button type="button" class="ghost" onclick="document.getElementById('boat-create-dialog').close()">取消</button>
+    <div><label>艇编号 *</label>
+      <input name="code" placeholder="如 1x-05" required>
+    </div>
+    <div><label>艇型 *</label>
+      <div class="dropdown" id="bc-type-dd">
+        <button type="button" class="dropdown-toggle" onclick="toggleDd('bc-type-menu', event)">
+          <span id="bc-type-label">请选择</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="bc-type-menu" style="display:none">
+          {% for t in types %}
+          <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('bc-type', 'bc-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="boat_type_id" id="bc-type" required>
+      </div>
+    </div>
+    <div class="full"><label>备注（可选）</label>
+      <input name="note" placeholder="选填">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('boat-create-dialog').close()">取消</button>
       <button type="submit">确定</button>
     </div>
   </form>
 </dialog>
 
 {# 编辑艇弹窗 #}
-<dialog id="boat-edit-dialog" class="boat-cd">
-  <form method="post" action="" class="bcd-form" id="boat-edit-form">
-    <h2>编辑</h2>
-    <label class="bcd-label">艇编号</label>
-    <input name="code" id="be-code" required>
-    <label class="bcd-label">艇型</label>
-    <div class="dropdown" id="be-type-dd">
-      <button type="button" class="dropdown-toggle" onclick="toggleDd('be-type-menu', event)">
-        <span id="be-type-label">请选择</span><span class="dd-arrow">▾</span>
-      </button>
-      <div class="dropdown-menu" id="be-type-menu" style="display:none">
-        {% for t in types %}
-        <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('be-type', 'be-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
-        {% endfor %}
-      </div>
-      <input type="hidden" name="boat_type_id" id="be-type" required>
+<dialog id="boat-edit-dialog" class="edit-dialog">
+  <form method="post" action="" class="dialog-form" id="boat-edit-form">
+    <div class="dialog-head full">
+      <h2>编辑</h2>
+      <button type="button" class="dialog-close"
+              onclick="document.getElementById('boat-edit-dialog').close()">×</button>
     </div>
-    <label class="bcd-label">状态</label>
-    <div class="dropdown" id="be-status-dd">
-      <button type="button" class="dropdown-toggle" onclick="toggleDd('be-status-menu', event)">
-        <span id="be-status-label">可用</span><span class="dd-arrow">▾</span>
-      </button>
-      <div class="dropdown-menu" id="be-status-menu" style="display:none">
-        <div class="dd-option sel" data-v="in_service" onclick="pickDd('be-status', 'be-status-menu', '可用', 'in_service', this)">可用</div>
-        <div class="dd-option" data-v="retired" onclick="pickDd('be-status', 'be-status-menu', '停用', 'retired', this)">停用</div>
-      </div>
-      <input type="hidden" name="status" id="be-status" value="in_service">
+    <div><label>艇编号 *</label>
+      <input name="code" id="be-code" required>
     </div>
-    <label class="bcd-label">备注（可选）</label>
-    <input name="note" id="be-note" placeholder="选填">
-    <div class="bcd-actions">
-      <button type="button" class="ghost" onclick="document.getElementById('boat-edit-dialog').close()">取消</button>
+    <div><label>艇型 *</label>
+      <div class="dropdown" id="be-type-dd">
+        <button type="button" class="dropdown-toggle" onclick="toggleDd('be-type-menu', event)">
+          <span id="be-type-label">请选择</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="be-type-menu" style="display:none">
+          {% for t in types %}
+          <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('be-type', 'be-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="boat_type_id" id="be-type" required>
+      </div>
+    </div>
+    <div><label>状态</label>
+      <div class="dropdown" id="be-status-dd">
+        <button type="button" class="dropdown-toggle" onclick="toggleDd('be-status-menu', event)">
+          <span id="be-status-label">可用</span><span class="dd-arrow">▾</span>
+        </button>
+        <div class="dropdown-menu" id="be-status-menu" style="display:none">
+          <div class="dd-option sel" data-v="in_service" onclick="pickDd('be-status', 'be-status-menu', '可用', 'in_service', this)">可用</div>
+          <div class="dd-option" data-v="retired" onclick="pickDd('be-status', 'be-status-menu', '停用', 'retired', this)">停用</div>
+        </div>
+        <input type="hidden" name="status" id="be-status" value="in_service">
+      </div>
+    </div>
+    <div class="full"><label>备注（可选）</label>
+      <input name="note" id="be-note" placeholder="选填">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('boat-edit-dialog').close()">取消</button>
       <button type="submit">确定</button>
     </div>
   </form>
@@ -354,6 +371,17 @@
         tr.getAttribute('data-id')
       );
     };
+
+    // 新增提交守卫：艇型必须选择
+    var createForm = document.querySelector('#boat-create-dialog .dialog-form');
+    if (createForm) {
+      createForm.addEventListener('submit', function (ev) {
+        if (!document.getElementById('bc-type').value) {
+          ev.preventDefault();
+          alert('请选择艇型');
+        }
+      });
+    }
 
     // 详情弹窗「编辑」：关闭详情，打开该艇的编辑弹窗并回填
     var editBtn = document.getElementById('boat-edit-btn');
