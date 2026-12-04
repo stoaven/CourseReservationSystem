@@ -403,7 +403,7 @@ def cancel_booking(
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"以下训练已被取消：{line}。如有疑问请联系教练或俱乐部。",
+            f"{line}已被取消。如有疑问请联系教练或俱乐部。",
             ref_id=booking.id,
         )
     db.flush()
@@ -438,7 +438,7 @@ def cancel_bookings(
                 member_id,
                 message_service.BOOKING_CANCELLED,
                 "你的预约已被取消",
-                f"以下训练已被取消：{line}。如有疑问请联系教练或俱乐部。",
+                f"{line}已被取消。如有疑问请联系教练或俱乐部。",
                 ref_id=b.id,
             )
             notified.add(member_id)
