@@ -4,9 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}管理后台{% endblock %} · 赛艇俱乐部</title>
-  <link rel="stylesheet" href="/static/admin.css?v=7">
+  <link rel="stylesheet" href="/static/admin.css?v=8">
 </head>
 <body>
+  <header class="mobile-topbar">
+    <button class="menu-btn" type="button" aria-label="菜单">☰</button>
+    <span class="mobile-title">赛艇俱乐部管理后台</span>
+  </header>
+  <div class="side-backdrop"></div>
   <aside class="side">
     <div class="brand">赛艇俱乐部<br><span>管理后台</span></div>
     <nav>
@@ -24,5 +29,21 @@
     {% if error %}<div class="flash">{{ error }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    (function () {
+      var body = document.body;
+      var btn = document.querySelector('.menu-btn');
+      var backdrop = document.querySelector('.side-backdrop');
+      if (btn) {
+        btn.addEventListener('click', function () { body.classList.toggle('side-open'); });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', function () { body.classList.remove('side-open'); });
+      }
+      document.querySelectorAll('.side nav a').forEach(function (a) {
+        a.addEventListener('click', function () { body.classList.remove('side-open'); });
+      });
+    })();
+  </script>
 </body>
 </html>
