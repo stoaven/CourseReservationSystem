@@ -133,4 +133,24 @@
   </table>
   {% if not slot_days %}<div class="empty">未来 7 天还没有时间片，点上方「立即生成」</div>{% endif %}
 </div>
+
+<script>
+  (function () {
+    // 删除/新增等表单提交会 303 重载本页：记住并还原滚动位置，避免跳回页首
+    var KEY = 'hours-scroll';
+    document.querySelectorAll('form').forEach(function (f) {
+      f.addEventListener('submit', function () {
+        try { sessionStorage.setItem(KEY, String(window.scrollY)); } catch (e) {}
+      });
+    });
+    var y = parseInt(sessionStorage.getItem(KEY) || '', 10);
+    if (!isNaN(y) && y > 0) {
+      try { sessionStorage.removeItem(KEY); } catch (e) {}
+      var restore = function () { window.scrollTo(0, y); };
+      if (document.readyState !== 'loading') { restore(); }
+      else { document.addEventListener('DOMContentLoaded', restore); }
+      window.addEventListener('load', restore);   // 布局完成后补偿一次
+    }
+  })();
+</script>
 {% endblock %}
