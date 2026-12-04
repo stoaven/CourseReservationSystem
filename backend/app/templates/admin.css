@@ -106,9 +106,9 @@ label { font-size: 12px; color: #5a6b7d; }
 .ann-input {
   width: 100%; height: 42px; box-sizing: border-box;
   border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
-  color: #1f2d3d; font-size: 16px; font-family: inherit; padding: 0 12px;
+  color: #1f2d3d; font-size: 14px; font-family: inherit; padding: 0 12px;
 }
-textarea.ann-input { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; }
+textarea.ann-input { height: auto; min-height: 196px; padding: 10px 12px; resize: vertical; }
 .ann-checks { display: flex; gap: 24px; margin-top: 16px; }
 .ann-check { display: flex; align-items: center; gap: 6px;
              font-size: 14px; color: #1f2d3d; }
@@ -118,6 +118,12 @@ textarea.ann-input { height: auto; min-height: 96px; padding: 10px 12px; resize:
   margin-top: 18px; width: 100%; height: 44px;
   border: 0; border-radius: 5px; background: #0f3d5c; color: #fff;
   font-size: 16px; cursor: pointer;
+}
+.ann-form-actions { display: flex; gap: 10px; margin-top: 18px; }
+.ann-form-actions .ann-submit { margin-top: 0; flex: 1; }
+.ann-form-actions a.ghost {
+  flex: 1; height: 44px; display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
 }
 
 /* ── 成员管理：列表工具条与弹窗排版 ── */
