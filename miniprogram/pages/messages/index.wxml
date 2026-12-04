@@ -16,3 +16,12 @@
     <view class="muted foot">{{item.created_at_text}}</view>
   </view>
 </view>
+
+<!-- 预约变动提醒：未读的取消/改约消息逐条弹出 -->
+<view wx:if="{{noticeShow}}" class="err-mask" bindtap="closeNotice">
+  <view class="err-card" catchtap="noop">
+    <view class="err-title">预约变动提醒</view>
+    <view class="err-msg">{{noticeBody}}</view>
+    <view class="err-btn" bindtap="closeNotice">知道了</view>
+  </view>
+</view>

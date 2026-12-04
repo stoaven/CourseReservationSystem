@@ -2,6 +2,8 @@ const api = require('../../utils/api.js');
 
 Page({
   data: {
+    noticeShow: false,
+    noticeBody: '',
     list: [],
     loading: true,
     unread: 0
@@ -13,9 +15,11 @@ Page({
       this.getTabBar().refreshBadge();
     }
     this.fetchList();
+    this.fetchImportantNotices();
   },
 
   onPullDownRefresh() {
+    this.fetchImportantNotices();  // 下拉刷新同时重新检查未读的取消/改约提醒
     this.fetchList().finally(() => wx.stopPullDownRefresh());
   },
 
@@ -46,6 +50,50 @@ Page({
       wx.navigateTo({ url: '/pages/booking/index?reschedule=1' });
     }
   },
+
+  /** 未读的取消/改约消息：在消息页逐条弹窗提醒（每条记录单独提醒一次） */
+  fetchImportantNotices() {
+    const { getToken } = require('../../utils/request.js');
+    if (!getToken()) return;
+    if (this.data.noticeShow) return;  // 已有提醒在展示，关闭后接续
+    api
+      .messages({ limit: 50 })
+      .then((data) => {
+        const items = (data.items || []).filter(
+          (m) => !m.read_at && (m.type === 'booking_cancelled' || m.type === 'reschedule_offer')
+        );
+        if (!items.length) return;
+        this._pendingNotices = items;
+        this.tryShowNotices();
+      })
+      .catch(() => {});
+  },
+
+  tryShowNotices() {
+    if (this.data.noticeShow) return;
+    const items = this._pendingNotices || [];
+    if (!items.length) return;
+    const first = items[0];
+    this._pendingNotices = items.slice(1);
+    this._noticeId = first.id;
+    this.setData({ noticeShow: true, noticeBody: first.body });
+  },
+
+  closeNotice() {
+    const id = this._noticeId;
+    this.setData({ noticeShow: false, noticeBody: '' });
+    this._noticeId = null;
+    if (id) {
+      api.readMessage(id).catch(() => {});
+    }
+    // 关闭一条后接着弹下一条
+    this.tryShowNotices();
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().refreshBadge();
+    }
+  },
+
+  noop() {},
 
   readAll() {
     api
