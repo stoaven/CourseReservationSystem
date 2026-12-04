@@ -30,6 +30,13 @@
   #boat-create-dialog .dropdown-toggle { height: 42px; }
   #boat-del-dialog .bcd-actions button { height: 42px; }
 
+  /* 编辑弹窗内控件统一 42px 高（输入框/下拉/按钮一致） */
+  #boat-edit-dialog .dialog-form input,
+  #boat-edit-dialog .dialog-form select,
+  #boat-edit-dialog .dropdown-toggle,
+  #boat-edit-dialog .dialog-actions button {
+    height: 42px; box-sizing: border-box;
+  }
   /* 自绘下拉（艇型/状态通用）：原位展开列表，不用原生 select 弹层 */
   .dropdown { position: relative; }
   .dropdown-toggle {
