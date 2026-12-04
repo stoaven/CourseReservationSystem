@@ -294,9 +294,9 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   box-shadow: 0 1px 3px rgba(15, 61, 92, .05);
 }
 .tc-name { font-weight: 600; font-size: 15px; color: #1f2d3d; white-space: nowrap; }
-.tc-meta { flex: 1; font-size: 13px; color: #8a949c; overflow: hidden;
+.tc-meta { flex: 1; font-size: 14px; color: #8a949c; overflow: hidden;
            text-overflow: ellipsis; white-space: nowrap; }
-.st-chip { font-size: 12px; padding: 3px 11px; border-radius: 999px;
+.st-chip { font-size: 14px; padding: 3px 11px; border-radius: 999px;
            background: #f2f5f7; color: #5a6b7d; white-space: nowrap; }
 .st-chip.st-ok { background: #e9f7ef; color: #1d8a4b; }   /* 已签到：绿 */
 .st-chip.st-todo { background: #eaf3f8; color: #0f3d5c; } /* 已预约：蓝 */
@@ -399,6 +399,14 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .slot-table td { padding: 12px 9px; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
+  /* 今日可预约时段：一行两列的时段卡片 */
+  .slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .slot-cell {
+    height: 48px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid #d5dde3; border-radius: 8px; background: #fff;
+    font-size: 15px; font-weight: 600; color: #1f2d3d;
+    font-variant-numeric: tabular-nums;
+  }
   .row-del { text-align: right; }
   /* 新增艇/新增成员按钮：与公告发布按钮同款（44px 高、16px 字号、5px 圆角） */
   .boat-add {

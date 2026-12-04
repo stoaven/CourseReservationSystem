@@ -55,13 +55,19 @@
 <h2>今日可预约时段</h2>
 <div class="panel">
   {% if slots %}
-  {# 全端统一表格：表头「时段」+ 一行一个时段，样式与其他表格一致 #}
+  {# 桌面：带「时段」表头的表格；移动端：一行两列的时段卡片 #}
+  <div class="only-desktop">
   <table class="slot-table">
-    <tr><th>时段</th></tr>
     {% for s in slots %}
     <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td></tr>
     {% endfor %}
   </table>
+  </div>
+  <div class="slot-grid only-mobile">
+    {% for s in slots %}
+    <div class="slot-cell">{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</div>
+    {% endfor %}
+  </div>
   {% else %}<div class="empty">今日暂无课次</div>{% endif %}
 </div>
 
