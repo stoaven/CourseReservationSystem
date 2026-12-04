@@ -28,6 +28,7 @@ Page({
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
+      this.getTabBar().refreshBadge();
     }
     this.fetchList();
     this.fetchImportantNotices();
@@ -74,6 +75,7 @@ Page({
     }
     // 公告关闭后若还有待展示的预约变动提醒，接着弹出
     this.tryShowNotices();
+    this.refreshTabBadge();
   },
 
   /** 未读的取消/改约消息：以强提醒弹出（在公告强提醒之后） */
@@ -150,11 +152,19 @@ Page({
   /** 阻止冒泡的空操作（弹层内容区点击不落到遮罩上） */
   noop() {},
 
+  /** 刷新 tabBar 红点（公告板/消息未读） */
+  refreshTabBadge() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().refreshBadge();
+    }
+  },
+
   onTapItem(e) {
     const item = this.data.list[e.currentTarget.dataset.index];
     if (item && !item.read_at) {
       api.readAnnouncement(item.id).catch(() => {});
       this.setData({ [`list[${e.currentTarget.dataset.index}].read_at`]: new Date().toISOString() });
+      this.refreshTabBadge();
     }
   }
 });

@@ -20,6 +20,7 @@ Page({
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 });
+      this.getTabBar().refreshBadge();
     }
     // 本地无令牌：直接确认未登录，不发请求
     if (!getToken()) {

@@ -198,6 +198,15 @@ def mark_announcement_read(db: Session, member_id: int, announcement_id: int) ->
     db.flush()
 
 
+def announcement_unread_count(db: Session, member: Member | None) -> int:
+    """该会员可见且未读的公告数（用于 tabBar 红点）。"""
+    if member is None:
+        return 0
+    read_ids = read_announcement_ids(db, member.id)
+    rows = visible_announcements(db, member)
+    return sum(1 for a in rows if a.id not in read_ids)
+
+
 def read_announcement_ids(db: Session, member_id: int) -> set[int]:
     """该会员已读过的公告 id 集合。"""
     rows = db.scalars(

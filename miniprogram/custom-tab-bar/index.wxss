@@ -10,6 +10,7 @@
   z-index: 99;
 }
 .tab-item {
+  position: relative;
   flex: 1;
   text-align: center;
   font-size: 30rpx;
@@ -19,4 +20,14 @@
 .tab-item.on {
   color: #0f3d5c;
   font-weight: 600;
+}
+.tab-dot {
+  position: absolute;
+  top: 18rpx;
+  right: 50%;
+  margin-right: -46rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #e74c3c;
 }

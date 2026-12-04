@@ -25,6 +25,15 @@ class AnnouncementCreate(BaseModel):
     strong_alert: bool = False
 
 
+@router.get("/announcements/unread-count")
+def announcements_unread_count(
+    db: Session = Depends(get_db),
+    member: Member = Depends(optional_member),
+):
+    """公告板未读数（tabBar 红点用）。"""
+    return ok({"unread": message_service.announcement_unread_count(db, member)})
+
+
 @router.get("/announcements")
 def list_announcements(
     limit: int = Query(50, ge=1, le=200),

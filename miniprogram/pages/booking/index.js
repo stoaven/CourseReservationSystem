@@ -52,6 +52,7 @@ Page({
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
+      this.getTabBar().refreshBadge();
     }
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
     if (this._slotsInited) {
@@ -351,7 +352,7 @@ Page({
           this.setData({ requireConfirm: true });
           wx.showModal({
             title: '请确认',
-            content: '该课程已临近取消截止时长，预约后不可取消。确认预约？',
+            content: '该预约已临近开始时间，预约后不可取消。确认预约？',
             confirmText: '确认预约',
             success: (r) => {
               if (r.confirm) {

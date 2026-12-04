@@ -49,6 +49,7 @@ const api = {
 
   // 消息中心
   messages: (params) => get('/api/messages', params),
+  announcementsUnread: () => get('/api/announcements/unread-count'),
   unreadCount: () => get('/api/messages/unread-count'),
   readMessage: (id) => post(`/api/messages/${id}/read`),
   readAllMessages: () => post('/api/messages/read-all'),

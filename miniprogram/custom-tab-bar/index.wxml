@@ -6,5 +6,8 @@
     data-path="{{item.pagePath}}"
     data-index="{{index}}"
     bindtap="switchTab"
-  >{{item.text}}</view>
+  >
+    <text>{{item.text}}</text>
+    <view wx:if="{{(index === 0 && boardDot) || (index === 2 && msgDot)}}" class="tab-dot"></view>
+  </view>
 </view>

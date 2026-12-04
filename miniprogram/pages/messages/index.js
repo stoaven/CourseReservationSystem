@@ -10,6 +10,7 @@ Page({
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 2 });
+      this.getTabBar().refreshBadge();
     }
     this.fetchList();
   },
@@ -37,6 +38,9 @@ Page({
       api.readMessage(item.id).catch(() => {});
       this.setData({ [`list[${index}].read_at`]: new Date().toISOString() });
       this.setData({ unread: Math.max(0, this.data.unread - 1) });
+      if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+        this.getTabBar().refreshBadge();
+      }
     }
     if (item.type === 'reschedule_offer' && item.ref_id) {
       wx.navigateTo({ url: '/pages/booking/index?reschedule=1' });

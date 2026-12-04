@@ -435,3 +435,24 @@ def test_batch_cancel_announcement_is_a_separate_record(client, db):
     resp = client.get("/api/messages", headers=_auth(member))
     assert len(resp.json()["data"]["items"]) == 2  # 该会员两条预约 → 两条通知
     assert resp.json()["data"]["unread"] == 2      # 均未读
+
+
+def test_announcement_unread_count_endpoint(client, db):
+    """公告未读数接口：只统计可见且未读的公告（tabBar 红点）。"""
+    member = _member(db)
+    now = dt.datetime.now()
+    message_service.publish_announcement(db, title="公告A", body="a", published_at=now)
+    message_service.publish_announcement(db, title="公告B", body="b", published_at=now)
+    db.commit()
+
+    resp = client.get("/api/announcements/unread-count", headers=_auth(member))
+    assert resp.status_code == 200
+    assert resp.json()["data"]["unread"] == 2
+
+    items = client.get(
+        "/api/announcements", headers=_auth(member)
+    ).json()["data"]["items"]
+    client.post(f"/api/announcements/{items[0]['id']}/read", headers=_auth(member))
+
+    resp = client.get("/api/announcements/unread-count", headers=_auth(member))
+    assert resp.json()["data"]["unread"] == 1
