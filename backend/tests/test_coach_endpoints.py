@@ -530,7 +530,7 @@ def test_coach_batch_cancel_sends_one_message_per_booking(client, club):
         )
     ).all()
     assert len(mine) == 2  # 张三两条预约 → 两条独立通知
-    assert all(m.body.count("以下训练已被取消：") == 1 for m in mine)
+    assert all(m.body.count("已被取消。") == 1 for m in mine)
     assert any("08:00" in m.body for m in mine)
     assert any("10:00" in m.body for m in mine)
 

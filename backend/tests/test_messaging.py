@@ -143,7 +143,7 @@ def test_batch_cancel_sends_one_message_per_booking(db):
     assert len(msgs) == 13
     # 每条消息只覆盖一条取消记录，版式与图一致
     for m in msgs:
-        assert m.body.count("以下训练已被取消：") == 1
+        assert m.body.count("已被取消。") == 1
         assert m.body.endswith("如有疑问请联系教练或俱乐部。")
         assert "\n" not in m.body
 
@@ -165,7 +165,7 @@ def test_member_with_two_bookings_gets_two_messages(db):
     assert any("10:00" in b for b in bodies)
     # 每条消息只提到一个时段
     for b in bodies:
-        assert b.count("以下训练已被取消：") == 1
+        assert b.count("已被取消。") == 1
 
     single_member = world["members"][7]
     theirs = db.scalars(
