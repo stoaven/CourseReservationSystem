@@ -58,10 +58,34 @@
 <div><label>紧急电话</label><input name="ec_phone" value="{{ m.ec_phone if m else '' }}"></div>
 
 <div class="dialog-section">会员有效期（闭区间；散客/教练可不限）</div>
-<div><label>生效起</label><input type="date" name="membership_start"
-  value="{{ m.membership_start if m else '' }}"></div>
-<div><label>生效止</label><input type="date" name="membership_end"
-  value="{{ m.membership_end if m else '' }}"></div>
+<div><label>生效起</label>
+  <div class="date-wrap">
+    <span class="date-text">{{ (m.membership_start | replace('-', '/')) if m and m.membership_start else '' }}</span>
+    <span class="date-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="1.5" y="2.5" width="13" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M1.5 5.5h13" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M4.5 1v3M11.5 1v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <input type="date" name="membership_start" class="date-input"
+      value="{{ m.membership_start if m and m.membership_start else '' }}">
+  </div>
+</div>
+<div><label>生效止</label>
+  <div class="date-wrap">
+    <span class="date-text">{{ (m.membership_end | replace('-', '/')) if m and m.membership_end else '' }}</span>
+    <span class="date-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="1.5" y="2.5" width="13" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M1.5 5.5h13" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M4.5 1v3M11.5 1v3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <input type="date" name="membership_end" class="date-input"
+      value="{{ m.membership_end if m and m.membership_end else '' }}">
+  </div>
+</div>
 {% endmacro %}
 
 {# 新增 / 编辑共用的弹窗外壳 #}
@@ -95,25 +119,25 @@
 <div class="panel">
   <table>
     <tr>
-      <th>ID</th><th>姓名</th><th>性别</th><th>权限</th>
-      <th>有效期</th><th>状态</th><th class="ops">操作</th>
+      <th>ID</th><th>姓名</th><th class="only-desktop">性别</th><th class="only-desktop">权限</th>
+      <th class="only-desktop">有效期</th><th>状态</th><th class="ops only-desktop">操作</th>
     </tr>
     {% for m in members %}
-    <tr>
+    <tr data-info='{{ m.info | tojson }}'>
       <td>{{ m.id }}</td>
       <td>{{ m.name }}</td>
-      <td>{{ {'male': '男', 'female': '女', 'other': '其他'}.get(m.gender, '—') }}</td>
-      <td>
+      <td class="only-desktop">{{ {'male': '男', 'female': '女', 'other': '其他'}.get(m.gender, '—') }}</td>
+      <td class="only-desktop">
         {% for t in m.role_tags %}<span class="tag">{{ t }}</span>{% endfor %}
       </td>
-      <td>{{ m.membership_start }} ~ {{ m.membership_end }}</td>
+      <td class="only-desktop">{{ m.membership_start }} ~ {{ m.membership_end }}</td>
       <td>
         {% if m.status == 'disabled' %}<span class="tag warn">已禁用</span>
         {% elif m.status == 'active' %}正常
         {% elif m.status == 'pending_bind' %}待绑定
         {% else %}{{ m.status }}{% endif %}
       </td>
-      <td class="ops">
+      <td class="ops only-desktop">
         <div class="ops-group">
           <button class="ghost" type="button"
                   onclick="document.getElementById('edit-{{ m.id }}').showModal()">编辑</button>
@@ -135,6 +159,96 @@
   </table>
   {% if not members %}<div class="empty">暂无成员</div>{% endif %}
   <button type="button" class="boat-add" onclick="document.getElementById('create-dialog').showModal()">＋ 新增成员</button>
+
+<dialog id="member-info-dialog" class="edit-dialog">
+  <div class="dialog-form">
+    <div class="dialog-head full">
+      <h2>会员信息</h2>
+    </div>
+    <div id="member-info-body" class="member-info-body full"></div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('member-info-dialog').close()">关闭</button>
+      <button type="button" id="member-info-edit">编辑</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    var dlg = document.getElementById('member-info-dialog');
+    var currentId = null;
+    document.querySelectorAll('tr[data-info]').forEach(function (tr) {
+      tr.addEventListener('click', function (ev) {
+        if (!window.matchMedia('(max-width: 768px)').matches) return;  // 桌面用操作按钮
+        if (ev.target.closest('a,button,form')) return;
+        var data = JSON.parse(tr.getAttribute('data-info'));
+        currentId = data['ID'];
+        var body = document.getElementById('member-info-body');
+        body.innerHTML = '';
+        Object.keys(data).forEach(function (k) {
+          var row = document.createElement('div');
+          row.className = 'info-row';
+          var ke = document.createElement('span'); ke.className = 'info-k'; ke.textContent = k;
+          var ve = document.createElement('span'); ve.className = 'info-v'; ve.textContent = data[k];
+          row.appendChild(ke); row.appendChild(ve);
+          body.appendChild(row);
+        });
+        dlg.showModal();
+      });
+    });
+    document.querySelectorAll('.date-wrap .date-input').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var wrap = inp.closest('.date-wrap');
+        if (wrap && inp.value) {
+          wrap.querySelector('.date-text').textContent = inp.value.replace(/-/g, '/');
+        }
+      });
+    });
+    // 点击卡片以外区域（遮罩）关闭弹窗：会员信息、新增、编辑通用
+    // 兼容移动内核：click/pointerdown/touchend 三通道 + 捕获阶段 + 坐标判定
+    function ptOf(ev) {
+      if (ev.touches && ev.touches.length) {
+        return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+      }
+      if (ev.changedTouches && ev.changedTouches.length) {
+        return { x: ev.changedTouches[0].clientX, y: ev.changedTouches[0].clientY };
+      }
+      return { x: ev.clientX || 0, y: ev.clientY || 0 };
+    }
+    function outsideClose(d, ev) {
+      var p = ptOf(ev);
+      var r = d.getBoundingClientRect();
+      var outside = p.x < r.left || p.x > r.right || p.y < r.top || p.y > r.bottom;
+      if (ev.target === d || outside) { if (d.open) { d.close(); } }
+    }
+    document.querySelectorAll('dialog').forEach(function (d) {
+      ['click', 'pointerdown', 'touchend'].forEach(function (t) {
+        d.addEventListener(t, function (ev) { outsideClose(d, ev); }, true);
+      });
+    });
+    // 兜底：部分移动内核点遮罩不派发任何事件到 dialog，
+    // 在文档捕获阶段统一判定——任一弹窗打开且触点在其矩形外即关闭
+    ['click', 'pointerdown', 'touchstart'].forEach(function (t) {
+      document.addEventListener(t, function (ev) {
+        document.querySelectorAll('dialog[open]').forEach(function (d) {
+          var p2 = ptOf(ev);
+          var r = d.getBoundingClientRect();
+          var outside = p2.x < r.left || p2.x > r.right || p2.y < r.top || p2.y > r.bottom;
+          if (outside && !d.contains(ev.target)) { d.close(); }
+        });
+      }, true);
+    });
+    var editBtn = document.getElementById('member-info-edit');
+    if (editBtn) {
+      editBtn.addEventListener('click', function () {
+        dlg.close();
+        var target = document.getElementById('edit-' + currentId);
+        if (target) { target.showModal(); }
+      });
+    }
+  })();
+</script>
 </div>
 
 {% for m in members %}
