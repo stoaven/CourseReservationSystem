@@ -244,17 +244,6 @@ button.ghost[disabled] {
 .info-v { color: #1f2d3d; font-size: 14px; text-align: right;
           overflow-wrap: anywhere; }
 
-#boat-edit-dialog[open] {
-  max-height: 80vh !important;
-  position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  margin: 0 !important;
-  width: 92vw !important;
-  max-width: 92vw !important;
-}
-#boat-edit-dialog .dialog-form { overflow: visible !important; }
 
 /* 台账底部的新增艇按钮 */
 .boat-add { margin-top: 14px; width: 100%; padding: 10px 14px; }
