@@ -220,15 +220,15 @@ button.ghost[disabled] {
 @media (max-width: 768px) {
   /* 顶栏：汉堡按钮 + 标题 */
   .mobile-topbar {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
     position: sticky; top: 0; z-index: 150;
-    background: #0f3d5c; color: #fff; padding: 10px 14px;
+    background: #0f3d5c; color: #fff; padding: 16px 18px;
   }
   .menu-btn {
     background: none; border: 0; color: #fff; cursor: pointer;
-    font-size: 22px; line-height: 1; padding: 4px 10px 4px 0; margin: 0;
+    font-size: 28px; line-height: 1; padding: 2px 12px 2px 0; margin: 0;
   }
-  .mobile-title { font-size: 15px; font-weight: 600; }
+  .mobile-title { font-size: 19px; font-weight: 600; }
 
   /* 侧栏 → 左侧抽屉，默认收起 */
   .side {
