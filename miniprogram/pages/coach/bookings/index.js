@@ -25,16 +25,11 @@ Page({
     api
       .coachMine()
       .then((data) => {
-        // 分组规则（手机本地时钟计算）与「我的训练」约课详情完全一致：
+        // 分组规则（手机本地时钟计算）与「我的约课」完全一致：
         //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
-        //   今天：今天的全部课次（含已取消、含已开始）
-        //   历史：开始时间在最近 72 小时内、且已开始的课次（含已取消，倒序）
+        //   历史预约：已开始且在最近 72 小时内的课次（含已取消）
+        //             + 未来 7×24 小时内已取消的预约（便于回看，倒序）
         const raw = data.items || [];
-        const dstr = (offset) => {
-          const d = new Date(Date.now() - offset * 86400000);
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        };
-        const todayStr = dstr(0);
         const nowTs = Date.now();
         const upMin = nowTs;
         const upMax = nowTs + 7 * 24 * 3600000;
@@ -68,17 +63,16 @@ Page({
           const t = toTs(b);
           return b.status !== 'cancelled' && t > upMin && t <= upMax;
         });
-        const today = raw.filter((b) => b.date === todayStr);
         const history = raw.filter((b) => {
           const t = toTs(b);
-          return t <= histMax && t >= histMin;
+          if (t <= histMax) return t >= histMin;    // 已开始且在最近 72 小时内（含已取消）
+          return b.status === 'cancelled' && t > upMin && t <= upMax;  // 未来 7 天内已取消
         });
 
         this.setData({
           groups: [
             { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
-            { key: 'today', label: '今天', count: today.length, days: byDate(today, true) },
-            { key: 'history', label: '历史', count: history.length, days: byDate(history, false) }
+            { key: 'history', label: '历史预约', count: history.length, days: byDate(history, false) }
           ].filter((x) => x.days.length > 0)
         });
       })

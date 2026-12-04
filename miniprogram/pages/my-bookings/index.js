@@ -25,10 +25,10 @@ Page({
     api
       .myBookings({ limit: 200 })
       .then((data) => {
-        // 分组规则（手机本地时钟计算）：三大组内再按日期分块
+        // 分组规则（手机本地时钟计算）：两大组内再按日期分块
         //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
-        //   今天：今天的全部课次（含已取消、含已开始）
-        //   历史：开始时间在最近 72 小时内、且已开始的课次（含已取消）
+        //   历史预约：已开始且在最近 72 小时内的课次（含已取消）
+        //             + 未来 7×24 小时内已取消的预约（便于回看，倒序）
         const raw = data.groups || [];
         const uniq = {};
         raw.forEach((x) => {
@@ -36,10 +36,6 @@ Page({
         });
         const items = Object.keys(uniq).map((k) => uniq[k]);
 
-        const dstr = (offset) => {
-          const d = new Date(Date.now() - offset * 86400000);
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        };
 
         const nowTs = Date.now();
         const upMin = nowTs;
@@ -48,7 +44,6 @@ Page({
         const histMin = nowTs - 72 * 3600000;    // 最近 72 小时
         const toTs = (b) =>
           new Date(`${b.date_text}T${b.start_text}:00`).getTime();
-        const todayStr = dstr(0);                // 今天
         const dayLabel = (d) => {
           const parts = d.split('-');
           const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
@@ -75,17 +70,16 @@ Page({
           const t = toTs(b);
           return b.status !== 'cancelled' && t > upMin && t <= upMax;
         });
-        const today = items.filter((b) => b.date_text === todayStr);
         const history = items.filter((b) => {
           const t = toTs(b);
-          return t <= histMax && t >= histMin;
+          if (t <= histMax) return t >= histMin;    // 已开始且在最近 72 小时内（含已取消）
+          return b.status === 'cancelled' && t > upMin && t <= upMax;  // 未来 7 天内已取消
         });
 
         this.setData({
           groups: [
             { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
-            { key: 'today', label: '今天', count: today.length, days: byDate(today, true) },
-            { key: 'history', label: '历史', count: history.length, days: byDate(history, false) }
+            { key: 'history', label: '历史预约', count: history.length, days: byDate(history, false) }
           ].filter((x) => x.days.length > 0)
         });
       })
