@@ -228,7 +228,31 @@ button.ghost[disabled] {
 .bc-code { font-weight: 600; font-size: 15px; color: #1f2d3d; }
 .bc-type { margin-left: 8px; font-size: 12px; color: #8a949c; font-weight: 400; }
 .bc-form { display: flex; flex-direction: column; gap: 8px; }
-.bc-form input { width: 100%; }
+.bc-form input[type="date"],
+.bc-form input[type="text"],
+.bc-form button {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  align-self: stretch;
+}   /* 日期框与原因框右缘强制对齐 */
+/* 日期选择框：文本展示 + 日历图标，透明日期输入铺满（点击弹出原生选择器） */
+.bc-date-wrap {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 42px; padding: 0 12px;
+  border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
+}
+.bc-date-text { font-size: 14px; color: #1f2d3d; font-variant-numeric: tabular-nums; }
+.bc-date-icon { color: #5a6b7d; display: flex; }
+.bc-date-input {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  opacity: 0; border: 0; padding: 0; margin: 0;
+}
+.bc-form input[type="text"] { height: 42px; }   /* 与日期框同高 */
 .bc-form button { width: 100%; }
 
 /* 今日约课：移动端一行一条（会员 + 类型艇型 + 状态胶囊）；时段分块头复用 day-band */
@@ -302,10 +326,13 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .panel { padding: 12px; margin-bottom: 14px; }
 
   /* 表格：横向滑动查看，不挤压 */
-  table { display: block; overflow-x: auto; white-space: nowrap;
-          -webkit-overflow-scrolling: touch; font-size: 14px; }
-  /* 单列时段表格用原生 table 布局：撑满面板宽 */
-  .slot-table { display: table; }
+  /* 面板承载横向滚动：宽表格在面板内横滑，窄表格由全局 width:100% 撑满 */
+  .panel { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { white-space: nowrap; font-size: 14px; }
+  /* 等分列表格：列宽均分、间隔一致、铺满面板 */
+  .table-even { table-layout: fixed; width: 100%; }
+  .table-even th, .table-even td { overflow: hidden; text-overflow: ellipsis;
+                                   padding: 10px 9px; }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
   th, td { padding: 10px 9px; }
 
