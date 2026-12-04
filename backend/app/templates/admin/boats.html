@@ -6,7 +6,7 @@
   /* 新增/编辑/删除确认艇弹窗：统一样式，高度随内容、屏幕居中，无下方留白 */
   #boat-create-dialog, #boat-edit-dialog, #boat-del-dialog {
     border: 0; border-radius: 12px; padding: 22px 20px 18px;
-    width: 92vw; max-width: 92vw;
+    width: 720px; max-width: 92vw;   /* 桌面宽度与新增成员弹窗一致；移动端 92vw 兜底 */
   }
   #boat-create-dialog[open], #boat-edit-dialog[open], #boat-del-dialog[open] {
     display: block; position: fixed;

@@ -112,7 +112,7 @@ label { font-size: 12px; color: #5a6b7d; }
 .dialog-form input[disabled] { background: #f2f5f7; color: #8a949c; }
 
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
-.dialog-head h2 { margin: 0; border: 0; padding: 0; }
+.dialog-head h2 { margin: 0; border: 0; padding: 0; font-size: 17px; }
 .dialog-close { background: none; border: 0; font-size: 20px; color: #8a949c;
                 cursor: pointer; line-height: 1; padding: 2px 6px; }
 .dialog-close:hover { color: #c0392b; background: #f2f5f7; }
@@ -379,6 +379,8 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
   .row-del { text-align: right; }
+  .bcd-tip { font-size: 14px; color: #1f2d3d; line-height: 1.6; margin: 0 0 16px; }
+  .bcd-code-em { color: #c0392b; font-weight: 600; }
   .row-del button.ghost { padding: 4px 12px; font-size: 12px; }
   .boat-table-inline input[type="date"] { width: 150px; }
   .only-desktop .table-aligned td { vertical-align: middle; }
@@ -409,7 +411,9 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .list-bar { flex-direction: column; align-items: stretch; }
   .search-form input { max-width: none; }
   .dialog-form { grid-template-columns: 1fr; }
-  .dialog-actions button { flex: 1; }
+  .dialog-actions button { flex: 1;
+    height: 44px;
+    font-size: 16px; }
 
   /* 操作列允许换行 */
   .ops, .day-batch { white-space: normal; }
