@@ -13,7 +13,7 @@
 
 {% set STCLS = {'已签到': 'ok', '已预约': 'todo', '未核销': 'todo', '缺勤': 'bad', '已取消': 'bad', '教练调整': 'mut'} %}
 <div class="h2-row">
-  <h2>今日约课</h2>
+  <h2>今日的预约</h2>
   <label class="cancel-toggle"><input type="checkbox" id="showCancelled">显示已取消</label>
 </div>
 {% for g in today_groups %}
@@ -52,22 +52,16 @@
 <div class="panel"><div class="empty">今日暂无约课</div></div>
 {% endfor %}
 
-<h2>今日课次可预约时段</h2>
+<h2>今日可预约时段</h2>
 <div class="panel">
   {% if slots %}
-  <div class="only-desktop">
-  <table>
+  {# 全端统一表格：表头「时段」+ 一行一个时段，样式与其他表格一致 #}
+  <table class="slot-table">
     <tr><th>时段</th></tr>
     {% for s in slots %}
     <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td></tr>
     {% endfor %}
   </table>
-  </div>
-  <div class="slot-chip-row only-mobile">
-    {% for s in slots %}
-    <span class="slot-chip">{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</span>
-    {% endfor %}
-  </div>
   {% else %}<div class="empty">今日暂无课次</div>{% endif %}
 </div>
 

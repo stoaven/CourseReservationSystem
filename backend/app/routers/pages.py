@@ -128,6 +128,15 @@ def boats(
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
+    return _render(
+        request,
+        "admin/boats.html",
+        {**_boats_context(db), "today": dt.date.today().isoformat()},
+        staff,
+    )
+
+
+def _boats_context(db: Session) -> dict:
     types = db.scalars(select(BoatType).order_by(BoatType.display_order)).all()
     type_name = {t.id: t.code for t in types}
     boats = db.scalars(select(Boat).order_by(Boat.code)).all()
@@ -138,12 +147,55 @@ def boats(
         }
         for b in boats
     ]
-    return _render(
-        request,
-        "admin/boats.html",
-        {"types": types, "rows": rows},
-        staff,
-    )
+    return {"types": types, "rows": rows}
+
+
+@router.post("/boats/create")
+def boat_create(
+    request: Request,
+    code: str = Form(...),
+    boat_type_id: int = Form(...),
+    note: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """新增艇台账。"""
+    try:
+        scheduling_service.create_boat(db, code, boat_type_id, note or None)
+        db.commit()
+    except AppError as e:
+        db.rollback()
+        return _render(
+            request,
+            "admin/boats.html",
+            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
+            staff,
+            status=400,
+        )
+    return RedirectResponse("/admin/boats", status_code=303)
+
+
+@router.post("/boats/{boat_id}/delete")
+def boat_delete(
+    request: Request,
+    boat_id: int,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """删除艇台账。"""
+    try:
+        scheduling_service.delete_boat(db, boat_id)
+        db.commit()
+    except AppError as e:
+        db.rollback()
+        return _render(
+            request,
+            "admin/boats.html",
+            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
+            staff,
+            status=400,
+        )
+    return RedirectResponse("/admin/boats", status_code=303)
 
 
 @router.post("/boats/{boat_id}/unavailable")
@@ -205,6 +257,27 @@ def members(
             }
             for value, label in ROLE_CHOICES
         ]
+        # 移动端信息弹窗：白名单字段（联系方式一律脱敏，明文查看走带审计的 reveal 接口）
+        view["info"] = {
+            "ID": view["id"],
+            "姓名": view["name"],
+            "昵称": view["nickname"],
+            "性别": view.get("gender_text") or "—",
+            "手机号": view.get("phone_masked", "—"),
+            "证件类型": {"id_card": "身份证", "passport": "护照"}.get(
+                view.get("id_type"), view.get("id_type") or "—"
+            ),
+            "证件号": view.get("id_number_masked", "—"),
+            "有效期": f'{view["membership_start"]} ~ {view["membership_end"]}',
+            "权限": "、".join(view["role_tags"]) or "—",
+            "状态": {"active": "正常", "disabled": "已禁用", "pending_bind": "待绑定"}.get(
+                view["status"], view["status"]
+            ),
+            "紧急联系人": view.get("ec_name") or "—",
+            "紧急联系人关系": view.get("ec_relation") or "—",
+            "紧急联系电话": view.get("ec_phone_masked") or "—",
+            "安全须知": "已确认" if view.get("safety_confirmed") else "未确认",
+        }
         items.append(view)
     # 新增弹窗与编辑弹窗共用一套字段宏；新增模式权限默认只勾会员
     create_flags = [

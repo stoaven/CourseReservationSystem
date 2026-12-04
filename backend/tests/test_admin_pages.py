@@ -477,7 +477,9 @@ def test_contact_column_reveal_via_cookie_with_audit(client: TestClient, db):
     assert 'id="eye-phone"' not in resp.text
     assert 'id="eye-idno"' not in resp.text
     assert "col-phone" not in resp.text
-    assert "138****8000" not in resp.text
+    # 行信息弹窗（data-info）仅含脱敏值
+    assert "138****8000" in resp.text
+    assert "3301**********0000" in resp.text
 
     # 批量 reveal：返回完整值并写一条批量审计
     from sqlalchemy import func, select

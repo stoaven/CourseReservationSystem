@@ -327,6 +327,50 @@ def recalc_boat_type_capacity(db: Session, boat_type_id: int) -> int:
     return boat_type.capacity
 
 
+def create_boat(
+    db: Session, code: str, boat_type_id: int, note: str | None = None
+) -> Boat:
+    """新增一条艇台账，并重算该艇型库存。"""
+    code = (code or "").strip()
+    if not code:
+        raise Conflict("艇编号不能为空")
+    boat_type = db.get(BoatType, boat_type_id)
+    if boat_type is None:
+        raise NotFound("艇型不存在")
+    if db.scalar(select(Boat.id).where(Boat.code == code)):
+        raise Conflict(f"艇编号 {code} 已存在")
+    boat = Boat(code=code, boat_type_id=boat_type_id, status="in_service", note=note)
+    db.add(boat)
+    db.flush()
+    recalc_boat_type_capacity(db, boat_type_id)
+    return boat
+
+
+def delete_boat(db: Session, boat_id: int) -> None:
+    """删除艇台账，并重算该艇型库存。
+
+    有进行中预约（boat_id 仍占用）的艇不允许删除；历史已取消预约
+    通过 cancelled_boat_id 留档，不依赖本行。
+    """
+    boat = db.get(Boat, boat_id)
+    if boat is None:
+        raise NotFound("艇不存在")
+    used = db.scalar(
+        select(func.count(Booking.id)).where(
+            Booking.boat_id == boat_id, Booking.status != "cancelled"
+        )
+    )
+    if used:
+        raise Conflict("该艇有进行中的预约，请先取消或改派后再删除")
+    for u in db.scalars(
+        select(BoatUnavailability).where(BoatUnavailability.boat_id == boat_id)
+    ).all():
+        db.delete(u)
+    db.delete(boat)
+    db.flush()
+    recalc_boat_type_capacity(db, boat.boat_type_id)
+
+
 def effective_capacity(db: Session, boat_type: BoatType, date: dt.date) -> int:
     """某日期某艇型的有效容量：配置条数减去当日被标记不可用的在册艇数。"""
     unusable = db.scalars(
