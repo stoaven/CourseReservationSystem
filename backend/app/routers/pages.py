@@ -63,14 +63,15 @@ def _render(request: Request, name: str, context: dict, staff: Member, status=20
     return resp
 
 
+# (href, label, desktop_only)：运营管理类页面对移动端隐藏
 _NAV = [
-    ("/admin", "首页"),
-    ("/admin/boats", "艇型与艇台账"),
-    ("/admin/members", "成员管理"),
-    ("/admin/hours", "可预约时间范围"),
-    ("/admin/coaches", "教练与档期"),
-    ("/admin/announcements", "公告"),
-    ("/admin/attendance", "考勤报表"),
+    ("/admin", "首页", False),
+    ("/admin/boats", "艇型与艇台账", False),
+    ("/admin/members", "成员管理", False),
+    ("/admin/hours", "可预约时间范围", True),
+    ("/admin/coaches", "教练与档期", True),
+    ("/admin/announcements", "公告", False),
+    ("/admin/attendance", "考勤报表", True),
 ]
 
 

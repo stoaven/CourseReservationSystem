@@ -403,9 +403,10 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .slot-cell {
     height: 48px; display: flex; align-items: center; justify-content: center;
-    border: 1px solid #d5dde3; border-radius: 8px; background: #fff;
+    border-radius: 8px; background: #fff;
     font-size: 15px; font-weight: 600; color: #1f2d3d;
     font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid #eef1f3;
   }
   .row-del { text-align: right; }
   /* 新增艇/新增成员按钮：与公告发布按钮同款（44px 高、16px 字号、5px 圆角） */
