@@ -397,6 +397,12 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
   .row-del { text-align: right; }
+  /* 新增艇/新增成员按钮：与公告发布按钮同款（44px 高、16px 字号、5px 圆角） */
+  .boat-add {
+    height: 44px; padding: 0 14px;
+    font-size: 16px; border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+  }
   .bcd-tip { font-size: 14px; color: #1f2d3d; line-height: 1.6; margin: 0 0 16px; }
   .bcd-code-em { color: #c0392b; font-weight: 600; }
   .row-del button.ghost { padding: 4px 12px; font-size: 12px; }
