@@ -49,13 +49,17 @@
   .dd-option:last-child { border-bottom: 0; }
   .dd-option.sel { background: #0f3d5c; color: #fff; font-weight: 600; }
 
-  /* 艇详情弹窗：与成员信息弹窗同款（66vh、列表区内滚、底部按钮固定） */
-  #boat-info-dialog[open] { height: 66vh; display: flex; flex-direction: column; }
-  #boat-info-dialog .dialog-form {
-    flex: 1; min-height: 0; display: flex; flex-direction: column;
+  /* 艇详情弹窗：高度随内容自适应（信息行少时无空白，内容多时 80vh 内滚动） */
+  #boat-info-dialog[open] {
+    max-height: 80vh !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
-  #boat-info-dialog .member-info-body { flex: 1; min-height: 0; overflow-y: auto; }
-  #boat-info-dialog .dialog-actions { margin-top: auto; }
+  /* 所有子元素不伸缩：弹窗高度完全由内容决定，无空白 */
+  #boat-info-dialog .dialog-form,
+  #boat-info-dialog .member-info-body { flex: none !important; min-height: 0 !important; }
+  #boat-info-dialog .member-info-body { overflow-y: auto; }
+  #boat-info-dialog .dialog-actions { margin-top: 16px; }
 </style>
 
 <h2>艇型库存</h2>
