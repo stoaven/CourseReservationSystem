@@ -304,6 +304,9 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   /* 表格：横向滑动查看，不挤压 */
   table { display: block; overflow-x: auto; white-space: nowrap;
           -webkit-overflow-scrolling: touch; font-size: 14px; }
+  /* 单列时段表格用原生 table 布局：撑满面板宽 */
+  .slot-table { display: table; }
+  .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
   th, td { padding: 10px 9px; }
 
   /* 表单：栅格塌成单列，控件全宽 */
