@@ -3,44 +3,61 @@
 {% block heading %}艇型库存与艇台账{% endblock %}
 {% block content %}
 <style>
-  /* 艇详情：自定义遮罩 + 卡片（不用原生 dialog，避免内核差异） */
-  #boat-detail-overlay {
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(15, 61, 92, .45);
-    z-index: 900;
-    display: none;
-    align-items: center; justify-content: center;
-  }
-  #boat-detail-overlay.show { display: flex; }
-  .boat-detail-card {
-    background: #fff; border-radius: 12px;
-    padding: 22px 20px 18px;
+  /* 新增/编辑艇弹窗：独立紧凑样式，高度随内容、屏幕居中，无下方留白 */
+  #boat-create-dialog, #boat-edit-dialog {
+    border: 0; border-radius: 12px; padding: 22px 20px 18px;
     width: 92vw; max-width: 92vw;
+  }
+  #boat-create-dialog[open], #boat-edit-dialog[open] {
+    display: block; position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    margin: auto; height: fit-content;
     max-height: 80vh; overflow-y: auto;
+    background: #fff;
   }
-  .boat-detail-card h2 { font-size: 17px; font-weight: 700; color: #0f3d5c; margin: 0 0 14px; }
-  .boat-detail-card .detail-actions { display: flex; gap: 10px; margin-top: 16px; }
-  .boat-detail-card .detail-actions button { flex: 1; height: 44px; }
-  /* 新增/编辑艇弹窗：高度随内容、屏幕居中，不留下方空白 */
-  #boat-edit-dialog[open], #boat-create-dialog[open] {
-    height: auto !important;
-    max-height: 80vh !important;
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    margin: 0 !important;
-    width: 92vw !important;
-    max-width: 92vw !important;
+  #boat-create-dialog h2, #boat-edit-dialog h2 {
+    font-size: 17px; font-weight: 700; color: #0f3d5c; margin: 0 0 16px;
   }
-  /* 输入框字号不小于 16px，避免 iOS/移动端聚焦时自动放大页面 */
-  @media (max-width: 768px) {
-    #boat-edit-dialog .dialog-form input,
-    #boat-edit-dialog .dialog-form select,
-    #boat-create-dialog .dialog-form input,
-    #boat-create-dialog .dialog-form select { font-size: 16px; }
+  .bcd-label { display: block; font-size: 13px; color: #5a6b7d; margin: 14px 0 6px; }
+  .bcd-form input, .bcd-form select {
+    width: 100%; height: 42px; box-sizing: border-box;
+    border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
+    color: #1f2d3d; font-size: 16px; font-family: inherit; padding: 0 12px;
   }
+  .bcd-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .bcd-actions button { flex: 1; height: 44px; font-size: 16px; }
+
+  /* 自绘下拉（艇型/状态通用）：原位展开列表，不用原生 select 弹层 */
+  .dropdown { position: relative; }
+  .dropdown-toggle {
+    width: 100%; height: 42px;
+    border: 1px solid #d5dde3; border-radius: 5px;
+    background: #fff; color: #1f2d3d;
+    font-size: 16px; font-family: inherit;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px;
+  }
+  .dd-arrow { color: #5a6b7d; }
+  .dropdown-menu {
+    border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
+    overflow: hidden; box-shadow: 0 4px 12px rgba(15, 61, 92, .12);
+  }
+  .dd-option {
+    padding: 12px 12px; font-size: 14px; color: #1f2d3d;
+    border-bottom: 1px solid #eef1f3;
+  }
+  .dd-option:last-child { border-bottom: 0; }
+  .dd-option.sel { background: #0f3d5c; color: #fff; font-weight: 600; }
+
+  /* 艇详情弹窗：与成员信息弹窗同款（66vh、列表区内滚、底部按钮固定） */
+  #boat-info-dialog[open] { height: 66vh; display: flex; flex-direction: column; }
+  #boat-info-dialog .dialog-form {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+  }
+  #boat-info-dialog .member-info-body { flex: 1; min-height: 0; overflow-y: auto; }
+  #boat-info-dialog .dialog-actions { margin-top: auto; }
 </style>
+
 <h2>艇型库存</h2>
 <div class="panel">
   <p class="muted">库存条数由下方逐条艇台账统计得出（在册可用艇数），新增或退役艇只后自动更新。</p>
@@ -59,7 +76,7 @@
 
 <h2>逐条艇台账</h2>
 <div class="panel">
-  {# 桌面：表格 #}
+  {# 桌面：表格（含标记不可用与删除操作列） #}
   <div class="only-desktop">
   <table class="table-aligned">
     <colgroup><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:38%"><col style="width:20%"></colgroup>
@@ -87,139 +104,180 @@
     {% endfor %}
   </table>
   </div>
-  {# 移动端：表格一行一艇，点行弹详情卡片（信息 + 标记不可用 + 删除） #}
+  {# 移动端：表格一行一艇，点行弹详情（实现方式与成员列表完全一致） #}
   <div class="only-mobile">
   <table>
     <tr><th>编号</th><th>艇型</th><th>状态</th></tr>
     {% for r in rows %}
     {% set b = r.boat %}
-    <tr class="boat-row" data-id="{{ b.id }}" data-code="{{ b.code }}"
-        data-type="{{ r.type_code }}" data-type-id="{{ b.boat_type_id }}"
-        data-note="{{ b.note or '' }}">
-      <td class="bd-code">{{ b.code }}</td>
+    {% set st_text = '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) %}
+    <tr data-info='{{ {"ID": b.id, "编号": b.code, "艇型": r.type_code, "状态": st_text, "备注": (b.note or "—")} | tojson }}'>
+      <td>{{ b.code }}</td>
       <td>{{ r.type_code }}</td>
-      <td><span class="st-chip {{ 'st-ok' if b.status == 'in_service' else 'st-mut' }}">{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</span></td>
+      <td><span class="st-chip {{ 'st-ok' if b.status == 'in_service' else 'st-mut' }}">{{ st_text }}</span></td>
     </tr>
     {% endfor %}
   </table>
   </div>
   {% if not rows %}<div class="empty">暂无艇</div>{% endif %}
-
-<div id="boat-detail-overlay">
-  <div class="boat-detail-card">
-    <h2 id="bd-title">艇支详情</h2>
-    <div id="boat-info-body" class="member-info-body"></div>
-    <div class="detail-actions">
-      <button type="button" class="ghost" onclick="boatDetailClose()">关闭</button>
-      <button type="button" id="boat-edit-btn">编辑</button>
-    </div>
-  </div>
+  <button type="button" class="boat-add" onclick="document.getElementById('boat-create-dialog').showModal()">＋ 新增艇</button>
 </div>
 
-<dialog id="boat-edit-dialog" class="edit-dialog">
-  <form method="post" action="" class="dialog-form" id="boat-edit-form">
-    <div class="dialog-head full">
-      <h2 id="be-title">编辑</h2>
+{# 新增艇弹窗 #}
+<dialog id="boat-create-dialog" class="boat-cd">
+  <form method="post" action="/admin/boats/create" class="bcd-form">
+    <h2>新增艇</h2>
+    <label class="bcd-label">艇编号</label>
+    <input name="code" placeholder="如 1x-05" required>
+    <label class="bcd-label">艇型</label>
+    <div class="dropdown" id="bc-type-dd">
+      <button type="button" class="dropdown-toggle" onclick="toggleDd('bc-type-menu', event)">
+        <span id="bc-type-label">请选择</span><span class="dd-arrow">▾</span>
+      </button>
+      <div class="dropdown-menu" id="bc-type-menu" style="display:none">
+        {% for t in types %}
+        <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('bc-type', 'bc-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="boat_type_id" id="bc-type" required>
     </div>
-    <div class="full"><label>艇编号</label>
-      <input name="code" id="be-code" required style="width:100%">
-    </div>
-    <div class="full"><label>艇型</label>
-      <select name="boat_type_id" id="be-type" required style="width:100%">
-        {% for t in types %}<option value="{{ t.id }}">{{ t.code }} · {{ t.name }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="full"><label>备注（可选）</label>
-      <input name="note" id="be-note" placeholder="选填" style="width:100%">
-    </div>
-    <div class="dialog-actions">
-      <button type="button" class="ghost"
-              onclick="document.getElementById('boat-edit-dialog').close()">取消</button>
+    <label class="bcd-label">备注（可选）</label>
+    <input name="note" placeholder="选填">
+    <div class="bcd-actions">
+      <button type="button" class="ghost" onclick="document.getElementById('boat-create-dialog').close()">取消</button>
       <button type="submit">确定</button>
     </div>
   </form>
+</dialog>
+
+{# 编辑艇弹窗 #}
+<dialog id="boat-edit-dialog" class="boat-cd">
+  <form method="post" action="" class="bcd-form" id="boat-edit-form">
+    <h2>编辑</h2>
+    <label class="bcd-label">艇编号</label>
+    <input name="code" id="be-code" required>
+    <label class="bcd-label">艇型</label>
+    <div class="dropdown" id="be-type-dd">
+      <button type="button" class="dropdown-toggle" onclick="toggleDd('be-type-menu', event)">
+        <span id="be-type-label">请选择</span><span class="dd-arrow">▾</span>
+      </button>
+      <div class="dropdown-menu" id="be-type-menu" style="display:none">
+        {% for t in types %}
+        <div class="dd-option" data-v="{{ t.id }}" onclick="pickDd('be-type', 'be-type-menu', '{{ t.code }} · {{ t.name }}', '{{ t.id }}', this)">{{ t.code }} · {{ t.name }}</div>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="boat_type_id" id="be-type" required>
+    </div>
+    <label class="bcd-label">状态</label>
+    <div class="dropdown" id="be-status-dd">
+      <button type="button" class="dropdown-toggle" onclick="toggleDd('be-status-menu', event)">
+        <span id="be-status-label">可用</span><span class="dd-arrow">▾</span>
+      </button>
+      <div class="dropdown-menu" id="be-status-menu" style="display:none">
+        <div class="dd-option sel" data-v="in_service" onclick="pickDd('be-status', 'be-status-menu', '可用', 'in_service', this)">可用</div>
+        <div class="dd-option" data-v="retired" onclick="pickDd('be-status', 'be-status-menu', '停用', 'retired', this)">停用</div>
+      </div>
+      <input type="hidden" name="status" id="be-status" value="in_service">
+    </div>
+    <label class="bcd-label">备注（可选）</label>
+    <input name="note" id="be-note" placeholder="选填">
+    <div class="bcd-actions">
+      <button type="button" class="ghost" onclick="document.getElementById('boat-edit-dialog').close()">取消</button>
+      <button type="submit">确定</button>
+    </div>
+  </form>
+</dialog>
+
+{# 艇详情弹窗（移动端点行弹出，成员页同款） #}
+<dialog id="boat-info-dialog" class="edit-dialog">
+  <div class="dialog-form">
+    <div class="dialog-head full">
+      <h2>艇支详情</h2>
+    </div>
+    <div id="boat-info-body" class="member-info-body full"></div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('boat-info-dialog').close()">关闭</button>
+      <button type="button" id="boat-edit-btn">编辑</button>
+    </div>
+  </div>
 </dialog>
 
 <script>
   (function () {
-    var overlay = document.getElementById('boat-detail-overlay');
-    var body = document.getElementById('boat-info-body');
-    function boatDetailClose() { overlay.style.display = 'none'; }
-    window.boatDetailClose = boatDetailClose;
-    function rowClick(tr) {
-      var id = tr.getAttribute('data-id');
-      var code = tr.getAttribute('data-code');
-      var type = tr.getAttribute('data-type');
-      var note = tr.getAttribute('data-note') || '—';
-      var info = { '编号': code, '艇型': type, '状态': (tr.querySelector('.st-chip') || {}).textContent || '', '备注': note };
-      body.innerHTML = '';
-      Object.keys(info).forEach(function (k) {
-        var row = document.createElement('div');
-        row.className = 'info-row';
-        var ke = document.createElement('span'); ke.className = 'info-k'; ke.textContent = k;
-        var ve = document.createElement('span'); ve.className = 'info-v'; ve.textContent = info[k];
-        row.appendChild(ke); row.appendChild(ve);
-        body.appendChild(row);
+    // 自绘下拉（艇型/状态通用）：展开某个、收起其它
+    window.toggleDd = function (menuId, ev) {
+      ev.stopPropagation();
+      var menu = document.getElementById(menuId);
+      var show = menu.style.display === 'none';
+      document.querySelectorAll('.dropdown-menu').forEach(function (m) {
+        m.style.display = 'none';
       });
-      document.getElementById('boat-edit-btn').onclick = function () {
-        document.getElementById('be-code').value = code;
-        document.getElementById('be-type').value = tr.getAttribute('data-type-id') || '';
-        document.getElementById('be-note').value = tr.getAttribute('data-note') || '';
-        document.getElementById('boat-edit-form').action = '/admin/boats/' + id + '/edit';
-        overlay.style.display = 'none';   // 关闭艇详情卡片再弹编辑窗
-        document.getElementById('boat-edit-dialog').showModal();
-      };
-      overlay.style.display = 'flex';
+      menu.style.display = show ? 'block' : 'none';
+    };
+    window.pickDd = function (hiddenId, menuId, label, value, el) {
+      document.getElementById(hiddenId).value = value;
+      document.getElementById(hiddenId + '-label').textContent = label;
+      document.querySelectorAll('#' + menuId + ' .dd-option').forEach(function (o) {
+        o.classList.toggle('sel', o === el);
+      });
+      document.getElementById(menuId).style.display = 'none';
+    };
+    function setDdValue(hiddenId, value) {
+      document.getElementById(hiddenId).value = value;
+      var opt = document.querySelector('#' + hiddenId + '-menu .dd-option[data-v="' + value + '"]');
+      document.getElementById(hiddenId + '-label').textContent = opt ? opt.textContent : value;
+      document.querySelectorAll('#' + hiddenId + '-menu .dd-option').forEach(function (o) {
+        o.classList.toggle('sel', o === opt);
+      });
     }
-    document.querySelectorAll('tr.boat-row').forEach(function (tr) {
-      tr.addEventListener('click', function () {
-        if (!window.matchMedia('(max-width: 768px)').matches) { return; }  // 桌面用操作列
-        rowClick(tr);
-      });
-    });
-    // 点击遮罩（卡片以外）关闭：直接把点击目标是否为遮罩作为判据
-    overlay.addEventListener('click', function (ev) {
-      if (ev.target === overlay) { boatDetailClose(); }
-    });
-  })();
-</script>
-  <button type="button" class="boat-add" onclick="document.getElementById('boat-create-dialog').showModal()">＋ 新增艇</button>
-</div>
-
-<dialog id="boat-create-dialog" class="edit-dialog">
-  <form method="post" action="/admin/boats/create" class="dialog-form">
-    <div class="dialog-head full">
-      <h2>新增艇</h2>
-      <button type="button" class="dialog-close"
-              onclick="document.getElementById('boat-create-dialog').close()">×</button>
-    </div>
-    <div class="full"><label>艇编号</label>
-      <input name="code" placeholder="如 1x-05" required style="width:100%">
-    </div>
-    <div class="full"><label>艇型</label>
-      <select name="boat_type_id" required style="width:100%">
-        {% for t in types %}<option value="{{ t.id }}">{{ t.code }} · {{ t.name }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="full"><label>备注（可选）</label>
-      <input name="note" placeholder="选填" style="width:100%">
-    </div>
-    <div class="dialog-actions">
-      <button type="button" class="ghost"
-              onclick="document.getElementById('boat-create-dialog').close()">取消</button>
-      <button type="submit">确定</button>
-    </div>
-  </form>
-</dialog>
-
-<script>
-  document.querySelectorAll('.bc-date-input').forEach(function (inp) {
-    inp.addEventListener('change', function () {
-      var wrap = inp.closest('.bc-date-wrap');
-      if (wrap && inp.value) {
-        wrap.querySelector('.bc-date-text').textContent = inp.value.replace(/-/g, '/');
+    // 点击弹窗内其他区域收起所有下拉
+    ['boat-edit-dialog', 'boat-create-dialog'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (d) {
+        d.addEventListener('click', function (ev) {
+          if (!ev.target.closest('.dropdown')) {
+            document.querySelectorAll('.dropdown-menu').forEach(function (m) {
+              m.style.display = 'none';
+            });
+          }
+        });
       }
     });
-  });
+
+    // 移动端点行 → 艇详情弹窗（实现方式与成员列表完全一致）
+    var dlg = document.getElementById('boat-info-dialog');
+    var currentBoatId = null;
+    document.querySelectorAll('tr[data-info]').forEach(function (tr) {
+      tr.addEventListener('click', function (ev) {
+        if (!window.matchMedia('(max-width: 768px)').matches) return;  // 桌面用操作列
+        if (ev.target.closest('a,button,form')) return;
+        var data = JSON.parse(tr.getAttribute('data-info'));
+        currentBoatId = data['ID'];
+        var body = document.getElementById('boat-info-body');
+        body.innerHTML = '';
+        Object.keys(data).forEach(function (k) {
+          if (k === 'ID') { return; }
+          var row = document.createElement('div');
+          row.className = 'info-row';
+          var ke = document.createElement('span'); ke.className = 'info-k'; ke.textContent = k;
+          var ve = document.createElement('span'); ve.className = 'info-v'; ve.textContent = data[k];
+          row.appendChild(ke); row.appendChild(ve);
+          body.appendChild(row);
+        });
+        dlg.showModal();
+      });
+    });
+
+    // 详情弹窗「编辑」：关闭详情，打开该艇的编辑弹窗
+    var editBtn = document.getElementById('boat-edit-btn');
+    if (editBtn) {
+      editBtn.addEventListener('click', function () {
+        dlg.close();
+        var target = document.getElementById('boat-edit-dialog');
+        if (target) { target.showModal(); }
+      });
+    }
+  })();
 </script>
 {% endblock %}
