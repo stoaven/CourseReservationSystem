@@ -395,13 +395,15 @@ def cancel_booking(
     release_boat_slot(db, booking)
 
     if by_staff is not None and member_id:
+        line = f"{slot_label} {kind}"
+        if coach_name:
+            line += f"（教练：{coach_name}）"
         message_service.create_system_message(
             db,
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"以下训练已被取消：{slot_label} {kind}。"
-            f"如有疑问请联系 {coach_name or '俱乐部'}。",
+            f"以下训练已被取消：\n\n{line}。\n\n如有疑问请联系{coach_name or '俱乐部'}",
             ref_id=booking.id,
         )
     db.flush()
@@ -428,8 +430,8 @@ def cancel_bookings(
         if b.coach_id:
             c = db.get(Member, b.coach_id)
             if c:
-                line += f"（教练 {c.nickname or c.name}）"
-        affected.setdefault(member_id, []).append(line)
+                line += f"（教练：{c.nickname or c.name}）"
+        affected.setdefault(member_id, []).append(line + "。")
         b.status = STATUS_CANCELLED
         b.cancelled_user_id = b.actual_user_id
         b.cancelled_boat_id = b.boat_id
@@ -445,7 +447,9 @@ def cancel_bookings(
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"以下训练已被取消：{'、'.join(slots)}。如有疑问请联系教练或俱乐部。",
+            "以下训练已被取消：\n\n"
+            + "\n".join(slots)
+            + "\n\n如有疑问请联系教练或俱乐部",
             ref_id=None,
         )
     db.flush()

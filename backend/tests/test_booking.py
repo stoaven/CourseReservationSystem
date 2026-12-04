@@ -511,3 +511,73 @@ def test_cancel_message_includes_kind_and_coach(world, db):
     ).all()
     assert msgs and "私教课" in msgs[0].body
     assert "丙教练" in msgs[0].body
+
+
+def test_batch_cancel_message_multiline_layout(world, db):
+    """批量取消通知排版：标题行、空行、逐条一行（句号结尾）、空行、落款（无句号）。"""
+    coach = make_member(db, name="教练张", phone="13900000040", is_coach=True,
+                        nickname="张野")
+    r1 = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, coach_id=coach.id,
+    )
+    slot2 = TimeSlot(
+        date=FUTURE, start_time=dt.time(14, 30), end_time=dt.time(16, 30)
+    )
+    db.add(slot2)
+    db.flush()
+    make_usage(db, slot2, world["types"])
+    r2 = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=slot2.id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    staff = make_member(db, name="运营乙", phone="13900000041", role_bits=5)
+    db.commit()
+
+    booking_service.cancel_bookings(
+        db, [r1["booking_id"], r2["booking_id"]], by_staff=staff
+    )
+    db.commit()
+
+    msgs = db.scalars(
+        select(Message).where(
+            Message.member_id == world["member"].id,
+            Message.type == "booking_cancelled",
+        )
+    ).all()
+    assert len(msgs) == 1
+    lines = msgs[0].body.split("\n")
+    label1 = f"{FUTURE.isoformat()} {world['slot'].start_time.strftime('%H:%M')}"
+    assert lines[0] == "以下训练已被取消："
+    assert lines[1] == ""
+    assert f"{label1} 私教课（教练：张野）。" in lines
+    assert f"{FUTURE.isoformat()} 14:30 自由训练。" in lines
+    assert lines[-2] == ""
+    assert lines[-1] == "如有疑问请联系教练或俱乐部"
+
+
+def test_single_cancel_message_multiline_layout(world, db):
+    """单条取消通知同一排版；落款带教练名。"""
+    coach = make_member(db, name="教练丙", phone="13900000042", is_coach=True,
+                        nickname="丙教练")
+    result = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, coach_id=coach.id,
+    )
+    booking = db.get(Booking, result["booking_id"])
+    staff = make_member(db, name="运营丙", phone="13900000043", role_bits=5)
+    db.commit()
+
+    booking_service.cancel_booking(db, booking, by_staff=staff)
+    db.commit()
+
+    msg = db.scalars(
+        select(Message).where(
+            Message.member_id == world["member"].id,
+            Message.type == "booking_cancelled",
+        )
+    ).first()
+    label = f"{FUTURE.isoformat()} {world['slot'].start_time.strftime('%H:%M')}"
+    assert msg.body == (
+        f"以下训练已被取消：\n\n{label} 私教课（教练：丙教练）。\n\n如有疑问请联系丙教练"
+    )
