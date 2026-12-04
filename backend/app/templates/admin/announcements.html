@@ -25,14 +25,21 @@
 <h2>已发布</h2>
 <div class="panel">
   <table>
-    <tr><th>标题</th><th>范围</th><th>发布时间</th><th>置顶</th><th>强提醒</th><th class="ops">操作</th></tr>
+    <tr>
+      <th>标题</th>
+      <th class="only-desktop">范围</th>
+      <th>发布时间</th>
+      <th class="only-desktop">置顶</th>
+      <th class="only-desktop">强提醒</th>
+      <th class="ops">操作</th>
+    </tr>
     {% for item in items %}
     <tr>
       <td>{{ item.announcement.title }}</td>
-      <td>{{ item.announcement.scope_type }}</td>
+      <td class="only-desktop">{{ item.announcement.scope_type }}</td>
       <td>{{ item.announcement.published_at }}</td>
-      <td>{{ '是' if item.announcement.pinned else '' }}</td>
-      <td>{{ '是' if item.announcement.strong_alert else '' }}</td>
+      <td class="only-desktop">{{ '是' if item.announcement.pinned else '' }}</td>
+      <td class="only-desktop">{{ '是' if item.announcement.strong_alert else '' }}</td>
       <td class="ops">
         <div class="ops-group">
           <a class="ghost" href="/admin/announcements/{{ item.announcement.id }}/edit">修改</a>
