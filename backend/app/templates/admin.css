@@ -93,6 +93,14 @@ label { font-size: 12px; color: #5a6b7d; }
                max-width: 92vw; max-height: 86vh; }
 .edit-dialog::backdrop { background: rgba(15, 61, 92, 0.45); }
 .edit-dialog h2 { margin: 0 0 16px; }
+/* 编辑/新增弹窗：整体高度约为屏幕的 2/3（只在 [open] 时设置 display，避免关闭态常驻显示） */
+dialog.edit-dialog[open] { height: 66vh; display: flex; flex-direction: column; }
+dialog.edit-dialog[open] .dialog-form {
+  flex: 1; min-height: 0; overflow-y: auto;
+  align-content: start;
+}
+dialog.edit-dialog .dialog-head { flex: none; }
+dialog.edit-dialog .dialog-actions { margin-top: auto; padding-bottom: 0; }
 
 /* ── 成员管理：列表工具条与弹窗排版 ── */
 .list-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -102,14 +110,17 @@ label { font-size: 12px; color: #5a6b7d; }
 .dialog-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
 .dialog-form .full { grid-column: 1 / -1; }
 .dialog-form label { display: block; margin-bottom: 5px; }
-.dialog-form input, .dialog-form select { width: 100%; }
+.dialog-form input, .dialog-form select { width: 100%; color: #1f2d3d; background: #fff; }
+.dialog-form select option { color: #1f2d3d; background: #fff; }
 .dialog-form input[disabled] { background: #f2f5f7; color: #8a949c; }
 
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
 .dialog-head h2 { margin: 0; border: 0; padding: 0; }
 .dialog-close { background: none; border: 0; font-size: 20px; color: #8a949c;
                 cursor: pointer; line-height: 1; padding: 2px 6px; }
-.dialog-close:hover { color: #c0392b; }
+.dialog-close:hover { color: #c0392b; background: #f2f5f7; }
+.dialog-close:focus, .dialog-close:focus-visible { outline: none; }
+.dialog-close:focus-visible { background: #f2f5f7; }   /* 键盘焦点以浅底提示，替代默认蓝框 */
 
 .dialog-section { grid-column: 1 / -1; border-top: 1px solid #eef1f3; padding-top: 10px;
                   font-size: 13px; font-weight: 600; color: #0f3d5c; }
@@ -220,6 +231,22 @@ button.ghost[disabled] {
 .only-mobile { display: none; }
 
 /* 逐条艇台账（移动端）：一艇一卡 */
+/* 成员信息弹窗（移动端行点击）：整体高度约为屏幕的 2/3
+   注意 display 只写在 [open] 上，否则未打开的 dialog 会常驻显示成卡片 */
+#member-info-dialog[open] { height: 66vh; display: flex; flex-direction: column; }
+#member-info-dialog .dialog-form {
+  display: flex; flex-direction: column;
+  flex: 1; min-height: 0;
+}
+#member-info-dialog .dialog-actions { margin-top: auto; }
+.member-info-body { flex: 1; min-height: 0; overflow-y: auto; }
+.info-row { display: flex; justify-content: space-between; gap: 16px;
+            padding: 9px 0; border-bottom: 1px solid #eef1f3; }
+.info-row:last-child { border-bottom: 0; }
+.info-k { color: #8a949c; font-size: 13px; white-space: nowrap; }
+.info-v { color: #1f2d3d; font-size: 14px; text-align: right;
+          overflow-wrap: anywhere; }
+
 /* 台账底部的新增艇按钮 */
 .boat-add { margin-top: 14px; width: 100%; padding: 10px 14px; }
 
@@ -336,9 +363,40 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   table { white-space: nowrap; font-size: 14px; }
   /* 等分列表格：列宽均分、间隔一致、铺满面板 */
   .table-even { table-layout: fixed; width: 100%; }
+
+  /* 编辑/新增弹窗：贴屏宽度，字段控件自适应满宽、高度一致 */
+  dialog.edit-dialog { width: 94vw; max-width: 94vw; padding: 16px; overflow-x: hidden; }
+  dialog.edit-dialog .dialog-form > div { width: 100%; }
+  dialog.edit-dialog .dialog-form input:not([type="checkbox"]),
+  dialog.edit-dialog .dialog-form select {
+    width: 100% !important; box-sizing: border-box; height: 42px;
+    color: #1f2d3d; background: #fff;   /* 下拉选中项文字与输入框一致（去浏览器默认蓝） */
+  }   /* 复选框不受等宽/等高影响，保持原有大小 */
+  dialog.edit-dialog .dialog-form select option { color: #1f2d3d; background: #fff; }
+  dialog.edit-dialog input[type="checkbox"] {
+    accent-color: #5a6b7d;   /* 勾选后背景为灰色（替代浏览器默认蓝） */
+  }
+  .date-wrap {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 42px; padding: 0 12px;
+    border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
+  }
+  .date-text { font-size: 14px; color: #1f2d3d; font-variant-numeric: tabular-nums; }
+  .date-icon { color: #5a6b7d; display: flex; }
+  .date-input {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0; border: 0; padding: 0; margin: 0;
+  }
+  dialog.edit-dialog .dialog-form { overflow-x: hidden; }
+  .member-info-body .info-v { max-width: 60%; }
+  /* 禁止页面与弹窗横向拖动 */
+  body { overflow-x: hidden; }
   .table-even th, .table-even td { overflow: hidden; text-overflow: ellipsis;
                                    padding: 10px 9px; }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
+  tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   th, td { padding: 10px 9px; }
 
   /* 表单：栅格塌成单列，控件全宽 */
