@@ -15,6 +15,9 @@ h2 { font-size: 16px; margin: 26px 0 10px; color: #0f3d5c; }
 .panel { background: #fff; border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
          box-shadow: 0 1px 4px rgba(15,61,92,.07); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table-even th:last-child, .table-even td:last-child {
+  text-align: right;   /* 等分列表格末列（如库存条数）靠最右（桌面端） */
+}
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef1f3; }
 th { color: #5a6b7d; font-weight: 600; background: #fafbfc; }
 form.inline { display: inline; }
@@ -242,7 +245,6 @@ button.ghost[disabled] {
           overflow-wrap: anywhere; }
 
 #boat-edit-dialog[open] {
-  height: auto !important;
   max-height: 80vh !important;
   position: fixed !important;
   top: 50% !important;
@@ -364,11 +366,19 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .member-info-body .info-v { max-width: 60%; }
   /* 禁止页面与弹窗横向拖动 */
   body { overflow-x: hidden; }
-  .table-even th, .table-even td { overflow: hidden; text-overflow: ellipsis;
-                                   padding: 10px 9px; }
+  .table-even th, .table-even td { 
+    overflow: hidden; 
+    text-overflow: ellipsis;
+    padding: 10px 9px; 
+  }
+  .table-even th:last-child, .table-even td:last-child {
+    padding-right: 14px;   /* 末列（如库存条数）靠最右 */
+  }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
+  .row-del { text-align: right; }
+  .row-del button { padding: 4px 12px; font-size: 13px; }
   .boat-table-inline input[type="date"] { width: 150px; }
   .only-desktop .table-aligned td { vertical-align: middle; }
   th, td { padding: 10px 9px; }
@@ -391,7 +401,7 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .only-mobile { display: block; }
 
   /* 触控目标放大 */
-  button, button.ghost, a.ghost { padding: 9px 16px; font-size: 14px; }
+  button, button.ghost, a.ghost { font-size: 10px; }
   input, select { font-size: 14px; }
 
   /* 工具条与弹窗 */
