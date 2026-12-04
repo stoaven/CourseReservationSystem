@@ -36,6 +36,7 @@ Page({
   },
 
   onPullDownRefresh() {
+    this.fetchImportantNotices();  // 下拉刷新同时重新检查未读的取消/改约提醒
     this.fetchList().finally(() => wx.stopPullDownRefresh());
   },
 
