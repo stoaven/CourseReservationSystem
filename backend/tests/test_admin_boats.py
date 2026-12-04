@@ -168,3 +168,29 @@ def test_update_boat_duplicate_code_self_excluded(client, db):
         raise AssertionError("应当抛出 Conflict")
     except Conflict as e:
         assert "已存在" in str(e)
+
+
+def test_update_boat_retire_recalc_capacity(client, db):
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    boat = boats[("1x", 1)]
+    scheduling_service.update_boat(
+        db, boat.id, "1x-01", types["1x"].id, None, "retired"
+    )
+    db.refresh(boat)
+    assert boat.status == "retired"
+    db.refresh(types["1x"])
+    assert types["1x"].capacity == 7  # 停用后不在册可用数减少
+
+
+def test_update_boat_invalid_status_rejected(db):
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    boat = boats[("1x", 1)]
+    try:
+        scheduling_service.update_boat(
+            db, boat.id, "1x-01", types["1x"].id, None, "bogus"
+        )
+        raise AssertionError("应当抛出 Conflict")
+    except Conflict as e:
+        assert "艇状态" in str(e)

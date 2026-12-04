@@ -372,7 +372,8 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
     padding: 10px 9px; 
   }
   .stock-table th:last-child, .stock-table td:last-child {
-    text-align: right; padding-right: 14px;   /* 与「N 条」胶囊右缘对齐（仅库存表） */
+    text-align: right; 
+    padding-right: 10px;   与「N 条」胶囊右缘对齐（仅库存表）
   }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
@@ -401,7 +402,7 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .only-mobile { display: block; }
 
   /* 触控目标放大 */
-  button, button.ghost, a.ghost { font-size: 10px; }
+  button, button.ghost, a.ghost { font-size: 14px; }
   input, select { font-size: 14px; }
 
   /* 工具条与弹窗 */

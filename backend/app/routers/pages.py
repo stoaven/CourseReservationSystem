@@ -55,9 +55,12 @@ def _render(request: Request, name: str, context: dict, staff: Member, status=20
     context.setdefault("nav", _NAV)
     context.setdefault("today", dt.date.today())
     context.setdefault("weekdays", WEEKDAYS)
-    return templates.TemplateResponse(
+    resp = templates.TemplateResponse(
         request, name, context, status_code=status
     )
+    # 后台页面迭代频繁，禁止 HTML 缓存，避免手机端拿到旧页面（样式已用 ?v= 版本号管理）
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 _NAV = [
@@ -182,12 +185,15 @@ def boat_edit(
     code: str = Form(...),
     boat_type_id: int = Form(...),
     note: str = Form(""),
+    status: str = Form("in_service"),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
     """编辑艇台账。"""
     try:
-        scheduling_service.update_boat(db, boat_id, code, boat_type_id, note or None)
+        scheduling_service.update_boat(
+            db, boat_id, code, boat_type_id, note or None, status or None
+        )
         db.commit()
     except AppError as e:
         db.rollback()

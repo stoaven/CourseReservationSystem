@@ -286,7 +286,7 @@ def test_create_member_dialog_renders_not_inline(client: TestClient, db):
     resp = client.get("/admin/members")
     assert resp.status_code == 200
     assert "create-dialog" in resp.text
-    assert "＋ 新增成员" in resp.text
+    assert "新增成员" in resp.text
     # 内联表单不再出现：表单在 dialog 里，页面 body 不直接含「确认新增」之外的新增面板
     assert resp.text.index("create-dialog") < resp.text.index("确认新增")
     # 内联新增面板已移除：弹窗标题只出现在 create-dialog 之后

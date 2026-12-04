@@ -347,9 +347,14 @@ def create_boat(
 
 
 def update_boat(
-    db: Session, boat_id: int, code: str, boat_type_id: int, note: str | None = None
+    db: Session,
+    boat_id: int,
+    code: str,
+    boat_type_id: int,
+    note: str | None = None,
+    status: str | None = None,
 ) -> Boat:
-    """编辑艇台账（编号/艇型/备注），艇型变更时重算新旧艇型库存。"""
+    """编辑艇台账（编号/艇型/备注/状态），艇型或状态变更时重算艇型库存。"""
     boat = db.get(Boat, boat_id)
     if boat is None:
         raise NotFound("艇不存在")
@@ -362,10 +367,14 @@ def update_boat(
     boat_type = db.get(BoatType, boat_type_id)
     if boat_type is None:
         raise NotFound("艇型不存在")
+    if status is not None and status not in ("in_service", "retired"):
+        raise Conflict("艇状态只能是 可用 或 停用")
     old_type_id = boat.boat_type_id
     boat.code = code
     boat.boat_type_id = boat_type_id
     boat.note = note
+    if status is not None:
+        boat.status = status
     db.flush()
     recalc_boat_type_capacity(db, boat_type_id)
     if old_type_id != boat_type_id:
