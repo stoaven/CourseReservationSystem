@@ -15,8 +15,8 @@ h2 { font-size: 16px; margin: 26px 0 10px; color: #0f3d5c; }
 .panel { background: #fff; border-radius: 8px; padding: 18px 20px; margin-bottom: 20px;
          box-shadow: 0 1px 4px rgba(15,61,92,.07); }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.table-even th:last-child, .table-even td:last-child {
-  text-align: right;   /* 等分列表格末列（如库存条数）靠最右（桌面端） */
+.stock-table th:last-child, .stock-table td:last-child {
+  text-align: right; padding-right: 14px;   /* 末列（库存条数）靠最右（桌面端，仅库存表） */
 }
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef1f3; }
 th { color: #5a6b7d; font-weight: 600; background: #fafbfc; }
@@ -371,8 +371,8 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
     text-overflow: ellipsis;
     padding: 10px 9px; 
   }
-  .table-even th:last-child, .table-even td:last-child {
-    padding-right: 14px;   /* 末列（如库存条数）靠最右 */
+  .stock-table th:last-child, .stock-table td:last-child {
+    text-align: right; padding-right: 14px;   /* 与「N 条」胶囊右缘对齐（仅库存表） */
   }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
