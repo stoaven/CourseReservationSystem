@@ -394,6 +394,9 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
     padding-right: 10px;   与「N 条」胶囊右缘对齐（仅库存表）
   }
   .slot-table td { font-size: 15px; font-weight: 600; color: #1f2d3d; }   /* 与上方约课卡片的名字一致 */
+  /* 时段列表节奏：表头收窄成安静的小标签，行距平衡 */
+  .slot-table th { padding: 8px 9px; font-size: 13px; }
+  .slot-table td { padding: 12px 9px; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
   .row-del { text-align: right; }
