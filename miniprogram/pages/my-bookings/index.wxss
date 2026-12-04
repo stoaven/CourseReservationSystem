@@ -108,7 +108,7 @@
 .bk-head { align-items: center; }
 .cancel-link {
   font-size: 24rpx;
-  color: #c0392b;
+  color: #0f3d5c;
   padding: 8rpx 4rpx;
   flex-shrink: 0;
 }
