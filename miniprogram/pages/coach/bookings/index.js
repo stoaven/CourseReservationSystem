@@ -59,6 +59,20 @@ Page({
           }));
         };
 
+        // 历史预约排序：离现在近的先展现（条目与日期块都按 |Δt| 升序）
+        const prox = (b) => Math.abs(toTs(b) - nowTs);
+        const byDateProx = (list) => {
+          const map = {};
+          list.forEach((b) => { (map[b.date] = map[b.date] || []).push(b); });
+          const dayProx = (d) => Math.min(...map[d].map(prox));
+          const days = Object.keys(map).sort((a, b) => dayProx(a) - dayProx(b));
+          return days.map((d) => ({
+            date: d,
+            label: dayLabel(d),
+            items: map[d].sort((a, b) => prox(a) - prox(b))
+          }));
+        };
+
         const upcoming = raw.filter((b) => {
           const t = toTs(b);
           return b.status !== 'cancelled' && t > upMin && t <= upMax;
@@ -72,7 +86,7 @@ Page({
         this.setData({
           groups: [
             { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
-            { key: 'history', label: '历史预约', count: history.length, days: byDate(history, false) }
+            { key: 'history', label: '历史预约', count: history.length, days: byDateProx(history) }
           ].filter((x) => x.days.length > 0)
         });
       })
