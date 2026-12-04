@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}首页{% endblock %}
-{% block heading %}今日概览{% endblock %}
+{% block heading %}首页{% endblock %}
 {% block content %}
+<h2>今日概览</h2>
 <div class="stat">
   <div><b>{{ booking_count }}</b><span>今日预约</span></div>
   <div><b>{{ slots|length }}</b><span>今日课次</span></div>
@@ -10,33 +11,73 @@
   <div><b>{{ unread }}</b><span>我的未读消息</span></div>
 </div>
 
-<h2>今日约课</h2>
+{% set STCLS = {'已签到': 'ok', '已预约': 'todo', '未核销': 'todo', '缺勤': 'bad', '已取消': 'bad', '教练调整': 'mut'} %}
+<div class="h2-row">
+  <h2>今日约课</h2>
+  <label class="cancel-toggle"><input type="checkbox" id="showCancelled">显示已取消</label>
+</div>
+{% for g in today_groups %}
 <div class="panel">
-  {% if today_rows %}
-  <table>
-    <tr><th>时段</th><th>课程类型</th><th>会员</th><th>艇型</th><th>状态</th></tr>
-    {% for r in today_rows %}
-    <tr>
-      <td>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
+  <div class="day-band">
+    <span class="day-name">{{ g.slot.start_time.strftime('%H:%M') }} - {{ g.slot.end_time.strftime('%H:%M') }}</span>
+    <span class="day-count">{{ g.rows | length }} 人次</span>
+  </div>
+  {# 桌面：表格 #}
+  <div class="only-desktop">
+  <table class="table-aligned today-table">
+    <colgroup><col style="width:9em"><col style="width:8em"><col style="width:9em"><col></colgroup>
+    <tr><th>课程类型</th><th>会员</th><th>艇型</th><th class="num">状态</th></tr>
+    {% for r in g.rows %}
+    <tr class="{{ 'st-cancelled' if r.status_text == '已取消' else '' }}">
       <td>{{ r.course_type }}</td>
       <td>{{ r.member_name }}</td>
       <td>{{ r.boat_type }}</td>
-      <td>{{ r.status_text }}</td>
+      <td class="num"><span class="st-chip st-{{ STCLS.get(r.status_text, 'mut') }}">{{ r.status_text }}</span></td>
     </tr>
     {% endfor %}
   </table>
-  {% else %}<div class="empty">今日暂无约课</div>{% endif %}
+  </div>
+  {# 移动端：卡片，状态由右上胶囊表达 #}
+  <div class="today-cards only-mobile">
+    {% for r in g.rows %}
+    <div class="today-card{{ ' st-cancelled' if r.status_text == '已取消' else '' }}">
+      <span class="tc-name">{{ r.member_name }}</span>
+      <span class="tc-meta">{{ r.course_type }} · {{ r.boat_type or '-' }}</span>
+      <span class="st-chip st-{{ STCLS.get(r.status_text, 'mut') }}">{{ r.status_text }}</span>
+    </div>
+    {% endfor %}
+  </div>
 </div>
+{% else %}
+<div class="panel"><div class="empty">今日暂无约课</div></div>
+{% endfor %}
 
 <h2>今日课次可预约时段</h2>
 <div class="panel">
   {% if slots %}
+  <div class="only-desktop">
   <table>
     <tr><th>时段</th></tr>
     {% for s in slots %}
     <tr><td>{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</td></tr>
     {% endfor %}
   </table>
+  </div>
+  <div class="slot-chip-row only-mobile">
+    {% for s in slots %}
+    <span class="slot-chip">{{ s.start_time.strftime('%H:%M') }} - {{ s.end_time.strftime('%H:%M') }}</span>
+    {% endfor %}
+  </div>
   {% else %}<div class="empty">今日暂无课次</div>{% endif %}
 </div>
+
+<script>
+  (function () {
+    var box = document.getElementById('showCancelled');
+    if (!box) return;
+    box.addEventListener('change', function () {
+      document.body.classList.toggle('show-cancelled', box.checked);
+    });
+  })();
+</script>
 {% endblock %}

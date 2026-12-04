@@ -20,13 +20,16 @@
 
 <h2>逐条艇台账</h2>
 <div class="panel">
+  {# 桌面：表格 #}
+  <div class="only-desktop">
   <table class="table-aligned">
     <colgroup><col style="width:15%"><col style="width:25%"><col style="width:20%"><col style="width:40%"></colgroup>
     <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th></tr>
-    {% for b in boats %}
+    {% for r in rows %}
+    {% set b = r.boat %}
     <tr>
       <td>{{ b.code }}</td>
-      <td>{{ b.boat_type_id }}</td>
+      <td>{{ r.type_code }}</td>
       <td>{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</td>
       <td>
         <form class="inline" method="post" action="/admin/boats/{{ b.id }}/unavailable">
@@ -38,6 +41,24 @@
     </tr>
     {% endfor %}
   </table>
-  {% if not boats %}<div class="empty">暂无艇</div>{% endif %}
+  </div>
+  {# 移动端：一艇一卡，表单堆叠全宽 #}
+  <div class="boat-cards only-mobile">
+    {% for r in rows %}
+    {% set b = r.boat %}
+    <div class="boat-card">
+      <div class="bc-head">
+        <span class="bc-code">{{ b.code }}<text class="bc-type">{{ r.type_code }}</text></span>
+        <span class="st-chip {{ 'st-ok' if b.status == 'in_service' else 'st-mut' }}">{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</span>
+      </div>
+      <form class="bc-form" method="post" action="/admin/boats/{{ b.id }}/unavailable">
+        <input type="date" name="date" required>
+        <input type="text" name="reason" placeholder="原因（可选）">
+        <button type="submit">标记不可用</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% if not rows %}<div class="empty">暂无艇</div>{% endif %}
 </div>
 {% endblock %}

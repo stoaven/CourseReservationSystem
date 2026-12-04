@@ -42,10 +42,11 @@ a.ghost:hover { background: #f2f6f9; }
 label { font-size: 12px; color: #5a6b7d; }
 .empty { color: #8a949c; padding: 22px 0; text-align: center; }
 .stat { display: flex; gap: 16px; }
-.stat > div { background: #fff; border-radius: 8px; padding: 16px 20px; flex: 1;
+.stat > div { background: #fff; border-radius: 8px; padding: 8px 12px; flex: 1;
               box-shadow: 0 1px 4px rgba(15,61,92,.07); }
-.stat b { display: block; font-size: 25px; color: #0f3d5c; }
-.stat span { font-size: 12px; color: #5a6b7d; }
+.stat b { display: block; font-size: 17px; color: #0f3d5c;
+          font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: #5a6b7d; letter-spacing: .5px; }
 .flash { background: #fdecec; color: #c0392b; padding: 10px 14px; border-radius: 6px;
          margin-bottom: 14px; }
 .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px;
@@ -135,15 +136,17 @@ label { font-size: 12px; color: #5a6b7d; }
 .day-band {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   background: #f2f7fa;
-  border-radius: 6px;
-  padding: 8px 12px;
-  margin: 18px 0 8px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 18px 0 10px;
 }
 .panel .day-band:first-child { margin-top: 0; }
-.day-name { font-size: 13px; font-weight: 600; color: #0f3d5c; }
-.day-count { font-size: 12px; color: #5a6b7d; }
+.day-name { font-size: 15px; font-weight: 700; color: #0f3d5c;
+            font-variant-numeric: tabular-nums; letter-spacing: .3px; }
+.day-count { font-size: 12px; color: #5a6b7d; background: #ffffff;
+            border: 1px solid #dbe7ee; border-radius: 999px; padding: 2px 10px; }
 
 /* ── 教练档期：全日批量列与右缘对齐 ── */
 .day-batch { text-align: right; white-space: nowrap; }
@@ -210,7 +213,50 @@ button.ghost[disabled] {
 
 /* ── 双表栏位对齐：固定列宽网格 ── */
 .table-aligned { table-layout: fixed; width: 100%; }
+.today-table .num { text-align: right; padding-right: 14px; }   /* 状态列靠最右，与 day-band 人次胶囊右缘对齐 */
 .table-aligned td { overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+
+/* ── 桌面/移动结构开关 ── */
+.only-mobile { display: none; }
+
+/* 逐条艇台账（移动端）：一艇一卡 */
+.boat-card {
+  background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+  box-shadow: 0 1px 3px rgba(15, 61, 92, .05);
+}
+.bc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.bc-code { font-weight: 600; font-size: 15px; color: #1f2d3d; }
+.bc-type { margin-left: 8px; font-size: 12px; color: #8a949c; font-weight: 400; }
+.bc-form { display: flex; flex-direction: column; gap: 8px; }
+.bc-form input { width: 100%; }
+.bc-form button { width: 100%; }
+
+/* 今日约课：移动端一行一条（会员 + 类型艇型 + 状态胶囊）；时段分块头复用 day-band */
+/* 默认不展示已取消（桌面表格行与移动卡片都生效） */
+.today-card.st-cancelled, tr.st-cancelled { display: none; }
+body.show-cancelled .today-card.st-cancelled { display: flex; }
+body.show-cancelled tr.st-cancelled { display: table-row; }
+/* h2 与右侧开关同行，文字下缘对齐 */
+.h2-row { display: flex; justify-content: space-between; align-items: flex-end;
+          margin: 16px 0 10px; }
+.h2-row h2 { margin: 0; }
+.cancel-toggle { font-size: 13px; color: #5a6b7d; display: flex; align-items: center;
+                 gap: 6px; padding-bottom: 2px; }
+.cancel-toggle input { width: auto; }
+.today-card {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; border-radius: 10px; padding: 11px 14px; margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(15, 61, 92, .05);
+}
+.tc-name { font-weight: 600; font-size: 15px; color: #1f2d3d; white-space: nowrap; }
+.tc-meta { flex: 1; font-size: 13px; color: #8a949c; overflow: hidden;
+           text-overflow: ellipsis; white-space: nowrap; }
+.st-chip { font-size: 12px; padding: 3px 11px; border-radius: 999px;
+           background: #f2f5f7; color: #5a6b7d; white-space: nowrap; }
+.st-chip.st-ok { background: #e9f7ef; color: #1d8a4b; }   /* 已签到：绿 */
+.st-chip.st-todo { background: #eaf3f8; color: #0f3d5c; } /* 已预约：蓝 */
+.st-chip.st-bad { background: #fdecec; color: #c0392b; }  /* 缺勤/已取消：红 */
+.slot-chip-row .slot-chip { min-width: 0; padding: 8px 14px; margin: 0 8px 8px 0; font-size: 13px; }
 
 /* ── 移动端顶栏与抽屉导航（桌面端不渲染） ── */
 .mobile-topbar { display: none; }
@@ -223,6 +269,7 @@ button.ghost[disabled] {
     display: flex; align-items: center; gap: 12px;
     position: sticky; top: 0; z-index: 150;
     background: #0f3d5c; color: #fff; padding: 16px 18px;
+    box-shadow: 0 2px 10px rgba(15, 61, 92, .22);
   }
   .menu-btn {
     background: none; border: 0; color: #fff; cursor: pointer;
@@ -250,14 +297,14 @@ button.ghost[disabled] {
 
   /* 主区与面板 */
   .main { margin-left: 0; padding: 14px 14px 50px; }
-  h1 { font-size: 18px; margin-bottom: 14px; }
+  h1 { font-size: 18px; margin-bottom: 12px; }   /* 与其他页面 h1 同字号 */
   h2 { font-size: 15px; margin: 20px 0 8px; }
   .panel { padding: 12px; margin-bottom: 14px; }
 
   /* 表格：横向滑动查看，不挤压 */
   table { display: block; overflow-x: auto; white-space: nowrap;
-          -webkit-overflow-scrolling: touch; }
-  th, td { padding: 7px 8px; }
+          -webkit-overflow-scrolling: touch; font-size: 14px; }
+  th, td { padding: 10px 9px; }
 
   /* 表单：栅格塌成单列，控件全宽 */
   .grid { gap: 10px; }
@@ -266,10 +313,15 @@ button.ghost[disabled] {
   .grid .range-tilde { display: none; }   /* 单列堆叠后 ～ 分隔失去意义 */
   .grid button { width: 100%; padding: 10px 14px; }
 
-  /* 统计卡：小卡两行流式 */
-  .stat { flex-wrap: wrap; gap: 10px; }
-  .stat > div { flex: 1 1 40%; padding: 12px 14px; }
-  .stat b { font-size: 20px; }
+  /* 统计卡：两列网格，末张（未读消息）通栏 */
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat > div { padding: 7px 10px; }
+  .stat b { font-size: 15px; }
+  .stat > div:last-child { grid-column: 1 / -1; }
+
+  /* 桌面表格让位给移动卡片结构 */
+  .only-desktop { display: none; }
+  .only-mobile { display: block; }
 
   /* 触控目标放大 */
   button, button.ghost, a.ghost { padding: 9px 16px; font-size: 14px; }

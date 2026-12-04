@@ -87,23 +87,25 @@ def index(
     ) or 0
     boat_count = db.scalar(select(func.count(Boat.id))) or 0
     unread = message_service.unread_count(db, staff.id)
-    # 今日约课明细（按课次时间排序）
-    today_rows = []
+    # 今日约课明细：按可预约时段分块，块内按预约顺序
+    today_groups = []
     for s in slots:
         bookings = db.scalars(
             select(Booking).where(Booking.time_slot_id == s.id).order_by(Booking.id)
         ).all()
+        rows = []
         for b in bookings:
             bt = db.get(BoatType, b.boat_type_id)
-            today_rows.append(
+            rows.append(
                 {
-                    "slot": s,
                     "member_name": b.actual_name,
                     "course_type": "私教课" if b.coach_id else "自由训练",
                     "boat_type": bt.name if bt else "",
                     "status_text": booking_service._status_text(b.status),
                 }
             )
+        if rows:
+            today_groups.append({"slot": s, "rows": rows})
     return _render(
         request,
         "admin/index.html",
@@ -113,7 +115,7 @@ def index(
             "boat_count": boat_count,
             "unread": unread,
             "member_count": db.scalar(select(func.count(Member.id))) or 0,
-            "today_rows": today_rows,
+            "today_groups": today_groups,
         },
         staff,
     )
@@ -127,11 +129,19 @@ def boats(
     staff: Member = Depends(current_staff_page),
 ):
     types = db.scalars(select(BoatType).order_by(BoatType.display_order)).all()
-    rows = db.scalars(select(Boat).order_by(Boat.code)).all()
+    type_name = {t.id: t.code for t in types}
+    boats = db.scalars(select(Boat).order_by(Boat.code)).all()
+    rows = [
+        {
+            "boat": b,
+            "type_code": type_name.get(b.boat_type_id, str(b.boat_type_id)),
+        }
+        for b in boats
+    ]
     return _render(
         request,
         "admin/boats.html",
-        {"types": types, "boats": rows},
+        {"types": types, "rows": rows},
         staff,
     )
 
