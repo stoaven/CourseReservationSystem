@@ -3,19 +3,19 @@
 {% block heading %}艇型库存与艇台账{% endblock %}
 {% block content %}
 <style>
-  /* 新增/编辑艇弹窗：独立紧凑样式，高度随内容、屏幕居中，无下方留白 */
-  #boat-create-dialog, #boat-edit-dialog {
+  /* 新增/编辑/删除确认艇弹窗：统一样式，高度随内容、屏幕居中，无下方留白 */
+  #boat-create-dialog, #boat-edit-dialog, #boat-del-dialog {
     border: 0; border-radius: 12px; padding: 22px 20px 18px;
     width: 92vw; max-width: 92vw;
   }
-  #boat-create-dialog[open], #boat-edit-dialog[open] {
+  #boat-create-dialog[open], #boat-edit-dialog[open], #boat-del-dialog[open] {
     display: block; position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
     margin: auto; height: fit-content;
     max-height: 80vh; overflow-y: auto;
     background: #fff;
   }
-  #boat-create-dialog h2, #boat-edit-dialog h2 {
+  #boat-create-dialog h2, #boat-edit-dialog h2, #boat-del-dialog h2 {
     font-size: 17px; font-weight: 700; color: #0f3d5c; margin: 0 0 16px;
   }
   .bcd-label { display: block; font-size: 13px; color: #5a6b7d; margin: 14px 0 6px; }
