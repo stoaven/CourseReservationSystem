@@ -25,6 +25,7 @@ Page({
     boatTypeIndex: -1,
     requireConfirm: false,
     submitting: false,
+    editBookingId: null,   // 非空 = 编辑模式
     // 确认预约弹层
     confirmShow: false,
     confirmDetail: [],
@@ -54,15 +55,38 @@ Page({
       this.getTabBar().setData({ selected: 1 });
       this.getTabBar().refreshBadge();
     }
+    // 我的约课「修改预约」跳转而来：进入编辑模式（回填预约内容）
+    var editTask = getApp().globalData.bookingEdit;
+    if (editTask) {
+      getApp().globalData.bookingEdit = null;
+      this.enterEditMode(editTask);
+      return;
+    }
+    if (this._editMode) { this.exitEditMode(); }
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
     if (this._slotsInited) {
       this.fetchSlots();
     }
   },
 
-  buildDates() {
+  /** 编辑模式：回填日期/时段/形式/教练/艇型，提交走 modify 接口 */
+  enterEditMode(task) {
+    this._editMode = true;
+    this._editTask = task;
+    this.setData({ editBookingId: task.id, step: 0, slotIndex: -1, boatTypeIndex: -1, typeIndex: task.kind === 'private' ? 1 : 0 });
+    this.buildDates(task.date);
+  },
+
+  exitEditMode() {
+    this._editMode = false;
+    this._editTask = null;
+    this.setData({ editBookingId: null, step: 0, slotIndex: -1, typeIndex: 0, coachIndex: -1, boatTypeIndex: -1 });
+    this.buildDates();
+  },
+
+  buildDates(fromDate) {
     const dates = [];
-    const today = new Date();
+    const today = fromDate ? new Date(`${fromDate}T00:00:00`) : new Date();
     for (let i = 0; i < 14; i += 1) {
       const d = new Date(today.getTime() + i * 86400000);
       dates.push({
@@ -88,7 +112,12 @@ Page({
         const openMap = {};
         (data.items || []).forEach((x) => { openMap[x.date] = x.open; });
         const openDays = dates.filter((d) => openMap[d.value]);
-        this.setData({ dates: openDays, dateIndex: 0 });
+        var dateIdx = 0;
+        if (this._editTask && this._editTask.date) {
+          var want = openDays.findIndex((d) => d.value === this._editTask.date);
+          if (want >= 0) { dateIdx = want; }
+        }
+        this.setData({ dates: openDays, dateIndex: dateIdx });
         this._slotsInited = true;   // 首次初始化完成后，onShow 才接管刷新
         this.fetchSlots();
       })
@@ -107,10 +136,19 @@ Page({
     api
       .slots(date.value)
       .then((data) => {
-        const slots = data.items || [];
-        // 默认选中第一个无冲突的时段
-        const firstFree = slots.findIndex((s) => !s.conflict);
-        this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
+        let slots = data.items || [];
+        if (this._editTask) {
+          // 编辑模式：预约所在时段是自己的预约，不按冲突置灰（允许原时段保留/重选）
+          slots = slots.map((s) =>
+            s.id === this._editTask.time_slot_id ? { ...s, conflict: false } : s
+          );
+          var at = slots.findIndex((s) => s.id === this._editTask.time_slot_id);
+          this.setData({ slots, slotIndex: at });
+        } else {
+          // 默认选中第一个无冲突的时段
+          const firstFree = slots.findIndex((s) => !s.conflict);
+          this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
+        }
         this.refreshBoatTypes();
       })
       .catch(() => {});
@@ -201,10 +239,15 @@ Page({
       .then((data) => {
         const coaches = data.items || [];
         let coachIndex = -1;
-        const idx = coaches.findIndex(
-          (c) => c.name === DEFAULT_COACH_NAME && !c.already_booked
-        );
-        if (idx >= 0) coachIndex = idx;
+        if (this._editTask && this._editTask.coach_id) {
+          var ci = coaches.findIndex((c) => c.id === this._editTask.coach_id);
+          if (ci >= 0) { coachIndex = ci; }
+        } else {
+          const idx = coaches.findIndex(
+            (c) => c.name === DEFAULT_COACH_NAME && !c.already_booked
+          );
+          if (idx >= 0) coachIndex = idx;
+        }
         this.setData({ coaches, coachIndex });
       })
       .catch(() => {});
@@ -221,8 +264,13 @@ Page({
           sold_out: t.remaining <= 0
         }));
         let boatTypeIndex = -1;
-        const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
-        if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
+        if (this._editTask && this._editTask.boat_type_id) {
+          var bi = items.findIndex((t) => t.id === this._editTask.boat_type_id);
+          if (bi >= 0) { boatTypeIndex = bi; }
+        } else {
+          const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
+          if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
+        }
         this.setData({ boatTypes: items, boatTypeIndex });
       })
       .catch(() => {});
@@ -345,6 +393,22 @@ Page({
   /** 第二步：落库（含「约完不可取消」的二次确认） */
   doSubmit(payload) {
     this.setData({ submitting: true });
+    if (this._editMode) {
+      api
+        .modifyBooking(this._editTask.id, payload)
+        .then(() => {
+          this.setData({
+            submitting: false,
+            okShow: true,
+            okMsg: '预约已修改，将回到我的约课'
+          });
+        })
+        .catch((e) => {
+          this.setData({ submitting: false });
+          wx.showToast({ title: e.message || '修改失败', icon: 'none' });
+        });
+      return;
+    }
     api
       .submitBooking(payload)
       .then((data) => {
@@ -389,6 +453,11 @@ Page({
 
   /** 预约成功弹窗确认：回步骤1并刷新时段余量 */
   okConfirm() {
+    if (this._editMode) {
+      this.exitEditMode();
+      wx.switchTab({ url: '/pages/my-bookings/index' });
+      return;
+    }
     this.setData({ okShow: false, step: 0, slotIndex: -1 });
     this.fetchSlots();
   },
