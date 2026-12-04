@@ -28,7 +28,7 @@
     <tr>
       <th>标题</th>
       <th class="only-desktop">范围</th>
-      <th>发布时间</th>
+      <th class="only-desktop">发布时间</th>
       <th class="only-desktop">置顶</th>
       <th class="only-desktop">强提醒</th>
       <th class="ops">操作</th>
@@ -37,7 +37,7 @@
     <tr>
       <td>{{ item.announcement.title }}</td>
       <td class="only-desktop">{{ item.announcement.scope_type }}</td>
-      <td>{{ item.announcement.published_at }}</td>
+      <td class="only-desktop">{{ item.announcement.published_at }}</td>
       <td class="only-desktop">{{ '是' if item.announcement.pinned else '' }}</td>
       <td class="only-desktop">{{ '是' if item.announcement.strong_alert else '' }}</td>
       <td class="ops">
