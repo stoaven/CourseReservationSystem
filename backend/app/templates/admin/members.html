@@ -89,30 +89,23 @@
     <input name="q" value="{{ q }}" placeholder="搜索姓名或手机号">
     <button type="submit">搜索</button>
   </form>
-  <button type="button" onclick="document.getElementById('create-dialog').showModal()">＋ 新增成员</button>
+
 </div>
 
 <div class="panel">
   <table>
     <tr>
-      <th>ID</th><th>姓名</th><th>昵称</th><th>性别</th><th>权限</th>
-      <th>手机号 <button class="eye" type="button" id="eye-phone" title="显示整列完整手机号"
-        onclick="toggleColumn('phone')">👁</button></th>
-      <th>证件号 <button class="eye" type="button" id="eye-idno" title="显示整列完整证件号（会记录审计日志）"
-        onclick="toggleColumn('idno')">👁</button></th>
+      <th>ID</th><th>姓名</th><th>性别</th><th>权限</th>
       <th>有效期</th><th>状态</th><th class="ops">操作</th>
     </tr>
     {% for m in members %}
     <tr>
       <td>{{ m.id }}</td>
       <td>{{ m.name }}</td>
-      <td>{{ m.nickname or m.name }}</td>
       <td>{{ {'male': '男', 'female': '女', 'other': '其他'}.get(m.gender, '—') }}</td>
       <td>
         {% for t in m.role_tags %}<span class="tag">{{ t }}</span>{% endfor %}
       </td>
-      <td><span class="col-phone" data-id="{{ m.id }}">{{ m.phone_masked }}</span></td>
-      <td><span class="col-idno" data-id="{{ m.id }}">{{ m.id_number_masked }}</span></td>
       <td>{{ m.membership_start }} ~ {{ m.membership_end }}</td>
       <td>
         {% if m.status == 'disabled' %}<span class="tag warn">已禁用</span>
@@ -141,6 +134,7 @@
     {% endfor %}
   </table>
   {% if not members %}<div class="empty">暂无成员</div>{% endif %}
+  <button type="button" class="boat-add" onclick="document.getElementById('create-dialog').showModal()">＋ 新增成员</button>
 </div>
 
 {% for m in members %}

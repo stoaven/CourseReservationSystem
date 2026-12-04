@@ -471,13 +471,13 @@ def test_contact_column_reveal_via_cookie_with_audit(client: TestClient, db):
         ids.append(m.id)
     db.commit()
 
-    # 列表页：表头眼睛 + 脱敏值；行内不再有单独眼睛
+    # 列表页：不再展示手机号/证件号列（含眼睛按钮与脱敏值）
     resp = client.get("/admin/members")
     assert resp.status_code == 200
-    assert 'id="eye-phone"' in resp.text and 'id="eye-idno"' in resp.text
-    assert "toggleColumn" in resp.text
-    assert "138****8000" in resp.text
-    assert "toggleContact" not in resp.text
+    assert 'id="eye-phone"' not in resp.text
+    assert 'id="eye-idno"' not in resp.text
+    assert "col-phone" not in resp.text
+    assert "138****8000" not in resp.text
 
     # 批量 reveal：返回完整值并写一条批量审计
     from sqlalchemy import func, select
