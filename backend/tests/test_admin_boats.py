@@ -139,3 +139,32 @@ def test_service_create_empty_code(db):
         raise AssertionError("应当抛出 Conflict")
     except Conflict:
         pass
+
+
+def test_update_boat_renames_and_recalc(client, db):
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    boat = boats[("1x", 1)]
+    scheduling_service.update_boat(
+        db, boat.id, "1x-11", types["2x"].id, "调拨"
+    )
+    db.refresh(boat)
+    assert boat.code == "1x-11"
+    assert boat.boat_type_id == types["2x"].id
+    db.refresh(types["1x"])
+    db.refresh(types["2x"])
+    assert types["1x"].capacity == 7   # 1x 少一条
+    assert types["2x"].capacity == 6   # 2x 多一条
+
+
+def test_update_boat_duplicate_code_self_excluded(client, db):
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    boat = boats[("1x", 1)]
+    # 改成自己的编号（未变）应允许；改成他人编号应拒绝
+    scheduling_service.update_boat(db, boat.id, "1x-01", types["1x"].id)
+    try:
+        scheduling_service.update_boat(db, boat.id, "1x-02", types["1x"].id)
+        raise AssertionError("应当抛出 Conflict")
+    except Conflict as e:
+        assert "已存在" in str(e)

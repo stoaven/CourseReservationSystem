@@ -346,6 +346,33 @@ def create_boat(
     return boat
 
 
+def update_boat(
+    db: Session, boat_id: int, code: str, boat_type_id: int, note: str | None = None
+) -> Boat:
+    """编辑艇台账（编号/艇型/备注），艇型变更时重算新旧艇型库存。"""
+    boat = db.get(Boat, boat_id)
+    if boat is None:
+        raise NotFound("艇不存在")
+    code = (code or "").strip()
+    if not code:
+        raise Conflict("艇编号不能为空")
+    dup = db.scalar(select(Boat.id).where(Boat.code == code, Boat.id != boat_id))
+    if dup:
+        raise Conflict(f"艇编号 {code} 已存在")
+    boat_type = db.get(BoatType, boat_type_id)
+    if boat_type is None:
+        raise NotFound("艇型不存在")
+    old_type_id = boat.boat_type_id
+    boat.code = code
+    boat.boat_type_id = boat_type_id
+    boat.note = note
+    db.flush()
+    recalc_boat_type_capacity(db, boat_type_id)
+    if old_type_id != boat_type_id:
+        recalc_boat_type_capacity(db, old_type_id)
+    return boat
+
+
 def delete_boat(db: Session, boat_id: int) -> None:
     """删除艇台账，并重算该艇型库存。
 

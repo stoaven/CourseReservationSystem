@@ -21,6 +21,25 @@
   .boat-detail-card h2 { font-size: 17px; font-weight: 700; color: #0f3d5c; margin: 0 0 14px; }
   .boat-detail-card .detail-actions { display: flex; gap: 10px; margin-top: 16px; }
   .boat-detail-card .detail-actions button { flex: 1; height: 44px; }
+  /* 新增/编辑艇弹窗：高度随内容、屏幕居中，不留下方空白 */
+  #boat-edit-dialog[open], #boat-create-dialog[open] {
+    height: auto !important;
+    max-height: 80vh !important;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    width: 92vw !important;
+    max-width: 92vw !important;
+  }
+  /* 输入框字号不小于 16px，避免 iOS/移动端聚焦时自动放大页面 */
+  @media (max-width: 768px) {
+    #boat-edit-dialog .dialog-form input,
+    #boat-edit-dialog .dialog-form select,
+    #boat-create-dialog .dialog-form input,
+    #boat-create-dialog .dialog-form select { font-size: 16px; }
+  }
 </style>
 <h2>艇型库存</h2>
 <div class="panel">
@@ -100,7 +119,7 @@
 <dialog id="boat-edit-dialog" class="edit-dialog">
   <form method="post" action="" class="dialog-form" id="boat-edit-form">
     <div class="dialog-head full">
-      <h2 id="be-title">编辑艇</h2>
+      <h2 id="be-title">编辑</h2>
     </div>
     <div class="full"><label>艇编号</label>
       <input name="code" id="be-code" required style="width:100%">
@@ -143,12 +162,11 @@
         body.appendChild(row);
       });
       document.getElementById('boat-edit-btn').onclick = function () {
-        document.getElementById('be-title').textContent = '编辑 ' + code;
         document.getElementById('be-code').value = code;
         document.getElementById('be-type').value = tr.getAttribute('data-type-id') || '';
         document.getElementById('be-note').value = tr.getAttribute('data-note') || '';
         document.getElementById('boat-edit-form').action = '/admin/boats/' + id + '/edit';
-        dlg.close();
+        overlay.style.display = 'none';   // 关闭艇详情卡片再弹编辑窗
         document.getElementById('boat-edit-dialog').showModal();
       };
       overlay.style.display = 'flex';

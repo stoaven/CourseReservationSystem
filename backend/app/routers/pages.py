@@ -175,6 +175,32 @@ def boat_create(
     return RedirectResponse("/admin/boats", status_code=303)
 
 
+@router.post("/boats/{boat_id}/edit")
+def boat_edit(
+    request: Request,
+    boat_id: int,
+    code: str = Form(...),
+    boat_type_id: int = Form(...),
+    note: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """编辑艇台账。"""
+    try:
+        scheduling_service.update_boat(db, boat_id, code, boat_type_id, note or None)
+        db.commit()
+    except AppError as e:
+        db.rollback()
+        return _render(
+            request,
+            "admin/boats.html",
+            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
+            staff,
+            status=400,
+        )
+    return RedirectResponse("/admin/boats", status_code=303)
+
+
 @router.post("/boats/{boat_id}/delete")
 def boat_delete(
     request: Request,
