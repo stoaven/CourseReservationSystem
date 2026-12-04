@@ -47,7 +47,10 @@ Page({
 
   onLoad() {
     this.buildDates();
-    this.fetchDateAvailability();
+    // 携带编辑任务进入时，由 enterEditMode 按任务日期拉取，避免两次并发拉取竞态
+    if (!getApp().globalData.bookingEdit) {
+      this.fetchDateAvailability();
+    }
   },
 
   onShow() {
@@ -62,10 +65,18 @@ Page({
       this.enterEditMode(editTask);
       return;
     }
-    if (this._editMode) { this.exitEditMode(); }
+    // 编辑模式保持不变（退出仅在修改成功后），避免 onShow 二次触发误清编辑任务
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
-    if (this._slotsInited) {
+    if (!this._editMode && this._slotsInited) {
       this.fetchSlots();
+    }
+  },
+
+  // 离开约课页（切 tab / 跳转其他页面）即退出编辑模式：
+  // 回到本页时 onShow 走普通模式刷新，恢复常规约课状态
+  onHide() {
+    if (this._editMode) {
+      this.exitEditMode();
     }
   },
 
@@ -75,13 +86,23 @@ Page({
     this._editTask = task;
     this.setData({ editBookingId: task.id, step: 0, slotIndex: -1, boatTypeIndex: -1, typeIndex: task.kind === 'private' ? 1 : 0 });
     this.buildDates(task.date);
+    // 按预约日期重新拉时段：fetchSlots 编辑分支会解除原时段置灰并选中它
+    this.fetchDateAvailability();
   },
 
   exitEditMode() {
     this._editMode = false;
     this._editTask = null;
-    this.setData({ editBookingId: null, step: 0, slotIndex: -1, typeIndex: 0, coachIndex: -1, boatTypeIndex: -1 });
+    getApp().exitBookingEdit();
+    // okShow 一并关闭：弹窗标题依赖 editBookingId，先关再清可避免
+    // 弹窗在退出瞬间从「修改成功」闪成「预约成功」（同一批渲染无中间帧）
+    this.setData({ editBookingId: null, okShow: false, step: 0, slotIndex: -1, typeIndex: 0, coachIndex: -1, boatTypeIndex: -1, dateIndex: 0 });
     this.buildDates();
+  },
+
+  /** 当前编辑任务：非编辑模式返回 null（回调里安全判空） */
+  editTask() {
+    return this._editMode ? this._editTask : null;
   },
 
   buildDates(fromDate) {
@@ -113,8 +134,9 @@ Page({
         (data.items || []).forEach((x) => { openMap[x.date] = x.open; });
         const openDays = dates.filter((d) => openMap[d.value]);
         var dateIdx = 0;
-        if (this._editTask && this._editTask.date) {
-          var want = openDays.findIndex((d) => d.value === this._editTask.date);
+        var etD = this.editTask();
+        if (etD && etD.date) {
+          var want = openDays.findIndex((d) => d.value === etD.date);
           if (want >= 0) { dateIdx = want; }
         }
         this.setData({ dates: openDays, dateIndex: dateIdx });
@@ -137,12 +159,15 @@ Page({
       .slots(date.value)
       .then((data) => {
         let slots = data.items || [];
-        if (this._editTask) {
-          // 编辑模式：预约所在时段是自己的预约，不按冲突置灰（允许原时段保留/重选）
-          slots = slots.map((s) =>
-            s.id === this._editTask.time_slot_id ? { ...s, conflict: false } : s
-          );
-          var at = slots.findIndex((s) => s.id === this._editTask.time_slot_id);
+        var etS = this.editTask();
+        if (etS) {
+          // 编辑模式：仅「正在修改的这条预约」所在时段解除置灰
+          // （其他已约时段保持不可选；该时段是自己的预约，允许保留/重选）
+          // 就地修改，不用对象展开（真机 JS 引擎兼容）
+          slots.forEach((s) => {
+            if (s.id === etS.time_slot_id) { s.conflict = false; }
+          });
+          var at = slots.findIndex((s) => s.id === etS.time_slot_id);
           this.setData({ slots, slotIndex: at });
         } else {
           // 默认选中第一个无冲突的时段
@@ -239,8 +264,9 @@ Page({
       .then((data) => {
         const coaches = data.items || [];
         let coachIndex = -1;
-        if (this._editTask && this._editTask.coach_id) {
-          var ci = coaches.findIndex((c) => c.id === this._editTask.coach_id);
+        var etC = this.editTask();
+        if (etC && etC.coach_id) {
+          var ci = coaches.findIndex((c) => c.id === etC.coach_id);
           if (ci >= 0) { coachIndex = ci; }
         } else {
           const idx = coaches.findIndex(
@@ -259,13 +285,13 @@ Page({
     api
       .boatTypes(slot.id)
       .then((data) => {
-        const items = (data.items || []).map((t) => ({
-          ...t,
-          sold_out: t.remaining <= 0
-        }));
+        // 就地补 sold_out，不用对象展开（真机兼容）
+        const items = data.items || [];
+        items.forEach((t) => { t.sold_out = t.remaining <= 0; });
         let boatTypeIndex = -1;
-        if (this._editTask && this._editTask.boat_type_id) {
-          var bi = items.findIndex((t) => t.id === this._editTask.boat_type_id);
+        var etB = this.editTask();
+        if (etB && etB.boat_type_id) {
+          var bi = items.findIndex((t) => t.id === etB.boat_type_id);
           if (bi >= 0) { boatTypeIndex = bi; }
         } else {
           const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
@@ -358,11 +384,15 @@ Page({
     const detail = {
       dateText: `${slot.date} 周${week}`,
       timeText: `${slot.start_text} - ${slot.end_text}`,
-      rows: [
-        { label: '形式', value: type.label },
-        ...(coach ? [{ label: '教练', value: coach.name }] : []),
-        { label: '艇型', value: `${boatType.name}（${boatType.code}）` }
-      ]
+      rows: (function () {
+        // 条件插入教练行，不用数组展开（真机兼容）
+        var rows2 = [
+          { label: '形式', value: type.label }
+        ];
+        if (coach) { rows2.push({ label: '教练', value: coach.name }); }
+        rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
+        return rows2;
+      })()
     };
 
     // 取消截止提示：按所选训练形式取对应的策略文案
@@ -395,7 +425,7 @@ Page({
     this.setData({ submitting: true });
     if (this._editMode) {
       api
-        .modifyBooking(this._editTask.id, payload)
+        .modifyBooking(this.editTask().id, payload)
         .then(() => {
           this.setData({
             submitting: false,
@@ -420,7 +450,8 @@ Page({
             confirmText: '确认预约',
             success: (r) => {
               if (r.confirm) {
-                this.doSubmit({ ...payload, confirm_locked: true });
+                payload.confirm_locked = true;   // 就地补标记，不用对象展开（真机兼容）
+                this.doSubmit(payload);
               } else {
                 this.setData({ submitting: false });
               }
@@ -455,7 +486,8 @@ Page({
   okConfirm() {
     if (this._editMode) {
       this.exitEditMode();
-      wx.switchTab({ url: '/pages/my-bookings/index' });
+      // my-bookings 不在 tabBar（从「我的」页进入），必须 navigateTo，switchTab 会静默失败
+      wx.navigateTo({ url: '/pages/my-bookings/index' });
       return;
     }
     this.setData({ okShow: false, step: 0, slotIndex: -1 });

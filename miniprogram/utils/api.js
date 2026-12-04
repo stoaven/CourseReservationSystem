@@ -62,6 +62,8 @@ const api = {
   coaches: (slotId) => get('/api/booking/coaches', { slot_id: slotId }),
   // 静默模式：错误由预约页用自定义弹窗展示
   submitBooking: (payload) => post('/api/booking', payload, { silent: true }),
+
+  modifyBooking: (id, data) => post(`/api/booking/${id}/modify`, data),
   myBookings: (params) => get('/api/booking/mine', params),
   cancelBooking: (id, reason) => post(`/api/booking/${id}/cancel`, { reason }),
 

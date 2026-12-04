@@ -17,6 +17,12 @@ from app.services import scheduling as scheduling_service
 router = APIRouter(prefix="/booking", tags=["约课"])
 
 
+class BookingModify(BaseModel):
+    time_slot_id: int
+    boat_type_id: int
+    coach_id: int | None = None
+
+
 class BookingCreate(BaseModel):
     time_slot_id: int
     boat_type_id: int
@@ -196,6 +202,29 @@ def my_bookings(
 ):
     """我的约课，按今天 / 即将到来 / 历史分组。"""
     return ok({"groups": booking_service.my_bookings(db, member)})
+
+
+@router.post("/{booking_id}/modify")
+def modify_my_booking(
+    booking_id: int,
+    payload: BookingModify,
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """会员修改自己的预约（时段/艇型/教练）。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise NotFound("预约不存在")
+    result = booking_service.modify_booking(
+        db,
+        booking,
+        actor=member,
+        time_slot_id=payload.time_slot_id,
+        boat_type_id=payload.boat_type_id,
+        coach_id=payload.coach_id,
+    )
+    db.commit()
+    return ok(result)
 
 
 @router.post("/{booking_id}/cancel")

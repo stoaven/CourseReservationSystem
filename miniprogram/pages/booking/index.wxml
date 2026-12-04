@@ -52,13 +52,13 @@
   <view class="actions">
     <view wx:if="{{step > 0}}" class="ghost-btn" bindtap="prev">上一步</view>
     <view wx:if="{{step < 3}}" class="primary-btn" bindtap="next">下一步</view>
-    <view wx:else class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '预约'}}</view>
+    <view wx:else class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '预约')}}</view>
   </view>
 
   <!-- 确认预约弹层 -->
   <view wx:if="{{confirmShow}}" class="confirm-mask" catchtap="cancelConfirm">
     <view class="confirm-card" catchtap="noop">
-      <view class="confirm-title">预约信息</view>
+      <view class="confirm-title">{{editBookingId ? "修改预约" : "预约信息"}}</view>
       <view class="confirm-hero">
         <view class="hero-date">{{confirmDetail.dateText}}</view>
         <view class="hero-time">{{confirmDetail.timeText}}</view>
@@ -68,7 +68,7 @@
         <text class="confirm-value">{{item.value}}</text>
       </view>
       <view class="confirm-tip">{{confirmTip}}</view>
-      <view class="confirm-tip sub">确认后完成预约，可在「我的约课」中查看</view>
+      <view class="confirm-tip sub">{{editBookingId ? "确认后完成修改，可在「我的约课」中查看" : "确认后完成预约，可在「我的约课」中查看"}}</view>
       <view class="confirm-actions">
         <view class="confirm-cancel" bindtap="cancelConfirm">取消</view>
         <view class="confirm-ok" bindtap="confirmBooking">确认</view>
@@ -88,7 +88,7 @@
   <!-- 预约成功弹窗：家族样式，点「知道了」回到步骤1 -->
   <view wx:if="{{okShow}}" class="err-mask" catchtap="noop">
     <view class="err-card" catchtap="noop">
-      <view class="err-title">预约成功</view>
+      <view class="err-title">{{editBookingId ? "修改成功" : "预约成功"}}</view>
       <view class="err-msg">{{okMsg}}</view>
       <view class="err-btn" bindtap="okConfirm">知道了</view>
     </view>

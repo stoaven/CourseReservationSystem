@@ -103,6 +103,20 @@ Page({
       .finally(() => this.setData({ loading: false }));
   },
 
+  /** 修改预约：点击即进入全局编辑状态并跳转约课页 */
+  onEdit(e) {
+    const d = e.currentTarget.dataset;
+    getApp().enterBookingEdit({
+      id: d.id,
+      date: d.date,
+      time_slot_id: Number(d.slot),
+      kind: d.kind,
+      boat_type_id: Number(d.type),
+      coach_id: d.coach ? Number(d.coach) : null
+    });
+    wx.switchTab({ url: '/pages/booking/index' });
+  },
+
   onCancel(e) {
     const { id, title } = e.currentTarget.dataset;
     this.setData({ cfmShow: true, cfmId: id, cfmTitle: title });

@@ -582,3 +582,84 @@ def test_single_cancel_message_inline_layout(world, db):
         f"{label} 私教课（教练：丙教练）已被取消。"
         "如有疑问请联系教练或俱乐部。"
     )
+
+
+def test_modify_booking_moves_slot(world, db):
+    """会员改期：新时段占用、旧时段释放，原预约行保留（历史可追溯）。"""
+    from app.models import TimeSlot
+
+    slot2 = TimeSlot(date=FUTURE, start_time=dt.time(10, 0), end_time=dt.time(12, 0))
+    db.add(slot2)
+    db.flush()
+    make_usage(db, slot2, world["types"])
+
+    r1 = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    booking = db.get(Booking, r1["booking_id"])
+    old_usage = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == world["slot"].id,
+            SlotBoatUsage.boat_type_id == world["types"]["2x"].id,
+        )
+    ).one()
+
+    booking_service.modify_booking(
+        db, booking, actor=world["member"],
+        time_slot_id=slot2.id, boat_type_id=world["types"]["2x"].id,
+    )
+    db.commit()
+    db.refresh(booking)
+    db.refresh(old_usage)
+
+    assert booking.time_slot_id == slot2.id
+    assert booking.boat_id is not None
+    assert old_usage.used == 0   # 旧时段已释放
+    new_usage = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == slot2.id,
+            SlotBoatUsage.boat_type_id == world["types"]["2x"].id,
+        )
+    ).one()
+    assert new_usage.used == 1   # 新时段已占用
+
+
+def test_modify_booking_rejects_unchanged_and_conflict(world, db):
+    """内容未变化 / 新时段已有自己的预约 → 拒绝修改。"""
+    from app.models import TimeSlot
+
+    slot2 = TimeSlot(date=FUTURE, start_time=dt.time(10, 0), end_time=dt.time(12, 0))
+    db.add(slot2)
+    db.flush()
+    make_usage(db, slot2, world["types"])
+
+    r1 = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    booking = db.get(Booking, r1["booking_id"])
+
+    # 内容未变化
+    try:
+        booking_service.modify_booking(
+            db, booking, actor=world["member"],
+            time_slot_id=world["slot"].id, boat_type_id=world["types"]["2x"].id,
+        )
+        raise AssertionError("应当抛出 Conflict")
+    except Conflict as e:
+        assert "未变化" in str(e)
+
+    # 自己在新时段已有另一条预约
+    booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=slot2.id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    try:
+        booking_service.modify_booking(
+            db, booking, actor=world["member"],
+            time_slot_id=slot2.id, boat_type_id=world["types"]["2x"].id,
+        )
+        raise AssertionError("应当抛出 Conflict")
+    except Conflict as e:
+        assert "该时段已有" in str(e)

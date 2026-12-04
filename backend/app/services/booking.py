@@ -10,7 +10,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.errors import Conflict, NotFound
+from app.errors import Conflict, Forbidden, NotFound
 from app.models import (
     ROLE_COACH,
     Boat,
@@ -362,6 +362,93 @@ def can_member_cancel(db: Session, booking: Booking, member: Member) -> tuple[bo
     return True, ""
 
 
+def modify_booking(
+    db: Session,
+    booking: Booking,
+    *,
+    actor: Member,
+    time_slot_id: int,
+    boat_type_id: int,
+    coach_id: int | None = None,
+) -> dict:
+    """会员修改自己的预约（时段/艇型/教练）。保持原预约行，历史可追溯。
+
+    校验与创建一致：策略窗口、本人该时段唯一、教练档期、库存占用。
+    先占新艇位再释放旧艇位（同一事务，任一步失败整体回滚）。
+    """
+    if booking.actual_user_id != actor.id:
+        raise Forbidden("这不是你的预约")
+    if booking.status != STATUS_BOOKED:
+        raise Conflict("该预约当前不可修改")
+    ok, hint = can_member_cancel(db, booking, actor)   # 修改与取消同一截止规则
+    if not ok:
+        raise Conflict(hint)
+
+    from app.services import scheduling as scheduling_service
+
+    slot = scheduling_service.get_slot(db, time_slot_id)
+    boat_type = db.get(BoatType, boat_type_id)
+    if boat_type is None:
+        raise NotFound("艇型不存在")
+
+    if (
+        slot.id == booking.time_slot_id
+        and boat_type_id == booking.boat_type_id
+        and (coach_id or None) == (booking.coach_id or None)
+    ):
+        raise Conflict("预约内容未变化")
+
+    scope = "private" if coach_id else "free"
+    policy = get_policy(db, scope)
+    hours = hours_until(slot)
+    if hours < policy.min_lead_hours:
+        raise Conflict(f"该时段需提前 {policy.min_lead_hours} 小时预约")
+    if hours > policy.max_horizon_days * 24:
+        raise Conflict(f"最多只能改到 {policy.max_horizon_days} 天内的课程")
+
+    member_service.assert_booking_allowed(actor, slot.date)
+
+    if coach_id is not None:
+        coach = db.get(Member, coach_id)
+        if coach is None or not coach.is_coach:
+            raise NotFound("教练不存在")
+        dup_coach = db.scalars(
+            select(Booking).where(
+                Booking.time_slot_id == time_slot_id,
+                Booking.coach_id == coach_id,
+                Booking.status.in_(ACTIVE_STATUSES),
+                Booking.id != booking.id,
+            )
+        ).first()
+        if dup_coach is not None:
+            raise Conflict("该教练在此时段已有私教安排，请选择其他教练或时段")
+
+    # 同一时段一人一条：排除本预约自身
+    dup = db.scalars(
+        select(Booking).where(
+            Booking.time_slot_id == time_slot_id,
+            Booking.actual_user_id == booking.actual_user_id,
+            Booking.status.in_(ACTIVE_STATUSES),
+            Booking.id != booking.id,
+        )
+    ).first()
+    if dup is not None:
+        raise Conflict("该时段已有一条约课，可先取消后再改约")
+
+    # 先占新艇位（失败即抛错，未动旧占用），再释放旧艇位
+    if not _acquire_boat_slot(db, time_slot_id, boat_type_id):
+        raise Conflict("该艇型已约满")
+    boat = allocate_boat(db, slot, boat_type_id)
+    release_boat_slot(db, booking)
+
+    booking.time_slot_id = slot.id
+    booking.boat_type_id = boat_type_id
+    booking.boat_id = boat.id
+    booking.coach_id = coach_id   # kind 为派生属性，由教练_id 推导
+    db.flush()
+    return {"booking_id": booking.id}
+
+
 def cancel_booking(
     db: Session,
     booking: Booking,
@@ -492,6 +579,8 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
         item = {
             "id": b.id,
             "time_slot_id": b.time_slot_id,
+            "boat_type_id": b.boat_type_id,
+            "coach_id": b.coach_id,
             "date": slot.date.isoformat(),
             "date_text": slot.date.isoformat(),
             "start_text": slot.start_time.strftime("%H:%M"),
