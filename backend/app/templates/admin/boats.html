@@ -273,6 +273,29 @@
       });
     });
 
+    // 弹窗打开时锁定背景滚动；点击非弹窗区域（遮罩）关闭；三个弹窗统一
+    ['boat-info-dialog', 'boat-edit-dialog', 'boat-create-dialog'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (!d) { return; }
+      d.addEventListener('open', function () {
+        document.body.style.overflow = 'hidden';
+        document.body.classList.add('dialog-lock');
+      });
+      d.addEventListener('close', function () {
+        document.body.style.overflow = '';
+        document.body.classList.remove('dialog-lock');
+      });
+      d.addEventListener('click', function (ev) {
+        if (ev.target === d) { d.close(); }   // 点遮罩=点 dialog 本身
+      });
+    });
+    // 弹窗打开期间拦截触摸拖动：防止拖动穿透带动背后页面（iOS overflow hidden 不彻底）
+    ['touchmove'].forEach(function (t) {
+      document.addEventListener(t, function (ev) {
+        if (document.body.classList.contains('dialog-lock')) { ev.preventDefault(); }
+      }, { passive: false, capture: true });
+    });
+
     // 详情弹窗「编辑」：关闭详情，打开该艇的编辑弹窗
     var editBtn = document.getElementById('boat-edit-btn');
     if (editBtn) {

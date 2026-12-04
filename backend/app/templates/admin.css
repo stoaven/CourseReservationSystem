@@ -404,3 +404,7 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .ops, .day-batch { white-space: normal; }
   .ops-group, .day-batch form.inline { flex-wrap: wrap; }
 }
+
+/* 弹窗打开时锁定背景：禁滚动链，防止弹窗上拖动带动背后页面 */
+body.dialog-lock { overflow: hidden; touch-action: none; }
+#boat-info-dialog, #boat-edit-dialog, #boat-create-dialog { overscroll-behavior: contain; }
