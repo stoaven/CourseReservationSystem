@@ -305,6 +305,8 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   body.side-open .side { transform: none; box-shadow: 4px 0 18px rgba(0, 0, 0, .28); }
   .side nav { display: block; overflow: visible; }
   .side nav a { white-space: normal; padding: 12px 20px; }
+  .side nav a.only-desktop { display: none; }   /* 移动端抽屉隐藏运营管理页 */
+
   .who { border-top: 1px solid #2a5a7d; padding: 14px 20px 0; }
 
   /* 遮罩：抽屉打开时盖住内容，点击关闭 */
