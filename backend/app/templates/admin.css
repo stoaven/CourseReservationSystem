@@ -220,8 +220,11 @@ button.ghost[disabled] {
 .only-mobile { display: none; }
 
 /* 逐条艇台账（移动端）：一艇一卡 */
+/* 台账底部的新增艇按钮 */
+.boat-add { margin-top: 14px; width: 100%; padding: 10px 14px; }
+
 .boat-card {
-  background: #fff; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+  background: #fff; border-radius: 10px; padding: 12px 0px; margin-bottom: 10px;
   box-shadow: 0 1px 3px rgba(15, 61, 92, .05);
 }
 .bc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -253,6 +256,8 @@ button.ghost[disabled] {
   opacity: 0; border: 0; padding: 0; margin: 0;
 }
 .bc-form input[type="text"] { height: 42px; }   /* 与日期框同高 */
+.bc-del { margin-top: 8px; }
+.bc-del button { width: 100%; }
 .bc-form button { width: 100%; }
 
 /* 今日约课：移动端一行一条（会员 + 类型艇型 + 状态胶囊）；时段分块头复用 day-band */

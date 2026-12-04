@@ -23,8 +23,8 @@
   {# 桌面：表格 #}
   <div class="only-desktop">
   <table class="table-aligned">
-    <colgroup><col style="width:15%"><col style="width:25%"><col style="width:20%"><col style="width:40%"></colgroup>
-    <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th></tr>
+    <colgroup><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:38%"><col style="width:20%"></colgroup>
+    <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th><th class="ops">操作</th></tr>
     {% for r in rows %}
     {% set b = r.boat %}
     <tr>
@@ -36,6 +36,12 @@
           <input type="date" name="date" value="{{ today }}" style="width:150px">
           <input type="text" name="reason" placeholder="原因" style="width:110px">
           <button type="submit">标记不可用</button>
+        </form>
+      </td>
+      <td class="ops">
+        <form class="inline" method="post" action="/admin/boats/{{ b.id }}/delete"
+              onsubmit="return confirm('确定删除 {{ b.code }}？')">
+          <button class="ghost" type="submit">删除</button>
         </form>
       </td>
     </tr>
@@ -66,11 +72,42 @@
         <input type="text" name="reason" placeholder="原因（可选）">
         <button type="submit">标记不可用</button>
       </form>
+      <form class="bc-del" method="post" action="/admin/boats/{{ b.id }}/delete"
+            onsubmit="return confirm('确定删除 {{ b.code }}？')">
+        <button class="ghost" type="submit">删除该艇</button>
+      </form>
     </div>
     {% endfor %}
   </div>
   {% if not rows %}<div class="empty">暂无艇</div>{% endif %}
+  <button type="button" class="boat-add" onclick="document.getElementById('boat-create-dialog').showModal()">＋ 新增艇</button>
 </div>
+
+<dialog id="boat-create-dialog" class="edit-dialog">
+  <form method="post" action="/admin/boats/create" class="dialog-form">
+    <div class="dialog-head full">
+      <h2>新增艇</h2>
+      <button type="button" class="dialog-close"
+              onclick="document.getElementById('boat-create-dialog').close()">×</button>
+    </div>
+    <div class="full"><label>艇编号</label>
+      <input name="code" placeholder="如 1x-05" required style="width:100%">
+    </div>
+    <div class="full"><label>艇型</label>
+      <select name="boat_type_id" required style="width:100%">
+        {% for t in types %}<option value="{{ t.id }}">{{ t.code }} · {{ t.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="full"><label>备注（可选）</label>
+      <input name="note" placeholder="选填" style="width:100%">
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="ghost"
+              onclick="document.getElementById('boat-create-dialog').close()">取消</button>
+      <button type="submit">确定</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
   document.querySelectorAll('.bc-date-input').forEach(function (inp) {
