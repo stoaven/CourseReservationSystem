@@ -1,5 +1,6 @@
 const api = require('../../utils/api.js');
 const { clearToken, getToken } = require('../../utils/request.js');
+const { loadMedia } = require('../../utils/media.js');
 
 Page({
   data: {
@@ -39,8 +40,15 @@ Page({
     api
       .me()
       .then((data) => {
+        const member = data.member;
+        if (member && member.avatar_url) {
+          // 真机上 <image> 直连 http 局域网图片可能不显示，先展示再换本地临时文件
+          loadMedia(member.avatar_url, (local) => {
+            this.setData({ 'member.avatar_url': local });
+          });
+        }
         this.setData({
-          member: data.member,
+          member,
           isCoach: !!data.is_coach,
           loaded: true,
         });

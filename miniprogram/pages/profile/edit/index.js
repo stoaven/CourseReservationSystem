@@ -1,4 +1,5 @@
 const api = require('../../../utils/api.js');
+const { loadMedia, absMediaUrl } = require('../../../utils/media.js');
 
 const GENDER_OPTIONS = ['未填', '男', '女', '其他'];
 const GENDER_VALUES = ['', 'male', 'female', 'other'];
@@ -38,7 +39,7 @@ Page({
         const m = data.member;
         this.setData({
           loaded: true,
-          avatarUrl: m.avatar_url || '',
+          avatarUrl: absMediaUrl(m.avatar_url) || '',   // 占位；http 地址随后由 loadMedia 换成本地临时文件
           form: {
             name: m.name || '',
             nickname: m.nickname || m.name || '',
@@ -53,6 +54,10 @@ Page({
           genderIndex: { '': 0, male: 1, female: 2, other: 3 }[m.gender || ''] || 0,
           idTypeIndex: m.id_type === 'passport' ? 1 : 0
         });
+        // 真机上 <image> 直连 http 局域网图片可能不显示，下载完成后替换为本地临时文件
+        if (m.avatar_url && absMediaUrl(m.avatar_url).indexOf('http://') === 0) {
+          loadMedia(m.avatar_url, (local) => this.setData({ avatarUrl: local }));
+        }
       })
       .catch(() => {
         wx.showToast({ title: '加载失败', icon: 'none' });
@@ -110,7 +115,9 @@ Page({
           .then((d) => {
             wx.hideLoading();
             wx.showToast({ title: '头像已更新', icon: 'success' });
-            this.setData({ avatarUrl: d.avatar_url });
+            // 先占位再换本地临时文件（真机 http 图片兼容）
+            this.setData({ avatarUrl: absMediaUrl(d.avatar_url) });
+            loadMedia(d.avatar_url, (local) => this.setData({ avatarUrl: local }));
           })
           .catch((e) => {
             wx.hideLoading();
