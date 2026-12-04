@@ -69,7 +69,7 @@
               <text class="t-end">{{bk.end_text}}</text>
             </view>
             <view class="session-body">
-              <view class="session-main">私教课 · {{bk.boat_type_name}}</view>
+              <view class="session-main">{{bk.boat_type_name}} · 私教课</view>
               <view class="session-sub">学员 {{bk.student_name}}</view>
             </view>
             <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
@@ -91,7 +91,7 @@
               <text class="t-end">{{bk.end_text}}</text>
             </view>
             <view class="session-body">
-              <view class="session-main">{{bk.kind_text}} · {{bk.boat_type_name}}</view>
+              <view class="session-main">{{bk.boat_type_name}} · {{bk.kind_text}}</view>
               <view wx:if="{{bk.coach_name}}" class="session-sub">教练 {{bk.coach_name}}</view>
             </view>
             <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
