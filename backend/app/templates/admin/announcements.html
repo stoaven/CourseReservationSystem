@@ -4,21 +4,22 @@
 {% block content %}
 <h2>发布公告</h2>
 <div class="panel">
-  <form method="post" action="/admin/announcements" class="grid" style="flex-direction:column;align-items:stretch">
-    <div><label>标题</label><input name="title" required></div>
-    <div><label>正文</label><textarea name="body" required></textarea></div>
-    <div><label>范围</label>
-      <select name="scope_type">
-        <option value="all">全体</option>
-        <option value="by_coach">仅教练</option>
-        <option value="by_boat_type">按艇型（带标签）</option>
-      </select>
+  <form method="post" action="/admin/announcements" class="ann-form">
+    <label class="ann-label">标题</label>
+    <input name="title" class="ann-input" required>
+    <label class="ann-label">正文</label>
+    <textarea name="body" class="ann-input" required></textarea>
+    <label class="ann-label">范围</label>
+    <select name="scope_type" class="ann-input">
+      <option value="all">全体</option>
+      <option value="by_coach">仅教练</option>
+      <option value="by_boat_type">按艇型（带标签）</option>
+    </select>
+    <div class="ann-checks">
+      <label class="ann-check"><input type="checkbox" name="pinned" value="1"> 置顶</label>
+      <label class="ann-check"><input type="checkbox" name="strong_alert" value="1"> 强提醒（下次登录弹出）</label>
     </div>
-    <div>
-      <label><input type="checkbox" name="pinned" value="1"> 置顶</label>
-      <label><input type="checkbox" name="strong_alert" value="1"> 强提醒（下次登录弹出）</label>
-    </div>
-    <div><button type="submit">发布</button></div>
+    <button type="submit" class="ann-submit">发布</button>
   </form>
 </div>
 

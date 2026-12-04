@@ -99,6 +99,27 @@ label { font-size: 12px; color: #5a6b7d; }
 /* 编辑/新增弹窗：整体高度约为屏幕的 2/3（只在 [open] 时设置 display，避免关闭态常驻显示） */
 
 
+/* ── 公告发布表单：标签在上、控件通栏、复选框横排 ── */
+.ann-form { display: flex; flex-direction: column; }
+.ann-label { font-size: 13px; color: #5a6b7d; margin: 14px 0 6px; }
+.ann-form .ann-label:first-child { margin-top: 0; }
+.ann-input {
+  width: 100%; height: 42px; box-sizing: border-box;
+  border: 1px solid #d5dde3; border-radius: 5px; background: #fff;
+  color: #1f2d3d; font-size: 16px; font-family: inherit; padding: 0 12px;
+}
+textarea.ann-input { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; }
+.ann-checks { display: flex; gap: 24px; margin-top: 16px; }
+.ann-check { display: flex; align-items: center; gap: 6px;
+             font-size: 14px; color: #1f2d3d; }
+.ann-check input[type="checkbox"] { width: 16px; height: 16px; margin: 0;
+                                    accent-color: #0f3d5c; }
+.ann-submit {
+  margin-top: 18px; width: 100%; height: 44px;
+  border: 0; border-radius: 5px; background: #0f3d5c; color: #fff;
+  font-size: 16px; cursor: pointer;
+}
+
 /* ── 成员管理：列表工具条与弹窗排版 ── */
 .list-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .search-form { display: flex; gap: 10px; flex: 1; }
