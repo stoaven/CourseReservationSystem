@@ -403,7 +403,7 @@ def cancel_booking(
             member_id,
             message_service.BOOKING_CANCELLED,
             "你的预约已被取消",
-            f"以下训练已被取消：\n\n{line}。\n\n如有疑问请联系{coach_name or '俱乐部'}",
+            f"以下训练已被取消：{line}。如有疑问请联系教练或俱乐部。",
             ref_id=booking.id,
         )
     db.flush()
@@ -417,9 +417,10 @@ def cancel_bookings(
     by_staff: Member,
     reason: str | None = None,
 ) -> dict:
-    """批量取消：教练与运营可用。按会员聚合生成系统消息。"""
+    """批量取消：教练与运营可用。每条取消记录单独生成一条系统通知。"""
     bookings = db.scalars(select(Booking).where(Booking.id.in_(booking_ids))).all()
-    affected: dict[int, list[str]] = {}
+    notified: set[int] = set()
+    cancelled = 0
     for b in bookings:
         if b.status != STATUS_BOOKED:
             continue
@@ -431,7 +432,16 @@ def cancel_bookings(
             c = db.get(Member, b.coach_id)
             if c:
                 line += f"（教练：{c.nickname or c.name}）"
-        affected.setdefault(member_id, []).append(line + "。")
+        if member_id:
+            message_service.create_system_message(
+                db,
+                member_id,
+                message_service.BOOKING_CANCELLED,
+                "你的预约已被取消",
+                f"以下训练已被取消：{line}。如有疑问请联系教练或俱乐部。",
+                ref_id=b.id,
+            )
+            notified.add(member_id)
         b.status = STATUS_CANCELLED
         b.cancelled_user_id = b.actual_user_id
         b.cancelled_boat_id = b.boat_id
@@ -440,22 +450,11 @@ def cancel_bookings(
         b.cancel_reason = reason or "教练取消"
         b.cancelled_by = by_staff.id
         release_boat_slot(db, b)
-
-    for member_id, slots in affected.items():
-        message_service.create_system_message(
-            db,
-            member_id,
-            message_service.BOOKING_CANCELLED,
-            "你的预约已被取消",
-            "以下训练已被取消：\n\n"
-            + "\n".join(slots)
-            + "\n\n如有疑问请联系教练或俱乐部",
-            ref_id=None,
-        )
+        cancelled += 1
     db.flush()
     return {
-        "cancelled": sum(len(v) for v in affected.values()),
-        "affected_members": len(affected),
+        "cancelled": cancelled,
+        "affected_members": len(notified),
     }
 
 

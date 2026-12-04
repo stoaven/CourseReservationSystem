@@ -72,7 +72,7 @@ Page({
     } else if (item) {
       api.readAnnouncement(item.id).catch(() => {});
     }
-    // 公告关闭后若还有待展示的约课变动提醒，接着弹出
+    // 公告关闭后若还有待展示的预约变动提醒，接着弹出
     this.tryShowNotices();
   },
 
@@ -98,11 +98,13 @@ Page({
     if (this.data.showAlert) return;    // 已有覆盖层在展示
     const items = this._pendingNotices || [];
     if (!items.length) return;
-    this._pendingNotices = [];
-    this._noticeIds = items.map((m) => m.id);
+    // 每条取消记录单独提醒一次：一次只弹一条，关闭后接续下一条
+    const first = items[0];
+    this._pendingNotices = items.slice(1);
+    this._noticeIds = [first.id];
     this.setData({
       showAlert: true,
-      alertItem: { title: '约课变动提醒', body: items.map((m) => m.body).join('\n') },
+      alertItem: { title: '预约变动提醒', body: first.body },
     });
   },
 

@@ -126,9 +126,9 @@ def test_system_message_of_other_member_is_not_visible(client, db):
     assert resp.json()["data"]["unread"] == 0
 
 
-# ---------------------------------------------------------------- 6.2 聚合去重
-def test_batch_cancel_merges_messages_per_member(db):
-    """13 条预约涉及 11 名会员，只生成 11 条系统消息。"""
+# ---------------------------------------------------------------- 6.2 逐条通知
+def test_batch_cancel_sends_one_message_per_booking(db):
+    """13 条预约逐条通知：每条取消记录一条消息，不按会员合并。"""
     world = _cancel_world(db)
 
     result = booking_service.cancel_bookings(
@@ -140,23 +140,32 @@ def test_batch_cancel_merges_messages_per_member(db):
     msgs = db.scalars(
         select(Message).where(Message.type == message_service.BOOKING_CANCELLED)
     ).all()
-    assert len(msgs) == 11
+    assert len(msgs) == 13
+    # 每条消息只覆盖一条取消记录，版式与图一致
+    for m in msgs:
+        assert m.body.count("以下训练已被取消：") == 1
+        assert m.body.endswith("如有疑问请联系教练或俱乐部。")
+        assert "\n" not in m.body
 
 
-def test_member_with_two_bookings_gets_one_merged_message(db):
-    """同一会员在同一批操作中受多项变更时合并为一条消息，并列出全部时段。"""
+def test_member_with_two_bookings_gets_two_messages(db):
+    """同一会员两条预约被批量取消时收到两条独立通知（每条记录一条）。"""
     world = _cancel_world(db)
     booking_service.cancel_bookings(
         db, [b.id for b in world["bookings"]], by_staff=world["coach"]
     )
 
-    merged_member = world["members"][0]
+    twice_member = world["members"][0]  # 在两个时段各有一条
     mine = db.scalars(
-        select(Message).where(Message.member_id == merged_member.id)
+        select(Message).where(Message.member_id == twice_member.id)
     ).all()
-    assert len(mine) == 1
-    assert "08:00" in mine[0].body
-    assert "10:00" in mine[0].body
+    assert len(mine) == 2
+    bodies = [m.body for m in mine]
+    assert any("08:00" in b for b in bodies)
+    assert any("10:00" in b for b in bodies)
+    # 每条消息只提到一个时段
+    for b in bodies:
+        assert b.count("以下训练已被取消：") == 1
 
     single_member = world["members"][7]
     theirs = db.scalars(
@@ -413,7 +422,7 @@ def test_batch_cancel_announcement_is_a_separate_record(client, db):
     assert anns[0].scope_type == "all"
 
     msgs = db.scalars(select(Message)).all()
-    assert len(msgs) == 11
+    assert len(msgs) == 13  # 每条取消记录一条通知
     # 两者互不合并：系统消息里没有公告标题
     assert all(m.title != "停训公告" for m in msgs)
 
@@ -424,5 +433,5 @@ def test_batch_cancel_announcement_is_a_separate_record(client, db):
     assert "停训公告" in titles
 
     resp = client.get("/api/messages", headers=_auth(member))
-    assert len(resp.json()["data"]["items"]) == 1
-    assert resp.json()["data"]["unread"] == 1
+    assert len(resp.json()["data"]["items"]) == 2  # 该会员两条预约 → 两条通知
+    assert resp.json()["data"]["unread"] == 2      # 均未读

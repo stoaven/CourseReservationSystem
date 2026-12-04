@@ -499,8 +499,8 @@ def test_coach_cancels_single_booking(client, club):
     assert len(msgs) == 1
 
 
-def test_coach_batch_cancel_aggregates_messages_per_member(client, club):
-    """批量取消：同会员的多条取消合并为一条系统消息，艇位全部释放。"""
+def test_coach_batch_cancel_sends_one_message_per_booking(client, club):
+    """批量取消：每条取消记录单独一条系统消息，艇位全部释放。"""
     db = club["db"]
     member = _member(db, name="张三", phone="13800000001")
     other = _member(db, name="李四", phone="13800000002")
@@ -529,9 +529,10 @@ def test_coach_batch_cancel_aggregates_messages_per_member(client, club):
             Message.type == message_service.BOOKING_CANCELLED,
         )
     ).all()
-    assert len(mine) == 1
-    assert "08:00" in mine[0].body
-    assert "10:00" in mine[0].body
+    assert len(mine) == 2  # 张三两条预约 → 两条独立通知
+    assert all(m.body.count("以下训练已被取消：") == 1 for m in mine)
+    assert any("08:00" in m.body for m in mine)
+    assert any("10:00" in m.body for m in mine)
 
     theirs = db.scalars(
         select(Message).where(
