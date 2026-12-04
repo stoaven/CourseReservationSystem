@@ -514,7 +514,7 @@ def test_cancel_message_includes_kind_and_coach(world, db):
 
 
 def test_batch_cancel_message_multiline_layout(world, db):
-    """批量取消通知排版：标题行、空行、逐条一行（句号结尾）、空行、落款（无句号）。"""
+    """批量取消通知排版：逐条一行（句号结尾），末行落款「如有疑问请联系教练或俱乐部。」。"""
     coach = make_member(db, name="教练张", phone="13900000040", is_coach=True,
                         nickname="张野")
     r1 = booking_service.submit_booking(
@@ -546,18 +546,16 @@ def test_batch_cancel_message_multiline_layout(world, db):
         )
     ).all()
     assert len(msgs) == 1
-    lines = msgs[0].body.split("\n")
     label1 = f"{FUTURE.isoformat()} {world['slot'].start_time.strftime('%H:%M')}"
-    assert lines[0] == "以下训练已被取消："
-    assert lines[1] == ""
-    assert f"{label1} 私教课（教练：张野）。" in lines
-    assert f"{FUTURE.isoformat()} 14:30 自由训练。" in lines
-    assert lines[-2] == ""
-    assert lines[-1] == "如有疑问请联系教练或俱乐部"
+    assert msgs[0].body == (
+        f"{label1} 私教课（教练：张野）。\n"
+        f"{FUTURE.isoformat()} 14:30 自由训练。\n"
+        "如有疑问请联系教练或俱乐部。"
+    )
 
 
 def test_single_cancel_message_multiline_layout(world, db):
-    """单条取消通知同一排版；落款带教练名。"""
+    """单条取消通知排版：一行「{时段} {类型}（教练：X）已被取消。」+ 落款。"""
     coach = make_member(db, name="教练丙", phone="13900000042", is_coach=True,
                         nickname="丙教练")
     result = booking_service.submit_booking(
@@ -579,5 +577,5 @@ def test_single_cancel_message_multiline_layout(world, db):
     ).first()
     label = f"{FUTURE.isoformat()} {world['slot'].start_time.strftime('%H:%M')}"
     assert msg.body == (
-        f"以下训练已被取消：\n\n{label} 私教课（教练：丙教练）。\n\n如有疑问请联系丙教练"
+        f"{label} 私教课（教练：丙教练）已被取消。\n如有疑问请联系教练或俱乐部。"
     )
