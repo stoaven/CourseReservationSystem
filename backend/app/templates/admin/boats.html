@@ -80,33 +80,36 @@
 
 <h2>逐条艇台账</h2>
 <div class="panel">
-  {# 桌面：表格（含标记不可用与删除操作列） #}
+  {# 桌面：按艇型分块的表格（每行 删除/编辑） #}
   <div class="only-desktop">
-  <table class="table-aligned">
-    <colgroup><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:38%"><col style="width:20%"></colgroup>
-    <tr><th>编号</th><th>艇型</th><th>状态</th><th>标记不可用日期</th><th class="ops">操作</th></tr>
-    {% for r in rows %}
-    {% set b = r.boat %}
-    <tr>
-      <td>{{ b.code }}</td>
-      <td>{{ r.type_code }}</td>
-      <td>{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</td>
-      <td>
-        <form class="inline" method="post" action="/admin/boats/{{ b.id }}/unavailable">
-          <input type="date" name="date" value="{{ today }}" style="width:150px">
-          <input type="text" name="reason" placeholder="原因" style="width:110px">
-          <button type="submit">标记不可用</button>
-        </form>
-      </td>
-      <td class="ops">
-        <form class="inline" method="post" action="/admin/boats/{{ b.id }}/delete"
-              onsubmit="return confirm('确定删除 {{ b.code }}？')">
-          <button class="ghost" type="submit">删除</button>
-        </form>
-      </td>
-    </tr>
+    {% for type_code, group in rows | groupby(attribute='type_code') %}
+    <div class="day-band">
+      <span class="day-name">{{ type_code }}</span>
+      <span class="day-count">{{ group | length }} 条</span>
+    </div>
+    <table class="table-aligned">
+      <colgroup><col style="width:30%"><col style="width:30%"><col style="width:40%"></colgroup>
+      <tr><th>编号</th><th>状态</th><th class="ops">操作</th></tr>
+      {% for r in group %}
+      {% set b = r.boat %}
+      <tr data-id="{{ b.id }}" data-code="{{ b.code }}"
+          data-type-id="{{ b.boat_type_id }}" data-status="{{ b.status }}"
+          data-note="{{ b.note or '' }}">
+        <td>{{ b.code }}</td>
+        <td>{{ '可用' if b.status == 'in_service' else ('停用' if b.status == 'retired' else b.status) }}</td>
+        <td class="ops">
+          <div class="ops-group">
+            <button class="ghost" type="button" onclick="boatEditRow(this.closest('tr'))">编辑</button>
+            <form class="inline" method="post" action="/admin/boats/{{ b.id }}/delete"
+                  onsubmit="return confirm('确定删除 {{ b.code }}？')">
+              <button class="ghost" type="submit">删除</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
     {% endfor %}
-  </table>
   </div>
   {# 移动端：按艇型号分块，点行弹详情（实现方式与成员列表完全一致） #}
   <div class="only-mobile">
@@ -211,7 +214,7 @@
   <p class="bcd-tip">确定删除 <span id="boat-del-code" class="bcd-code-em"></span> ？删除后不可恢复。</p>
   <div class="bcd-actions">
     <button type="button" class="ghost" onclick="document.getElementById('boat-del-dialog').close()">取消</button>
-    <button type="button" id="boat-del-ok">确定删除</button>
+    <button type="button" id="boat-del-ok">确定</button>
   </div>
 </dialog>
 
@@ -333,18 +336,38 @@
       if (delForm) { delForm.submit(); }
     });
 
+    // 行数据 → 编辑弹窗回填并打开（桌面行编辑按钮 / 移动详情编辑按钮通用）
+    function boatEditPrefill(code, typeId, status, note, boatId) {
+      document.getElementById('be-code').value = code;
+      setDdValue('be-type', String(typeId || ''));
+      setDdValue('be-status', status || 'in_service');
+      document.getElementById('be-note').value = note || '';
+      document.getElementById('boat-edit-form').action = '/admin/boats/' + boatId + '/edit';
+      document.getElementById('boat-edit-dialog').showModal();
+    }
+    window.boatEditRow = function (tr) {
+      boatEditPrefill(
+        tr.getAttribute('data-code'),
+        tr.getAttribute('data-type-id'),
+        tr.getAttribute('data-status'),
+        tr.getAttribute('data-note'),
+        tr.getAttribute('data-id')
+      );
+    };
+
     // 详情弹窗「编辑」：关闭详情，打开该艇的编辑弹窗并回填
     var editBtn = document.getElementById('boat-edit-btn');
     if (editBtn) {
       editBtn.addEventListener('click', function () {
         if (!currentBoatData) { return; }
-        document.getElementById('be-code').value = currentBoatData['编号'];
-        setDdValue('be-type', String(currentBoatData['_type_id'] || ''));
-        setDdValue('be-status', currentBoatData['_status'] || 'in_service');
-        document.getElementById('be-note').value = currentBoatData['_note'] || '';
-        document.getElementById('boat-edit-form').action = '/admin/boats/' + currentBoatId + '/edit';
         dlg.close();
-        document.getElementById('boat-edit-dialog').showModal();
+        boatEditPrefill(
+          currentBoatData['编号'],
+          currentBoatData['_type_id'],
+          currentBoatData['_status'],
+          currentBoatData['_note'],
+          currentBoatId
+        );
       });
     }
   })();
