@@ -24,14 +24,18 @@ Page({
   },
 
   fetchList() {
-    this.setData({ loading: true });
+    // 仅首次加载显示加载占位；切 tab 回来时保留旧内容静默刷新，避免整页跳闪
+    if (!this._inited) { this.setData({ loading: true }); }
     return api
       .messages({ limit: 100 })
       .then((data) => {
         this.setData({ list: data.items || [], unread: data.unread || 0 });
       })
       .catch(() => {})
-      .finally(() => this.setData({ loading: false }));
+      .finally(() => {
+        this._inited = true;
+        this.setData({ loading: false });
+      });
   },
 
   onTap(e) {

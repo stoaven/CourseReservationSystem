@@ -39,7 +39,8 @@ Page({
   },
 
   fetchList() {
-    this.setData({ loading: true });
+    // 仅首次加载显示加载占位；切 tab 回来时保留旧内容静默刷新，避免整页跳闪
+    if (!this._inited) { this.setData({ loading: true }); }
     return api
       .announcements({ limit: 50 })
       .then((data) => {
@@ -48,7 +49,10 @@ Page({
         this.checkStrongAlert(list);
       })
       .catch(() => {})
-      .finally(() => this.setData({ loading: false }));
+      .finally(() => {
+        this._inited = true;
+        this.setData({ loading: false });
+      });
   },
 
   /** 强提醒公告：登录后以覆盖层提示一次（安全须知层优先） */

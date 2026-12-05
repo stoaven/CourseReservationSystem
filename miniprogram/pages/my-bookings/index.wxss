@@ -112,6 +112,13 @@
   padding: 8rpx 4rpx;
   flex-shrink: 0;
 }
+/* 已过修改/取消截止：占位提示（不显示按钮时说明原因），弱化灰 */
+.lock-hint {
+  font-size: 24rpx;
+  color: #9aa7b2;
+  padding: 8rpx 4rpx;
+  flex-shrink: 0;
+}
 
 /* ── 组内按日期分块 ── */
 .date-chip {

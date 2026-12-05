@@ -28,7 +28,10 @@ Page({
       this.setData({ member: null, loaded: true, loadFailed: false, isCoach: false });
       return;
     }
-    this.setData({ loaded: false, loadFailed: false });
+    // 仅首次加载显示加载占位；切 tab 回来时保留旧内容静默刷新，避免整页跳闪
+    if (!this._inited) {
+      this.setData({ loaded: false, loadFailed: false });
+    }
     this.fetchProfile();
   },
 
@@ -52,6 +55,7 @@ Page({
           isCoach: !!data.is_coach,
           loaded: true,
         });
+        this._inited = true;
         this.fetchRecent();
         if (data.is_coach) {
           this.fetchCoachBookings();
@@ -62,6 +66,7 @@ Page({
       .catch(() => {
         // 请求失败（网络不可达或 401 后令牌被清除）：给出重试入口
         this.setData({ member: null, loaded: true, loadFailed: true, isCoach: false });
+        this._inited = true;
       });
   },
 
