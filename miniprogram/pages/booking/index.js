@@ -254,13 +254,14 @@ Page({
   onKindChange(e) {
     const index = Number(e.currentTarget.dataset.index);
     const type = this.data.types[index];
-    // 锁定项不可选：自由艇转私教仅艇长；私教艇不可改回自由
-    if (type.key === 'private' && this.data.boatNature === 'free' && !this.data.isMeCaptain) {
-      wx.showToast({ title: '转私教课需由艇长操作', icon: 'none' });
+    // 私教课用艇：形式整体锁定（两个选项都不可选）
+    if (this.data.boatNature === 'private') {
+      wx.showToast({ title: '私教课用艇，形式为私教课', icon: 'none' });
       return;
     }
-    if (type.key === 'free' && this.data.boatNature === 'private') {
-      wx.showToast({ title: '私教课用艇不可改回自由训练', icon: 'none' });
+    // 自由艇转私教仅艇长可发起
+    if (type.key === 'private' && this.data.boatNature === 'free' && !this.data.isMeCaptain) {
+      wx.showToast({ title: '转私教课需由艇长操作', icon: 'none' });
       return;
     }
     const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
@@ -379,6 +380,8 @@ Page({
           boatNature: seatMap.nature,
           isMeCaptain: !!seatMap.is_me_captain,
           coachLocked: seatMap.nature === 'private',
+          // 私教课用艇：形式默认锁定为私教课
+          typeIndex: seatMap.nature === 'private' ? 1 : this.data.typeIndex,
         });
       })
       .catch(() => {});
