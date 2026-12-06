@@ -387,7 +387,7 @@ Page({
     for (var i = 0; i < seats.length; i++) {
       if (i === myIdx) { continue; }
       if (!seats[i].occupied) {
-        opts.push({ key: String(seats[i].seat_no), label: seats[i].seat_no + ' 号座' });
+        opts.push({ key: String(seats[i].seat_no), label: '#' + seats[i].seat_no });
       }
     }
     opts.push({ key: 'follow', label: '跟船（教练乘保障船，不占座位）' });
