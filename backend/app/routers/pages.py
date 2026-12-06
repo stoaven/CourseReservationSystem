@@ -91,25 +91,39 @@ def index(
     ) or 0
     boat_count = db.scalar(select(func.count(Boat.id))) or 0
     unread = message_service.unread_count(db, staff.id)
-    # 今日约课明细：按可预约时段分块，块内按预约顺序
+    # 今日约课明细：按可预约时段分块，块内按艇号分块（座位级拼艇视图）
     today_groups = []
     for s in slots:
         bookings = db.scalars(
-            select(Booking).where(Booking.time_slot_id == s.id).order_by(Booking.id)
+            select(Booking)
+            .where(Booking.time_slot_id == s.id)
+            .order_by(Booking.boat_id, Booking.seat_no, Booking.id)
         ).all()
         rows = []
+        boat_groups = []
+        bg = None
         for b in bookings:
             bt = db.get(BoatType, b.boat_type_id)
-            rows.append(
-                {
-                    "member_name": b.actual_name,
-                    "course_type": "私教课" if b.coach_id else "自由训练",
-                    "boat_type": bt.name if bt else "",
-                    "status_text": booking_service._status_text(b.status),
-                }
-            )
+            boat = db.get(Boat, b.boat_id) if b.boat_id else None
+            row = {
+                "member_name": b.actual_name,
+                "course_type": "私教课" if b.coach_id else "自由训练",
+                "boat_type": bt.name if bt else "",
+                "boat_code": boat.code if boat else "",
+                "seat_no": b.seat_no,
+                "status_text": booking_service._status_text(b.status),
+            }
+            rows.append(row)
+            if boat is None:
+                continue
+            if bg is None or bg["boat_code"] != boat.code:
+                bg = {"boat_code": boat.code, "rows": []}
+                boat_groups.append(bg)
+            bg["rows"].append(row)
         if rows:
-            today_groups.append({"slot": s, "rows": rows})
+            today_groups.append(
+                {"slot": s, "rows": rows, "boat_groups": boat_groups}
+            )
     return _render(
         request,
         "admin/index.html",
@@ -908,6 +922,12 @@ def attendance(
             checker = db.get(Member, b.checked_in_by) if b.checked_in_by else None
             bt = db.get(BoatType, b.boat_type_id)
             coach = db.get(Member, b.coach_id) if b.coach_id else None
+            _boat = db.get(Boat, b.boat_id) if b.boat_id else None
+            boat_label = (
+                f"{_boat.code} · #{b.seat_no}"
+                if _boat is not None and b.seat_no
+                else (_boat.code if _boat is not None else "")
+            )
             row = {
                 "booking": b,
                 "slot": slot,
@@ -915,6 +935,7 @@ def attendance(
                 "course_type": "私教课" if b.coach_id else "自由训练",
                 "coach_name": coach.name if coach else "",
                 "boat_type": bt.name if bt else "",
+                "boat_label": boat_label,
                 "status_text": booking_service._status_text(b.status),
                 "checker_name": checker.name if checker else "",
             }

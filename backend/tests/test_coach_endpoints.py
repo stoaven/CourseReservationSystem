@@ -59,8 +59,8 @@ def club(db):
     }
 
 
-def _book(club, member, boat_code="1x", boat_no=1, slot=None, coach_id=None):
-    """直接落一条预约并同步占用库存。"""
+def _book(club, member, boat_code="1x", boat_no=1, slot=None, coach_id=None, seat_no=1):
+    """直接落一条预约并同步占用库存（座位级：默认 1 号座）。"""
     db = club["db"]
     slot = slot or club["slot_a"]
     boat_type = club["types"][boat_code]
@@ -69,6 +69,7 @@ def _book(club, member, boat_code="1x", boat_no=1, slot=None, coach_id=None):
         time_slot_id=slot.id,
         boat_type_id=boat_type.id,
         boat_id=boat.id,
+        seat_no=seat_no,
         coach_id=coach_id,
         actual_user_id=member.id,
         actual_name=member.name,
@@ -196,9 +197,10 @@ def test_rollcall_lists_free_boats(client, club):
     resp = client.get(
         f"/api/coach/slots/{club['slot_a'].id}/rollcall", headers=_auth(club["coach"])
     )
-    codes = [b["boat_code"] for b in resp.json()["data"]["free_boats"]]
-    assert "1x-01" not in codes
-    assert "1x-02" in codes
+    data = {b["boat_code"]: b for b in resp.json()["data"]["free_boats"]}
+    # 座位级语义：满员艇（1x-01 已占 1/1 座）不在候选，有空位的艇都在
+    assert "1x-01" not in data
+    assert "1x-02" in data and data["1x-02"]["free_seats"] == 1
 
 
 def test_rollcall_rejected_when_no_coach_present(client, club):
@@ -344,7 +346,9 @@ def test_adjust_moves_booking_to_another_free_boat_of_same_type(client, club):
         json={"boat_id": target.id},
     )
     assert resp.status_code == 200
-    assert resp.json()["data"] == {"boat_code": "1x-02", "status": "adjusted"}
+    data = resp.json()["data"]
+    assert data["adjusted"] is True
+    assert data["seat_no"] == 1
 
     db.refresh(booking)
     assert booking.boat_id == target.id
@@ -446,8 +450,8 @@ def test_adjust_to_another_boat_type_moves_usage(client, club):
     assert usage_2x.used == 1   # 新艇型额度占用
 
 
-def test_adjust_to_occupied_boat_is_rejected(client, club):
-    """目标艇已被占用时拒绝改派。"""
+def test_adjust_to_full_boat_is_rejected(client, club):
+    """目标艇无空座（座位级满员）时拒绝改派。"""
     db = club["db"]
     member = _member(db, name="张三", phone="13800000001")
     other = _member(db, name="李四", phone="13800000002")

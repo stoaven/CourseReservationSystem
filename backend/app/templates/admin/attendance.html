@@ -32,7 +32,7 @@
       <td>{{ r.course_type }}</td>
       <td>{{ r.coach_name or '-' }}</td>
       <td>{{ r.member_name }}</td>
-      <td>{{ r.boat_type }}</td>
+      <td>{{ r.boat_type }}{% if r.boat_label %}（{{ r.boat_label }}）{% endif %}</td>
       <td>{{ r.status_text }}</td>
       <td>{{ r.checker_name or '-' }}</td>
       <td class="ops">

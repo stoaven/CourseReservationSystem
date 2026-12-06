@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import Conflict, NotFound, ok
-from app.models import Boat, BoatType, Booking, Member, TimeSlot
+from app.models import Boat, BoatType, BoatUnavailability, Booking, Member, TimeSlot
 from app.security.auth import current_coach
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
@@ -48,6 +48,7 @@ def daily_list(
     """某日的全部预约（自由训练与私教），可按类型与艇型筛选。"""
     slots = scheduling_service.list_slots(db, date)
     items = []
+    groups = []
     for slot in slots:
         rows = db.scalars(
             select(Booking)
@@ -55,13 +56,35 @@ def daily_list(
                 Booking.time_slot_id == slot.id,
                 Booking.status != "cancelled",   # 已取消的预约不在点名列表展示
             )
-            .order_by(Booking.id)
+            .order_by(Booking.boat_id, Booking.seat_no, Booking.id)
         ).all()
         for b in rows:
             items.append(_booking_view(db, b, slot))
+        # （时段×艇）分组成课视图：一条艇下的成员聚为一组
+        by_boat: dict[int, dict] = {}
+        for b in rows:
+            if b.boat_id is None:
+                continue
+            boat = db.get(Boat, b.boat_id)
+            g = by_boat.setdefault(
+                b.boat_id,
+                {
+                    "slot_id": slot.id,
+                    "start_text": slot.start_time.strftime("%H:%M"),
+                    "end_text": slot.end_time.strftime("%H:%M"),
+                    "boat_id": b.boat_id,
+                    "boat_code": boat.code if boat else None,
+                    "members": [],
+                },
+            )
+            view = dict(_booking_view(db, b, slot))
+            view["seat_no"] = b.seat_no
+            g["members"].append(view)
+        groups.extend(by_boat.values())
     return ok(
         {
             "items": items,
+            "groups": groups,
             # 当日全部课次（含无预约的），供前端按时段分块展示
             "slots": [
                 {
@@ -132,6 +155,7 @@ def _booking_view(db: Session, b: Booking, slot: TimeSlot) -> dict:
         "end_text": slot.end_time.strftime("%H:%M"),
         "kind": "private" if b.coach_id else "free",
         "kind_text": "私教课" if b.coach_id else "自由训练",
+        "seat_no": b.seat_no,
         "boat_type_name": bt.name if bt else None,
         "boat_type_code": bt.code if bt else None,
         "boat_code": boat.code if boat else None,
@@ -186,6 +210,7 @@ def rollcall(
                 "actual_is_guest": not b.actual_is_member,
                 "booked_by_name": booked_by.name if booked_by else None,
                 "is_proxy": b.is_proxy,
+                "seat_no": b.seat_no,
                 "status": b.status,
                 "status_text": booking_service._status_text(b.status),
             }
@@ -193,7 +218,7 @@ def rollcall(
     for entry in by_boat.values():
         entry["count"] = len(entry["bookings"])
 
-    free_boats = _free_boats(db, slot, {b.boat_id for b in rows})
+    free_boats = _free_boats(db, slot)
     return ok(
         {
             "slot_id": slot.id,
@@ -204,8 +229,10 @@ def rollcall(
     )
 
 
-def _free_boats(db: Session, slot: TimeSlot, taken: set[int]) -> list[dict]:
+def _free_boats(db: Session, slot: TimeSlot) -> list[dict]:
+    """改派候选艇：in_service、当日可用、至少一个空座；附余座数与占用者。"""
     from app.models import BoatUnavailability
+    from app.services import boat_group
 
     unavailable = {
         r.boat_id
@@ -214,15 +241,26 @@ def _free_boats(db: Session, slot: TimeSlot, taken: set[int]) -> list[dict]:
         ).all()
     }
     rows = db.scalars(
-        select(Boat).where(Boat.status == "in_service").order_by(Boat.id)
+        select(Boat).where(Boat.status == "in_service").order_by(Boat.code)
     ).all()
     out = []
     for boat in rows:
-        if boat.id in taken or boat.id in unavailable:
+        if boat.id in unavailable:
             continue
         bt = db.get(BoatType, boat.boat_type_id)
+        seat_count = bt.seat_count if bt else 1
+        free = boat_group.free_seats(db, slot.id, boat.id, seat_count)
+        if not free:
+            continue
+        nature = boat_group.group_nature(db, slot.id, boat.id)
         out.append(
-            {"id": boat.id, "boat_code": boat.code, "boat_type_name": bt.name if bt else None}
+            {
+                "id": boat.id,
+                "boat_code": boat.code,
+                "boat_type_name": bt.name if bt else None,
+                "free_seats": len(free),
+                "nature": nature,
+            }
         )
     return out
 
@@ -267,29 +305,40 @@ def adjust(
     db: Session = Depends(get_db),
     coach: Member = Depends(current_coach),
 ):
-    """现场调整：把会员改派到另一条空闲艇（可跨艇型），或取消该条。不计缺勤。
+    """现场调整：把成员挪到目标艇的一个空座（自动取最小空座号）。
 
-    跨艇型时同步迁移时段额度：目标艇型 +1（防超卖），原艇型 -1。
+    跨艇型时同步迁移座位额度：目标艇型 +1（防超卖），原艇型 -1。
+    源艇归零时惰性清空组状态；目标艇按成员属性确立/校验组状态。
     """
     from app.models import SlotBoatUsage
+    from app.services import boat_group
 
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
+    old_boat_id = booking.boat_id   # 挪座前记录，供源艇组状态清理
     boat = db.get(Boat, payload.boat_id)
-    if boat is None:
-        raise NotFound("艇不存在")
+    if boat is None or boat.status != "in_service":
+        raise NotFound("艇不存在或已停用")
+    if boat.id == booking.boat_id:
+        raise Conflict("该成员已在这条艇上")
+    slot = db.get(TimeSlot, booking.time_slot_id)
+    bt = db.get(BoatType, boat.boat_type_id)
+    seat_count = bt.seat_count if bt else 1
 
-    conflicting = db.scalars(
-        select(Booking).where(
-            Booking.time_slot_id == booking.time_slot_id,
-            Booking.boat_id == boat.id,
-            Booking.id != booking.id,
-            Booking.status.in_(["booked", "attended"]),
+    unavailable = db.scalars(
+        select(BoatUnavailability).where(
+            BoatUnavailability.boat_id == boat.id,
+            BoatUnavailability.date == slot.date,
         )
     ).first()
-    if conflicting:
-        raise Conflict("该艇已被占用")
+    if unavailable is not None:
+        raise Conflict("目标艇当日不可用")
+
+    free = boat_group.free_seats(db, slot.id, boat.id, seat_count)
+    if not free:
+        raise Conflict("目标艇已无空座")
+    target_seat = free[0]
 
     old_type_id = booking.boat_type_id
     new_type_id = boat.boat_type_id
@@ -303,8 +352,20 @@ def adjust(
         if new_usage is None or new_usage.used >= new_usage.capacity:
             raise Conflict("该艇型的时段额度已满")
 
+    # 目标艇组状态：确立或校验兼容（私教成员随教练属性）
+    nature = "private" if booking.coach_id else "free"
+    boat_group.establish_state(
+        db,
+        slot_id=slot.id,
+        boat_id=boat.id,
+        nature=nature,
+        coach_id=booking.coach_id if nature == "private" else None,
+        coach_position="follow" if nature == "private" else None,
+    )
+
     booking.boat_id = boat.id
     booking.boat_type_id = new_type_id
+    booking.seat_no = target_seat
     booking.status = "adjusted"
     booking.checked_in_by = coach.id
     booking.checked_in_at = dt.datetime.now()
@@ -323,10 +384,12 @@ def adjust(
                 SlotBoatUsage.boat_type_id == old_type_id,
             )
         )
-        old_usage.used = max((old_usage.used or 0) - 1, 0)
-
+        if old_usage is not None and old_usage.used > 0:
+            old_usage.used -= 1
+    # 源艇归零则清空组状态（boat 已改写，用挪座前记录的原艇）
+    boat_group.cleanup_if_empty(db, slot.id, old_boat_id)
     db.commit()
-    return ok({"boat_code": boat.code, "status": booking.status})
+    return ok({"adjusted": True, "seat_no": booking.seat_no})
 
 
 @router.post("/bookings/cancel")
