@@ -199,7 +199,8 @@ Page({
         idNumber: m.id_number || '',
         genderIndex: m.gender ? Math.max(0, ['male', 'female', 'other'].indexOf(m.gender)) : -1,
         ecName: m.ec_name || '',
-        ecRelationIndex: m.ec_relation ? Math.max(0, this.data.ecRelations.indexOf(m.ec_relation)) : -1
+        ecRelationIndex: m.ec_relation ? Math.max(0, this.data.ecRelations.indexOf(m.ec_relation)) : -1,
+        ecPhone: m.ec_phone || ''
       });
     } catch (e) {
       // 匹配失败由后端返回明确文案
