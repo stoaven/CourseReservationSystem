@@ -43,9 +43,9 @@
     <view class="card-title">选择训练形式</view>
     <view wx:if="{{boatNature === 'private'}}" class="muted">本艇是私教课用艇，形式为私教课（教练已绑定），不可更改</view>
     <view wx:if="{{boatNature === 'free' && !isMeCaptain}}" class="muted">本艇是自由训练用艇，转私教课需由艇长操作</view>
-    <view wx:for="{{types}}" wx:key="key" class="type {{index === typeIndex ? 'sel' : ''}} {{boatNature === 'private' || (item.key === 'private' && boatNature === 'free' && !isMeCaptain) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onKindChange">
+    <view wx:for="{{types}}" wx:key="key" class="type type-flex {{index === typeIndex ? 'sel' : ''}} {{boatNature === 'private' || (item.key === 'private' && boatNature === 'free' && !isMeCaptain) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onKindChange">
       <view class="type-label">{{item.label}}</view>
-      <view class="muted">{{item.desc}}</view>
+      <text class="muted">{{item.desc}}</text>
     </view>
     <view wx:if="{{boatNature === 'free' && isMeCaptain && typeIndex === 1}}" class="muted">确认后同艇成员将统一转为私教课</view>
   </view>
