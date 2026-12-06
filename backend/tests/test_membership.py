@@ -248,3 +248,35 @@ def test_reset_safety_confirmations_clears_all(db):
     assert count >= 1
     assert db.get(Member, a.id).safety_confirmed_at is None
     assert db.get(Member, b.id).safety_confirmed_at is None
+
+
+def test_form_login_takes_precedence_over_bound_openid(client, db):
+    """提交了手机号+密码：凭据优先。
+
+    微信已绑定会员 A 时，用会员 B 的手机号+密码登录应登上 B
+    并把微信绑定转移到 B（此前会忽略凭据直接登上 A，导致串号）。
+    """
+    set_code2session_override(lambda code: {"openid": "ox-winxin-he", "session_key": "sk"})
+    a = _create(db, name="会员A", phone="13800000021",
+                id_number="330106199001011234", openid="ox-winxin-he")
+    b = _create(db, name="会员B", phone="13800000022",
+                id_number="330106199001019999", openid=None)
+    b.status = "pending_bind"
+    from app.security.password import hash_password
+
+    b.password_hash = hash_password("12345678")
+    db.commit()
+
+    resp = client.post(
+        "/api/auth/login",
+        json={"code": "c", "phone": "13800000022", "password": "12345678"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()["data"]
+    assert body["member"]["id"] == b.id
+    assert body["auto"] is False
+    db.refresh(a)
+    db.refresh(b)
+    assert a.openid is None          # 绑定已从 A 转移
+    assert b.openid == "ox-winxin-he"
+    assert b.status == "active"      # pending_bind → active
