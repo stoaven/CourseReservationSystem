@@ -625,20 +625,13 @@ Page({
       seat_no: seat.seat_no,
       kind: type.key
     };
-    var coachPosLabel = '';
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
       if (this.data.boatNature === 'private') {
         // 加入已有私教组：教练位是组的既定属性，不随加入者选择
         payload.coach_position = this.data.seatMap.coach_position || 'follow';
-        coachPosLabel = payload.coach_position === 'follow'
-          ? '跟船'
-          : '#' + payload.coach_position;
       } else {
         payload.coach_position = position ? position.key : 'follow';
-        coachPosLabel = position
-          ? (position.key === 'follow' ? '跟船' : '#' + position.key)
-          : '跟船';
       }
     }
 
@@ -648,7 +641,7 @@ Page({
       { label: '艇号·座位', value: `${boat.code} · #${seat.seat_no}` },
       { label: '形式', value: type.label }
     ];
-if (isPrivate && coach) { rows2.push({ label: '教练', value: `${coach.name}（${coachPosLabel}）` }); }
+if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
     const detail = {
       dateText: `${slot.date} 周${week}`,
