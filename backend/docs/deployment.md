@@ -166,3 +166,12 @@ MySQL 常规备份即可。`ENCRYPTION_KEY` 必须与数据库分开备份 —�
 - 教练端接口在序列化阶段就不下发证件号，不是前端隐藏。
 - 运营在后台查看完整证件号会写 `audit_log`（操作人、时间、目标会员）。
 - 日志与异常栈不打证件号与手机号明文。
+
+## 拼艇预约改造（add-boat-seat-booking）发版要点
+
+- 发版时执行 `alembic upgrade head`（迁移 c80aee5bb0a1：booking 加 seat_no、
+  索引重建、新表 slot_boat_state、slot_boat_usage 容量×座位数）。
+  迁移向前兼容：旧版小程序提交（不带 boat_id/seat_no）会自动分配最小空座。
+- 单实例约束不变；发版顺序：迁移 → 重启后端 → 小程序发版。
+- 回滚：代码可回滚（旧代码读新列兼容），迁移不回滚
+  （slot_boat_state 留存无害；capacity 口径差异由 refresh_usage_capacity 自愈）。
