@@ -53,9 +53,9 @@
   <view class="card" wx:if="{{steps[step] === '选择教练'}}">
     <view class="card-title">选择教练</view>
     <view wx:if="{{coaches.length === 0}}" class="muted">该时段暂无可约教练</view>
-    <view wx:for="{{coaches}}" wx:key="id" class="type {{index === coachIndex ? 'sel' : ''}} {{coachLocked || (item.available === false && index !== coachIndex) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onCoachTap">
-      <view class="type-label">{{item.name}}<text wx:if="{{coachLocked && index === coachIndex}}" class="muted"> · 本艇已绑定</text></view>
-      <view class="muted">{{item.subtitle}}</view>
+    <view wx:for="{{coaches}}" wx:key="id" class="type type-flex {{index === coachIndex ? 'sel' : ''}} {{coachLocked || (item.available === false && index !== coachIndex) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onCoachTap">
+      <view class="type-label">{{item.name}}</view>
+      <text class="muted" wx:if="{{item.subtitle}}">{{item.subtitle}}</text>
     </view>
     <view wx:if="{{coachLocked}}" class="muted">本艇已绑定教练，不可更改</view>
   </view>
