@@ -61,13 +61,13 @@
 
   <view class="card" wx:if="{{step === 5}}">
     <view class="card-title">选择教练位号</view>
-    <view wx:for="{{positions}}" wx:key="key" class="type {{index === positionIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
+    <view wx:for="{{positions}}" wx:key="key" class="type type-flex {{index === positionIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
       <view class="type-label">{{item.label}}</view>
     </view>
   </view>
 
   <view class="card" wx:if="{{step === steps.length - 1}}">
-    <view class="card-title">选择座位</view>
+    <view class="card-title">选择我的座位</view>
     <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
       <view class="type-label">#{{item.seat_no}}</view>
       <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
