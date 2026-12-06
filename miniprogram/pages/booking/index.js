@@ -547,6 +547,8 @@ Page({
             steps2 = kindIdx === 1 ? PRIVATE_STEPS : FREE_STEPS;
           }
           this.setData({ step: 3, typeIndex: kindIdx, steps: steps2 });
+          // 裁剪后的流程含教练步骤时，补拉教练列表（原由形式步骤触发）
+          if (steps2.indexOf('选择教练') >= 0) { this.fetchCoaches(); }
         })
         .catch(() => this.setData({ step: 3 }));
       return;
