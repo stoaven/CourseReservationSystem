@@ -801,3 +801,124 @@ def test_concurrent_different_boats(db, world):
     results, errors = _run_threads(submit, 2)
     assert len(results) == 2, f"errors={errors}"
     assert len(errors) == 0
+
+
+def test_boats_and_seat_map_endpoints(client, world, db):
+    """艇号列表与座位图接口：余座、占用者昵称、教练座显示。"""
+    boat = world["boats"][("2x", 1)]
+    other = make_member(db, name="同艇乙", phone="13830000001", nickname="小乙")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+    booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
+    )
+    booking_service.submit_booking(
+        db, actor=other, time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=2,
+    )
+    db.commit()
+
+    headers = {"Authorization": f"Bearer {issue_token(world['member'])}"}
+    resp = client.get(
+        "/api/booking/boats",
+        params={"slot_id": world["slot"].id, "boat_type_id": world["types"]["2x"].id},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    items = resp.json()["data"]["items"]
+    target = next(i for i in items if i["boat_id"] == boat.id)
+    assert target["code"].startswith("2x-")
+    assert target["remaining_seats"] == 0
+    assert target["nature"] == "free"
+
+    resp = client.get(
+        "/api/booking/boat-seats",
+        params={"slot_id": world["slot"].id, "boat_id": boat.id},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    seats = {s["seat_no"]: s for s in data["seats"]}
+    assert seats[1]["occupied"] and seats[1]["occupant"] == "张三"
+    assert seats[2]["occupied"] and seats[2]["occupant"] == "小乙"
+
+
+def test_crew_endpoint_and_captain_batch_cancel(client, world, db):
+    """船员名单接口与艇长勾选取消：置灰规则、逐人通知。"""
+    from app.models import Message
+
+    boat = world["boats"][("2x", 1)]
+    other = make_member(db, name="成员乙", phone="13830000002", nickname="小乙")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+    mine = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
+    )
+    theirs = booking_service.submit_booking(
+        db, actor=other, time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=2,
+    )
+    db.commit()
+
+    headers = {"Authorization": f"Bearer {issue_token(world['member'])}"}
+    resp = client.get(
+        f"/api/booking/{mine['booking_id']}/crew", headers=headers
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["items"][0]["is_captain"] is True
+    assert data["items"][1]["is_me"] is False
+    assert all(i["cancellable"] for i in data["items"])
+
+    # 艇长勾选取消成员乙与自己
+    resp = client.post(
+        f"/api/booking/{mine['booking_id']}/cancel",
+        json={"member_booking_ids": [theirs["booking_id"]]},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    db.commit()
+    b1 = db.get(Booking, mine["booking_id"])
+    b2 = db.get(Booking, theirs["booking_id"])
+    assert b1.status == "cancelled" and b2.status == "cancelled"
+    msgs = db.query(Message).filter(Message.type == "booking_cancelled").all()
+    assert len(msgs) == 1  # 成员乙收到（艇长是发起人，自己也取消不发）
+    assert msgs[0].member_id == other.id
+
+
+def test_modify_endpoint_accepts_optional_fields(client, world, db):
+    """修改接口新字段：非艇长仅换座成功；整组字段被拒。"""
+    boat = world["boats"][("2x", 1)]
+    other = make_member(db, name="成员丙", phone="13830000003")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+    booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
+    )
+    theirs = booking_service.submit_booking(
+        db, actor=other, time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=2,
+    )
+    db.commit()
+
+    headers = {"Authorization": f"Bearer {issue_token(other)}"}
+    # 非艇长换座：座1 被占 → 明确冲突（HTTP 409）
+    resp = client.post(
+        f"/api/booking/{theirs['booking_id']}/modify",
+        json={"seat_no": 1},
+        headers=headers,
+    )
+    assert resp.status_code == 409
+    assert "该座位刚被预约" in resp.json()["message"]
+    # 非艇长改整组字段 → 拒绝
+    resp = client.post(
+        f"/api/booking/{theirs['booking_id']}/modify",
+        json={"time_slot_id": world["slot"].id, "boat_type_id": world["types"]["2x"].id,
+              "boat_id": world["boats"][("2x", 2)].id},
+        headers=headers,
+    )
+    assert resp.status_code == 409
+    assert "只有艇长" in resp.json()["message"]

@@ -545,3 +545,165 @@ def move_group(
         ),
     )
     return {"moved": len(members), "slot_id": to_slot_id, "boat_id": to_boat_id}
+
+
+# ---------------------------------------------------------------------------
+# 选艇/选座/船员名单的数据源
+# ---------------------------------------------------------------------------
+def boats_for_slot(
+    db: Session, slot: TimeSlot, boat_type_id: int
+) -> list[dict]:
+    """该时段某艇型的可用艇列表：编号、余座、组属性（选艇号步骤数据源）。
+
+    只返回 in_service 且当日无不可用标记的艇；按编号排序。
+    """
+    unavailable = {
+        r.boat_id
+        for r in db.scalars(
+            select(BoatUnavailability).where(
+                BoatUnavailability.date == slot.date
+            )
+        ).all()
+    }
+    boats = db.scalars(
+        select(Boat)
+        .where(
+            Boat.boat_type_id == boat_type_id,
+            Boat.status == "in_service",
+        )
+        .order_by(Boat.code)
+    ).all()
+    items = []
+    for boat in boats:
+        if boat.id in unavailable:
+            continue
+        bt = db.get(BoatType, boat.boat_type_id)
+        seat_count = bt.seat_count if bt else 1
+        cleanup_if_empty(db, slot.id, boat.id)
+        used = seats_used(db, slot.id, boat.id)
+        state = get_state(db, slot.id, boat.id)
+        nature = state.nature if state else (
+            "private"
+            if any(m.coach_id for m in active_members(db, slot.id, boat.id))
+            else ("free" if used else None)
+        )
+        items.append(
+            {
+                "boat_id": boat.id,
+                "code": boat.code,
+                "seat_count": seat_count,
+                "remaining_seats": max(0, seat_count - used),
+                "nature": nature,
+            }
+        )
+    return items
+
+
+def seat_map(db: Session, slot: TimeSlot, boat_id: int) -> dict:
+    """某艇某时段的座位图（选座位步骤数据源）。
+
+    occupant：成员昵称（代约显示"(代XX)"）；教练座显示"教练：X"。
+    """
+    boat = db.get(Boat, boat_id)
+    if boat is None:
+        raise NotFound("艇不存在")
+    bt = db.get(BoatType, boat.boat_type_id)
+    seat_count = bt.seat_count if bt else 1
+    cleanup_if_empty(db, slot.id, boat_id)
+    members = active_members(db, slot.id, boat_id)
+    state = get_state(db, slot.id, boat_id)
+
+    def who(b: Booking) -> str:
+        if b.actual_user_id is not None:
+            m = db.get(Member, b.actual_user_id)
+            name = (m.nickname or m.name) if m else b.actual_name
+        else:
+            name = b.actual_name
+        if b.is_proxy and b.booked_by_user_id and b.actual_user_id:
+            booker = db.get(Member, b.booked_by_user_id)
+            if booker is not None:
+                name = f"{name}(代{booker.nickname or booker.name})"
+        elif b.actual_user_id is None:
+            name = f"{name}(代约)"
+        return name
+
+    seat_by_no = {b.seat_no: b for b in members if b.seat_no is not None}
+    coach_seat = None
+    coach_label = ""
+    if state is not None and state.nature == NATURE_PRIVATE:
+        if state.coach_position not in (None, POSITION_FOLLOW):
+            try:
+                coach_seat = int(state.coach_position)
+            except (TypeError, ValueError):
+                coach_seat = None
+        if state.coach_id:
+            coach = db.get(Member, state.coach_id)
+            coach_label = (coach.nickname or coach.name) if coach else ""
+
+    seats = []
+    for no in range(1, seat_count + 1):
+        if coach_seat == no:
+            seats.append(
+                {"seat_no": no, "occupied": True, "occupant": f"教练：{coach_label}"}
+            )
+        elif no in seat_by_no:
+            seats.append(
+                {"seat_no": no, "occupied": True, "occupant": who(seat_by_no[no])}
+            )
+        else:
+            seats.append({"seat_no": no, "occupied": False, "occupant": None})
+    return {
+        "boat_id": boat_id,
+        "boat_code": boat.code,
+        "nature": state.nature if state else (
+            "private" if any(m.coach_id for m in members) else ("free" if members else None)
+        ),
+        "coach_position": state.coach_position if state else None,
+        "seats": seats,
+    }
+
+
+def crew_list(
+    db: Session, booking: Booking, actor: Member
+) -> dict:
+    """船员名单（艇长取消弹窗）：成员、是否自己、可否取消与原因。"""
+    if booking.boat_id is None:
+        raise Conflict("该预约缺少艇信息")
+    slot = db.get(TimeSlot, booking.time_slot_id)
+    members = active_members(db, booking.time_slot_id, booking.boat_id)
+    cap = captain_booking(db, booking.time_slot_id, booking.boat_id)
+    items = []
+    for m in members:
+        mid = m.actual_user_id or m.booked_by_user_id
+        name = m.actual_name
+        if m.actual_user_id is not None:
+            mm = db.get(Member, m.actual_user_id)
+            name = (mm.nickname or mm.name) if mm else m.actual_name
+        cancellable, hint = (False, "")
+        if m.status == "booked" and m.actual_user_id is not None:
+            target = db.get(Member, m.actual_user_id)
+            if target is not None:
+                cancellable, hint = _can_cancel(db, m, target)
+        items.append(
+            {
+                "booking_id": m.id,
+                "nickname": name,
+                "seat_no": m.seat_no,
+                "is_me": mid == actor.id,
+                "is_captain": cap is not None and cap.id == m.id,
+                "cancellable": cancellable,
+                "reason": hint,
+            }
+        )
+    return {
+        "slot_label": _slot_label(slot),
+        "boat_code": _boat_code(db, booking.boat_id),
+        "items": items,
+    }
+
+
+def _can_cancel(db: Session, booking: Booking, member: Member) -> tuple[bool, str]:
+    """转发到 booking 服务（延迟导入避免循环）。"""
+    from app.services.booking import can_member_cancel
+
+    return can_member_cancel(db, booking, member)

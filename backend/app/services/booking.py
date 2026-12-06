@@ -759,6 +759,29 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
         if b.status in (STATUS_BOOKED, STATUS_ADJUSTED):
             can_cancel, hint = can_member_cancel(db, b, member)
 
+        # 座位级信息：座位号、同艇伙伴昵称、艇长标识、教练位号
+        seat_no = b.seat_no
+        boat_mates: list[str] = []
+        is_captain = False
+        coach_position = None
+        if b.boat_id is not None and b.status != STATUS_CANCELLED:
+            from app.services import boat_group
+
+            mates = [
+                m for m in boat_group.active_members(db, b.time_slot_id, b.boat_id)
+                if m.id != b.id
+            ]
+            for m in mates:
+                if m.actual_user_id is not None:
+                    mm = db.get(Member, m.actual_user_id)
+                    boat_mates.append((mm.nickname or mm.name) if mm else m.actual_name)
+                else:
+                    boat_mates.append(m.actual_name)
+            cap = boat_group.captain_booking(db, b.time_slot_id, b.boat_id)
+            is_captain = cap is not None and cap.id == b.id
+            st = boat_group.get_state(db, b.time_slot_id, b.boat_id)
+            coach_position = st.coach_position if st is not None else None
+
         item = {
             "id": b.id,
             "time_slot_id": b.time_slot_id,
@@ -773,6 +796,10 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
             "boat_type_name": bt.name,
             "boat_type_code": bt.code,
             "boat_code": boat_type.code if boat_type else None,
+            "seat_no": seat_no,
+            "boat_mates": boat_mates,
+            "is_captain": is_captain,
+            "coach_position": coach_position,
             "coach_name": coach.name if coach else None,
             "actual_name": b.actual_name,
             "actual_is_guest": not b.actual_is_member,

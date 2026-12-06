@@ -18,15 +18,24 @@ router = APIRouter(prefix="/booking", tags=["约课"])
 
 
 class BookingModify(BaseModel):
-    time_slot_id: int
-    boat_type_id: int
+    # 全部可选：按会员角色（艇长/非艇长）与提供字段决定修改范围
+    time_slot_id: int | None = None
+    boat_type_id: int | None = None
+    boat_id: int | None = None
+    seat_no: int | None = None
+    kind: str | None = None  # free / private（仅艇长可改，整组转化）
     coach_id: int | None = None
+    coach_position: str | None = None  # 座位编号或 "follow"
 
 
 class BookingCreate(BaseModel):
     time_slot_id: int
     boat_type_id: int
     coach_id: int | None = None
+    # 座位级预约：指定艇号与座位号（新流程）；不传则兼容旧客户端自动分配
+    boat_id: int | None = None
+    seat_no: int | None = None
+    coach_position: str | None = None  # 私教教练位号：座位编号或 "follow"
     # 代约：指定会员则挂该会员；给名字则为访客
     actual_user_id: int | None = None
     actual_name: str | None = Field(None, max_length=64)
@@ -37,6 +46,8 @@ class BookingCreate(BaseModel):
 
 class CancelRequest(BaseModel):
     reason: str | None = Field(None, max_length=64)
+    # 艇长勾选取消：被取消成员的预约 id 列表（可含自己）；空 = 仅取消自己
+    member_booking_ids: list[int] | None = None
 
 
 @router.get("/slots")
@@ -147,7 +158,57 @@ def _cancel_before_text(db: Session, slot: TimeSlot, scope: str) -> str:
 def _remaining_text(db: Session, slot: TimeSlot) -> str:
     availability = booking_service.slot_availability(db, slot)
     remaining = sum(i["remaining"] for i in availability["items"])
-    return f"剩 {remaining} 条艇"
+    return f"余 {remaining} 座"
+
+
+@router.get("/boats")
+def list_boats(
+    slot_id: int = Query(...),
+    boat_type_id: int = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """某时段某艇型的可用艇列表（选艇号步骤）：编号、余座、组属性。"""
+    slot = scheduling_service.get_slot(db, slot_id)
+    bt = db.get(BoatType, boat_type_id)
+    if bt is None:
+        raise NotFound("艇型不存在")
+    from app.services import boat_group
+
+    return ok({"items": boat_group.boats_for_slot(db, slot, boat_type_id)})
+
+
+@router.get("/boat-seats")
+def boat_seats(
+    slot_id: int = Query(...),
+    boat_id: int = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """某艇某时段的座位图（选座位步骤）：逐座位占用与昵称。"""
+    slot = scheduling_service.get_slot(db, slot_id)
+    from app.services import boat_group
+
+    return ok(boat_group.seat_map(db, slot, boat_id))
+
+
+@router.get("/{booking_id}/crew")
+def booking_crew(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """船员名单（艇长取消弹窗）：成员、艇长标识、可否取消与原因。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise NotFound("预约不存在")
+    if booking.boat_id is None:
+        from app.errors import Conflict
+
+        raise Conflict("该预约缺少艇信息")
+    from app.services import boat_group
+
+    return ok(boat_group.crew_list(db, booking, member))
 
 
 @router.get("/boat-types")
@@ -185,6 +246,9 @@ def create_booking(
         time_slot_id=payload.time_slot_id,
         boat_type_id=payload.boat_type_id,
         coach_id=payload.coach_id,
+        boat_id=payload.boat_id,
+        seat_no=payload.seat_no,
+        coach_position=payload.coach_position,
         actual_user_id=payload.actual_user_id,
         actual_name=payload.actual_name,
         guest_confirmed=payload.guest_confirmed,
@@ -221,7 +285,11 @@ def modify_my_booking(
         actor=member,
         time_slot_id=payload.time_slot_id,
         boat_type_id=payload.boat_type_id,
+        boat_id=payload.boat_id,
+        seat_no=payload.seat_no,
+        kind=payload.kind,
         coach_id=payload.coach_id,
+        coach_position=payload.coach_position,
     )
     db.commit()
     return ok(result)
@@ -238,6 +306,39 @@ def cancel_booking(
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
+    if payload.member_booking_ids:
+        # 艇长勾选取消：逐个校验同艇与截止后取消，全员各自收到通知
+        from app.errors import Conflict, Forbidden
+        from app.services import boat_group
+
+        if not (
+            boat_group.is_captain(db, booking)
+            or booking.actual_user_id == member.id
+        ):
+            raise Forbidden("只有艇长可以取消其他成员的预约")
+        ids = set(payload.member_booking_ids)
+        ids.add(booking.id)   # 发起取消即取消自己，始终包含
+        # 取消自己会置空 boat_id，同艇校验要用循环前记录的原值
+        my_boat_id = booking.boat_id
+        my_slot_id = booking.time_slot_id
+        targets = db.scalars(
+            select(Booking).where(Booking.id.in_(ids))
+        ).all()
+        # 先取消他人（艇长身份还在），自己最后取消（取消后 boat_id 置空）
+        targets.sort(key=lambda t: t.id == booking.id)
+        for t in targets:
+            if t.id == booking.id:
+                booking_service.cancel_booking(
+                    db, t, by_member=member, reason=payload.reason
+                )
+                continue
+            if t.boat_id != my_boat_id or t.time_slot_id != my_slot_id:
+                raise Conflict("只能取消同艇成员的预约")
+            booking_service.cancel_as_captain(
+                db, t, captain=member, reason=payload.reason
+            )
+        db.commit()
+        return ok({"cancelled": True, "count": len(ids)})
     booking_service.cancel_booking(db, booking, by_member=member, reason=payload.reason)
     db.commit()
     return ok({"cancelled": True})
