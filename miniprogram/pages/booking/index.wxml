@@ -46,17 +46,6 @@
   </view>
 
   <view class="card" wx:if="{{step === 3}}">
-    <view class="card-title">选择座位（{{seatMap.boatCode || ''}}）</view>
-    <view class="seat-grid">
-      <view wx:for="{{seats}}" wx:key="seat_no" class="seat {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
-        <view class="seat-no">#{{item.seat_no}}</view>
-        <view class="seat-who">{{item.occupied ? item.occupant : '空'}}</view>
-      </view>
-    </view>
-    <view class="muted seat-tip">灰色为已占座位（含教练座）</view>
-  </view>
-
-  <view class="card" wx:if="{{step === 4}}">
     <view class="card-title">选择训练形式</view>
     <view wx:if="{{boatNature === 'free' && !isMeCaptain}}" class="muted">本艇是自由训练用艇，转私教课需由艇长操作</view>
     <view wx:for="{{types}}" wx:key="key" class="type {{index === typeIndex ? 'sel' : ''}} {{(item.key === 'private' && boatNature === 'free' && !isMeCaptain) || (item.key === 'free' && boatNature === 'private') ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onKindChange">
@@ -66,7 +55,7 @@
     <view wx:if="{{boatNature === 'free' && isMeCaptain && typeIndex === 1}}" class="muted">确认后同艇成员将统一转为私教课</view>
   </view>
 
-  <view class="card" wx:if="{{step === 5 && steps.length > 5}}">
+  <view class="card" wx:if="{{step === 4 && steps.length > 5}}">
     <view class="card-title">选择教练</view>
     <view wx:if="{{coaches.length === 0}}" class="muted">该时段暂无可约教练</view>
     <view wx:for="{{coaches}}" wx:key="id" class="type {{index === coachIndex ? 'sel' : ''}} {{coachLocked ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onCoachTap">
@@ -76,11 +65,22 @@
     <view wx:if="{{coachLocked}}" class="muted">本艇已绑定教练，沿用即可</view>
   </view>
 
-  <view class="card" wx:if="{{step === 6}}">
+  <view class="card" wx:if="{{step === 5}}">
     <view class="card-title">教练位号</view>
     <view wx:for="{{positions}}" wx:key="key" class="type {{index === positionIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
       <view class="type-label">{{item.label}}</view>
     </view>
+  </view>
+
+  <view class="card" wx:if="{{step === 6}}">
+    <view class="card-title">选择座位（{{seatMap.boatCode || ''}}）</view>
+    <view class="seat-grid">
+      <view wx:for="{{seats}}" wx:key="seat_no" class="seat {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
+        <view class="seat-no">#{{item.seat_no}}</view>
+        <view class="seat-who">{{item.occupied ? item.occupant : '空'}}</view>
+      </view>
+    </view>
+    <view class="muted seat-tip">灰色为已占座位（含教练座）</view>
   </view>
 
   <view class="actions">

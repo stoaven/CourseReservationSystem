@@ -922,3 +922,26 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     )
     assert resp.status_code == 409
     assert "只有艇长" in resp.json()["message"]
+
+
+def test_member_cannot_take_coach_position_seat(world, db):
+    """已确立的私教组：成员不能预约教练位号所在座位。"""
+    coach = world["coach"]
+    boat = world["boats"][("2x", 1)]
+    first = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+        boat_id=boat.id, seat_no=2,
+        coach_id=coach.id, coach_position="1",
+    )
+    assert first["requires_confirm"] is False
+    other = make_member(db, name="拼艇乙", phone="13850000001")
+    other.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+    with pytest.raises(Conflict) as exc:
+        booking_service.submit_booking(
+            db, actor=other, time_slot_id=world["slot"].id,
+            boat_type_id=world["types"]["2x"].id,
+            boat_id=boat.id, seat_no=1,
+        )
+    assert "教练位" in str(exc.value)

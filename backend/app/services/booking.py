@@ -337,6 +337,14 @@ def submit_booking(
         db, time_slot_id, boat_id, seat_no
     ):
         raise Conflict("该座位刚被预约，请重选")
+    # 已确立的私教组：成员不能占用教练位号所在座位
+    if (
+        state is not None
+        and state.nature == "private"
+        and state.coach_position not in (None, "follow")
+        and str(seat_no) == str(state.coach_position)
+    ):
+        raise Conflict("该座位为教练位，请选择其他座位")
 
     coach_position_effective = None
     if boat_id is not None:

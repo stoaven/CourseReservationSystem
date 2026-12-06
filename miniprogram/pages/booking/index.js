@@ -1,8 +1,8 @@
 const api = require('../../utils/api.js');
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择座位'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择座位', '选择形式', '选择教练', '教练位号'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择座位'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '选择座位'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
@@ -350,6 +350,17 @@ Page({
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
           if (si >= 0) { seatIndex = si; }
         }
+        // 待生效教练位（本轮刚选、尚未落库）：本地标记占用，避免成员选到教练座
+        var pending = this._pendingCoachSeat;
+        if (pending && pending !== 'follow') {
+          var pno = Number(pending);
+          seats.forEach(function (x) {
+            if (x.seat_no === pno) { x.occupied = true; x.occupant = '教练位'; }
+          });
+          if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
+            seatIndex = -1;
+          }
+        }
         this.setData({
           seatMap,
           seats,
@@ -464,51 +475,59 @@ Page({
         wx.showToast({ title: '请选择艇号', icon: 'none' });
         return;
       }
+      // 形式锁定依赖艇属性（boatNature/isMeCaptain），进形式步骤前拉座位图
       this.fetchSeatMap();
       this.setData({ step: 3 });
       return;
     }
     if (step === 3) {
-      if (seatIndex < 0) {
-        wx.showToast({ title: '请选择座位', icon: 'none' });
-        return;
-      }
-      // 私教艇强制私教形式；自由艇默认自由
-      var kindIdx = this.data.boatNature === 'private' ? 1 : this.data.typeIndex;
-      if (this.data.boatNature === 'private') { kindIdx = 1; }
-      var steps = this.data.types[kindIdx].key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
-      this.setData({ typeIndex: kindIdx, step: 4, steps });
-      if (steps.length > 5) { this.fetchCoaches(); }
-      return;
-    }
-    if (step === 4) {
       const type = this.data.types[typeIndex];
       if (!type) {
         wx.showToast({ title: '请选择训练形式', icon: 'none' });
         return;
       }
       if (type.key === 'private') {
-        this.buildPositions();
-        this.setData({ step: 5 });
         this.fetchCoaches();
+        this.setData({ step: 4 });
       } else {
-        // 不可能到达：自由流程在 step 3 提交
-        this.setData({ step: 5 });
+        // 自由流程：形式之后直接进座位（FREE_STEPS 第 5 步）
+        this.fetchSeatMap();
+        this.setData({ step: 4 });
       }
       return;
     }
-    if (step === 5) {
+    if (step === 4) {
+      if (this.data.steps.length < 6) {
+        // 自由流程：step 4 就是座位
+        if (seatIndex < 0) {
+          wx.showToast({ title: '请选择座位', icon: 'none' });
+          return;
+        }
+        return;
+      }
       if (coachIndex < 0) {
         wx.showToast({ title: '请选择教练', icon: 'none' });
         return;
       }
-      this.buildPositions();
+      this.setData({ step: 5 });
+      return;
+    }
+    if (step === 5) {
+      if (positionIndex < 0) {
+        wx.showToast({ title: '请选择教练位号', icon: 'none' });
+        return;
+      }
+      // 座位步骤最后：重新拉座位图，并把已选教练位号标记为占用
+      this._pendingCoachSeat = this.data.positions[positionIndex].key;
+      this.fetchSeatMap();
       this.setData({ step: 6 });
       return;
     }
-    if (step === 6 && positionIndex < 0) {
-      wx.showToast({ title: '请选择教练位号', icon: 'none' });
-      return;
+    if (step === 6) {
+      if (seatIndex < 0) {
+        wx.showToast({ title: '请选择座位', icon: 'none' });
+        return;
+      }
     }
   },
 
