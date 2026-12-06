@@ -639,6 +639,7 @@ def seat_map(
     seat_by_no = {b.seat_no: b for b in members if b.seat_no is not None}
     coach_seat = None
     coach_label = ""
+    derived_private = state is None and members and members[0].coach_id is not None
     if state is not None and state.nature == NATURE_PRIVATE:
         if state.coach_position not in (None, POSITION_FOLLOW):
             try:
@@ -647,6 +648,12 @@ def seat_map(
                 coach_seat = None
         if state.coach_id:
             coach = db.get(Member, state.coach_id)
+            coach_label = (coach.nickname or coach.name) if coach else ""
+    elif derived_private:
+        # 存量预约无状态行：按艇长（首条预约）的教练派生，位号默认跟船
+        cap = members[0]
+        if cap.coach_id:
+            coach = db.get(Member, cap.coach_id)
             coach_label = (coach.nickname or coach.name) if coach else ""
 
     seats = []
@@ -662,14 +669,19 @@ def seat_map(
         else:
             seats.append({"seat_no": no, "occupied": False, "occupant": None})
     cap = captain_booking(db, slot.id, boat_id)
+    derived_coach_id = members[0].coach_id if (
+        state is None and members and members[0].coach_id is not None
+    ) else None
     return {
         "boat_id": boat_id,
         "boat_code": boat.code,
         "nature": state.nature if state else (
             "private" if any(m.coach_id for m in members) else ("free" if members else None)
         ),
-        "coach_id": state.coach_id if state else None,
-        "coach_position": state.coach_position if state else None,
+        "coach_id": state.coach_id if state else derived_coach_id,
+        "coach_position": state.coach_position if state else (
+            "follow" if derived_coach_id else None
+        ),
         "is_me_captain": bool(
             member_id is not None and cap is not None
             and cap.actual_user_id == member_id
