@@ -26,8 +26,7 @@
   <view class="card" wx:if="{{step === 1}}">
     <view class="card-title">选择艇型</view>
     <view wx:for="{{boatTypes}}" wx:key="id" class="type {{index === boatTypeIndex ? 'sel' : ''}} {{item.sold_out ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onBoatTap">
-      <view class="type-label">{{item.name}} <text class="muted">{{item.code}}</text></view>
-      <view class="muted">{{item.sold_out ? '已约满' : '可预约'}}</view>
+      <view class="type-label">{{item.name}} <text class="muted">{{item.code}}</text> <text class="muted">{{item.sold_out ? '已约满' : '可预约'}}</text></view>
     </view>
   </view>
 
