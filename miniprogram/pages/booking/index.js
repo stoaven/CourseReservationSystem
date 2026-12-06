@@ -633,11 +633,11 @@ Page({
         payload.coach_position = this.data.seatMap.coach_position || 'follow';
         coachPosLabel = payload.coach_position === 'follow'
           ? '跟船'
-          : payload.coach_position + ' 号座';
+          : '#' + payload.coach_position;
       } else {
         payload.coach_position = position ? position.key : 'follow';
         coachPosLabel = position
-          ? (position.key === 'follow' ? '跟船' : position.key + ' 号座')
+          ? (position.key === 'follow' ? '跟船' : '#' + position.key)
           : '跟船';
       }
     }
