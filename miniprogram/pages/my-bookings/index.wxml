@@ -17,7 +17,6 @@
           <text wx:if="{{b.can_cancel}}" class="cancel-link" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}" data-position="{{b.coach_position}}">修改预约</text>
           <text wx:elif="{{b.lock_hint}}" class="lock-hint">{{b.lock_hint}}</text>
         </view>
-        <view wx:if="{{b.boat_mates_text}}" class="bk-meta muted">同艇：{{b.boat_mates_text}}</view>
       </view>
     </block>
   </block>
