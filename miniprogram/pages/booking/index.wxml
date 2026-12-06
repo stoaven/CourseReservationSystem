@@ -19,7 +19,6 @@
       <view wx:if="{{slots.length === 0}}" class="muted">当日暂无可约时段</view>
       <view wx:for="{{slots}}" wx:key="id" class="slot {{index === slotIndex ? 'sel' : ''}} {{item.conflict ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSlotChange">
         <text>{{item.start_text}} - {{item.end_text}}</text>
-        <text class="muted">{{item.remaining_text}}</text>
       </view>
     </view>
   </view>
