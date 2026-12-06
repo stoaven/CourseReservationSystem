@@ -518,6 +518,7 @@ Page({
         wx.showToast({ title: '请选择教练', icon: 'none' });
         return;
       }
+      this.buildPositions();
       this.setData({ step: 5 });
       return;
     }
