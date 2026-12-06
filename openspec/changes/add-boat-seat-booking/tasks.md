@@ -30,7 +30,7 @@
 - [x] 4.3 提交/修改请求体扩展（boat_id、seat_no、coach_position）；旧提交体兼容一版（无 boat_id 时报引导错误）
 - [x] 4.4 `GET /api/booking/mine` 加 boat_code、seat_no、boat_mates、is_captain、coach_position
 - [x] 4.5 `GET /api/booking/{id}/crew`（船员名单：昵称、可否取消、原因）；取消接口支持成员 id 列表
-- [ ] 4.6 接口契约测试（test_miniprogram_contract.py）同步
+- [x] 4.6 接口契约测试（test_miniprogram_contract.py）同步
 
 ## 5. 小程序约课页（pages/booking）
 
