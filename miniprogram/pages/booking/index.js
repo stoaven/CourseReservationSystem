@@ -326,6 +326,11 @@ Page({
         if (etS && etS.boat_id) {
           var bi = boats.findIndex((b) => b.boat_id === etS.boat_id);
           if (bi >= 0) { boatIndex = bi; }
+        } else {
+          // 默认选中第一个有余座的艇
+          for (var i = 0; i < boats.length; i++) {
+            if (boats[i].remaining_seats > 0) { boatIndex = i; break; }
+          }
         }
         this.setData({ boats, boatIndex });
         // 编辑模式带出座位
