@@ -1,8 +1,8 @@
 const api = require('../../utils/api.js');
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择座位'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '选择座位'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择我的座位'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '选择我的座位'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
