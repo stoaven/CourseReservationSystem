@@ -57,7 +57,6 @@
       <view class="type-label">{{item.name}}</view>
       <text class="muted" wx:if="{{item.subtitle}}">{{item.subtitle}}</text>
     </view>
-    <view wx:if="{{coachLocked}}" class="muted">本艇已绑定教练，不可更改</view>
   </view>
 
   <view class="card" wx:if="{{steps[step] === '教练位号'}}">
