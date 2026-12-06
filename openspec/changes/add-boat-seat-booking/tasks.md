@@ -17,11 +17,11 @@
 
 ## 3. 预约服务座位化
 
-- [ ] 3.1 `submit_booking` 重写：必传 boat_id+seat_no；校验链（艇合法性→组判定→座位空闲→教练位号→usage 条件更新→INSERT SAVEPOINT）；座位被抢返回明确错误码
-- [ ] 3.2 `modify_booking` 重写：艇长整组迁移 / 非艇长仅自己座位；教练位号变更；adjusted 预约可修改且修改后状态回 booked 清点名
-- [ ] 3.3 取消改造：非艇长仅自己；艇长勾选成员批量取消（复用 cancel_booking 逐人通知）；整艇取消清组状态释放教练
-- [ ] 3.4 `allocate_boat` 移除，占用/释放计算改座位口径（含教练座）
-- [ ] 3.5 真 MySQL 并发压测：同座抢占、同艇异座、跨艇并发（SQLite 用例标 xfail）
+- [x] 3.1 `submit_booking` 重写：必传 boat_id+seat_no；校验链（艇合法性→组判定→座位空闲→教练位号→usage 条件更新→INSERT SAVEPOINT）；座位被抢返回明确错误码
+- [x] 3.2 `modify_booking` 重写：艇长整组迁移 / 非艇长仅自己座位；教练位号变更；adjusted 预约可修改且修改后状态回 booked 清点名
+- [x] 3.3 取消改造：非艇长仅自己；艇长勾选成员批量取消（复用 cancel_booking 逐人通知）；整艇取消清组状态释放教练
+- [x] 3.4 `allocate_boat` 移除，占用/释放计算改座位口径（含教练座）
+- [x] 3.5 真 MySQL 并发压测：同座抢占、同艇异座、跨艇并发（SQLite 用例标 xfail）
 
 ## 4. 接口层
 

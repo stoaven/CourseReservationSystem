@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.errors import Conflict
-from app.models import Booking, Member, Message, SlotBoatUsage, TimeSlot
+from app.models import Boat, BoatType, Booking, Member, Message, SlotBoatUsage, TimeSlot
 from app.security.auth import issue_token
 from app.services import booking as booking_service
 from app.services import messages as message_service
@@ -414,6 +414,7 @@ def test_coach_conflict_in_slot_returns_friendly_conflict(world, db):
     )
     assert first["requires_confirm"] is False
 
+    # 显式选另一条艇：同教练同时段已带一条艇 → 冲突（同艇拼教为合法组形态）
     with pytest.raises(Conflict) as exc:
         booking_service.submit_booking(
             db,
@@ -421,8 +422,10 @@ def test_coach_conflict_in_slot_returns_friendly_conflict(world, db):
             time_slot_id=world["slot"].id,
             boat_type_id=world["types"]["2x"].id,
             coach_id=coach.id,
+            boat_id=world["boats"][("2x", 2)].id,
+            seat_no=1,
         )
-    assert "该教练在此时段已有私教安排" in str(exc.value)
+    assert "该教练在此时段已带另一条艇" in str(exc.value)
 
 
 def test_slot_mates_lists_others_only(client, world, db):
@@ -680,6 +683,7 @@ def test_modify_booking_after_coach_adjust(world, db):
     booking_service.modify_booking(
         db, booking, actor=world["member"],
         time_slot_id=world["slot"].id, boat_type_id=world["types"]["1x"].id,
+        boat_id=world["boats"][("1x", 1)].id,
     )
     db.commit()
     db.refresh(booking)
@@ -688,3 +692,112 @@ def test_modify_booking_after_coach_adjust(world, db):
     assert booking.checked_in_by is None
     assert booking.checked_in_at is None
     assert booking.boat_type_id == world["types"]["1x"].id
+
+
+def _run_threads(fn, n):
+    """并发执行 fn(i)，返回 (结果列表, 异常消息列表)。"""
+    import threading
+
+    from tests.conftest import TestingSessionLocal
+
+    results, errors = [], []
+    lock = threading.Lock()
+
+    def run(i):
+        session = TestingSessionLocal()
+        try:
+            r = fn(session, i)
+            session.commit()
+            with lock:
+                results.append(r)
+        except Exception as e:
+            session.rollback()
+            with lock:
+                errors.append(e)
+        finally:
+            session.close()
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return results, errors
+
+
+def test_concurrent_same_seat_race(db, world):
+    """两名会员并发提交同一座位：一人成功，一人收到座位被抢提示。"""
+    booking_service.get_policy(db, "free")
+    db.commit()
+    m1 = make_member(db, phone="13820000001")
+    m1.safety_confirmed_at = dt.datetime.now()
+    m2 = make_member(db, name="抢座乙", phone="13820000002")
+    m2.safety_confirmed_at = dt.datetime.now()
+    boat = world["boats"][("2x", 1)]
+    db.commit()
+
+    def submit(session, i):
+        member = session.get(Member, m1.id if i == 0 else m2.id)
+        slot = session.get(TimeSlot, world["slot"].id)
+        bt = session.get(BoatType, world["types"]["2x"].id)
+        b = session.get(Boat, boat.id)
+        return booking_service.submit_booking(
+            session, actor=member, time_slot_id=slot.id,
+            boat_type_id=bt.id, boat_id=b.id, seat_no=1,
+        )
+
+    results, errors = _run_threads(submit, 2)
+    assert len(results) == 1, f"errors={errors}"
+    assert len(errors) == 1
+    assert "该座位刚被预约" in str(errors[0])
+
+
+def test_concurrent_same_boat_different_seats(db, world):
+    """同艇不同座位并发：两人都成功（拼艇）。"""
+    booking_service.get_policy(db, "free")
+    db.commit()
+    m1 = make_member(db, phone="13820000011")
+    m1.safety_confirmed_at = dt.datetime.now()
+    m2 = make_member(db, name="拼艇乙", phone="13820000012")
+    m2.safety_confirmed_at = dt.datetime.now()
+    boat = world["boats"][("2x", 1)]
+    db.commit()
+
+    def submit(session, i):
+        member = session.get(Member, m1.id if i == 0 else m2.id)
+        slot = session.get(TimeSlot, world["slot"].id)
+        bt = session.get(BoatType, world["types"]["2x"].id)
+        b = session.get(Boat, boat.id)
+        return booking_service.submit_booking(
+            session, actor=member, time_slot_id=slot.id,
+            boat_type_id=bt.id, boat_id=b.id, seat_no=i + 1,
+        )
+
+    results, errors = _run_threads(submit, 2)
+    assert len(results) == 2, f"errors={errors}"
+    assert len(errors) == 0
+
+
+def test_concurrent_different_boats(db, world):
+    """不同艇并发：两人都成功。"""
+    booking_service.get_policy(db, "free")
+    db.commit()
+    m1 = make_member(db, phone="13820000021")
+    m1.safety_confirmed_at = dt.datetime.now()
+    m2 = make_member(db, name="跨艇乙", phone="13820000022")
+    m2.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+
+    def submit(session, i):
+        member = session.get(Member, m1.id if i == 0 else m2.id)
+        slot = session.get(TimeSlot, world["slot"].id)
+        bt = session.get(BoatType, world["types"]["2x"].id)
+        b = session.get(Boat, world["boats"][("2x", i + 1)].id)
+        return booking_service.submit_booking(
+            session, actor=member, time_slot_id=slot.id,
+            boat_type_id=bt.id, boat_id=b.id, seat_no=1,
+        )
+
+    results, errors = _run_threads(submit, 2)
+    assert len(results) == 2, f"errors={errors}"
+    assert len(errors) == 0

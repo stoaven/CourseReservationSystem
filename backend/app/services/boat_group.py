@@ -218,25 +218,19 @@ def establish_state(
             db.add(existing)
             db.flush()
             return existing
-        # 真正的空艇首约：并发确立兜底（唯一约束冲突时回滚保存点重读）
-        savepoint = db.begin_nested()
-        try:
-            state = SlotBoatState(
-                time_slot_id=slot_id,
-                boat_id=boat_id,
-                nature=nature,
-                coach_id=coach_id,
-                coach_position=coach_position,
-            )
-            db.add(state)
-            db.flush()
-            savepoint.commit()
-            return state
-        except Exception:
-            savepoint.rollback()
-            existing = get_state(db, slot_id, boat_id)
-            if existing is None:
-                raise
+        # 真正的空艇首约。并发首约同一空艇时唯一索引兜底：
+        # REPEATABLE READ 下保存点重读看不到对方未提交行，
+        # 冲突异常交给调用方按约束名处理（重试或友好提示）
+        existing = SlotBoatState(
+            time_slot_id=slot_id,
+            boat_id=boat_id,
+            nature=nature,
+            coach_id=coach_id,
+            coach_position=coach_position,
+        )
+        db.add(existing)
+        db.flush()
+        return existing
 
     _check_compat(existing.nature, existing.coach_id, nature, coach_id)
     return existing
@@ -428,12 +422,30 @@ def move_group(
     members = active_members(db, actor.time_slot_id, actor.boat_id)
     if not members:
         raise Conflict("本艇没有可迁移的成员")
+    from_slot_id = actor.time_slot_id   # 成员迁移会改写 actor，先记原值
+    from_type_id = actor.boat_type_id
     state = get_state(db, actor.time_slot_id, actor.boat_id)
     nature = state.nature if state else (
         NATURE_PRIVATE if actor.coach_id else NATURE_FREE
     )
     coach_id = state.coach_id if state else actor.coach_id
     old_position = state.coach_position if state else None
+
+    # 成员不能在目标时段已有预约（先于人/艇占用检查，给出更准确的提示）
+    for m in members:
+        mid = m.actual_user_id
+        if mid is None:
+            continue
+        dup = db.scalars(
+            select(Booking.id).where(
+                Booking.time_slot_id == to_slot_id,
+                Booking.actual_user_id == mid,
+                Booking.status.in_(_ACTIVE),
+                Booking.id != m.id,
+            )
+        ).first()
+        if dup is not None:
+            raise Conflict(f"该时段已有一条约课（成员 {m.actual_name}），可先取消后再改约")
 
     # 目标艇必须未被认领（无成员、无状态）
     if active_members(db, to_slot_id, to_boat_id):
@@ -450,22 +462,6 @@ def move_group(
     ).first()
     if unavailable is not None:
         raise Conflict("目标艇在目标日期不可用")
-
-    # 成员不能在目标时段已有预约
-    for m in members:
-        mid = m.actual_user_id
-        if mid is None:
-            continue
-        dup = db.scalars(
-            select(Booking.id).where(
-                Booking.time_slot_id == to_slot_id,
-                Booking.actual_user_id == mid,
-                Booking.status.in_(_ACTIVE),
-                Booking.id != m.id,
-            )
-        ).first()
-        if dup is not None:
-            raise Conflict(f"成员 {m.actual_name} 在目标时段已有预约")
 
     # 教练位号映射与教练档期
     new_position = old_position
@@ -511,10 +507,15 @@ def move_group(
         m.boat_id = to_boat_id
         m.boat_type_id = to_type.id
         m.seat_no = idx
-    # 释放原时段占用
+    # 释放原时段占用（座位数 = 成员数 + 原教练占座）
     from app.services.booking import release_boat_slot_by_type
 
-    release_boat_slot_by_type(db, actor.time_slot_id, actor.boat_type_id)
+    old_coach_seat = 1 if (
+        old_position not in (None, POSITION_FOLLOW)
+    ) else 0
+    release_boat_slot_by_type(
+        db, from_slot_id, from_type_id, count=len(members) + old_coach_seat
+    )
 
     # 组状态迁移
     if state is not None:
