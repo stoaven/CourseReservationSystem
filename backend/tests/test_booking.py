@@ -663,3 +663,28 @@ def test_modify_booking_rejects_unchanged_and_conflict(world, db):
         raise AssertionError("应当抛出 Conflict")
     except Conflict as e:
         assert "该时段已有" in str(e)
+
+
+def test_modify_booking_after_coach_adjust(world, db):
+    """教练调整（现场改派）后的预约仍可修改：状态回到已预约、点名信息清除。"""
+    r1 = booking_service.submit_booking(
+        db, actor=world["member"], time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id,
+    )
+    booking = db.get(Booking, r1["booking_id"])
+    booking.status = "adjusted"
+    booking.checked_in_by = world["member"].id   # 模拟教练已点名改派
+    booking.checked_in_at = dt.datetime.now()
+    db.flush()
+
+    booking_service.modify_booking(
+        db, booking, actor=world["member"],
+        time_slot_id=world["slot"].id, boat_type_id=world["types"]["1x"].id,
+    )
+    db.commit()
+    db.refresh(booking)
+
+    assert booking.status == "booked"        # 修改后回到待点名状态
+    assert booking.checked_in_by is None
+    assert booking.checked_in_at is None
+    assert booking.boat_type_id == world["types"]["1x"].id

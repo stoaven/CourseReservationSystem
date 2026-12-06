@@ -378,7 +378,8 @@ def modify_booking(
     """
     if booking.actual_user_id != actor.id:
         raise Forbidden("这不是你的预约")
-    if booking.status != STATUS_BOOKED:
+    # 教练调整（现场改派）后的预约仍允许会员修改：新内容视为全新预约
+    if booking.status not in (STATUS_BOOKED, STATUS_ADJUSTED):
         raise Conflict("该预约当前不可修改")
     ok, hint = can_member_cancel(db, booking, actor)   # 修改与取消同一截止规则
     if not ok:
@@ -445,6 +446,10 @@ def modify_booking(
     booking.boat_type_id = boat_type_id
     booking.boat_id = boat.id
     booking.coach_id = coach_id   # kind 为派生属性，由教练_id 推导
+    # 教练调整/点名属于旧安排：修改后回到「已预约」，待新时段再次点名
+    booking.status = STATUS_BOOKED
+    booking.checked_in_by = None
+    booking.checked_in_at = None
     db.flush()
     return {"booking_id": booking.id}
 
@@ -573,7 +578,7 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
         coach = db.get(Member, b.coach_id) if b.coach_id else None
         booker = db.get(Member, b.booked_by_user_id)
         can_cancel, hint = (False, "")
-        if b.status == STATUS_BOOKED:
+        if b.status in (STATUS_BOOKED, STATUS_ADJUSTED):
             can_cancel, hint = can_member_cancel(db, b, member)
 
         item = {
