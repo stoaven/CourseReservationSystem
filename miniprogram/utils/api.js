@@ -63,9 +63,17 @@ const api = {
   // 静默模式：错误由预约页用自定义弹窗展示
   submitBooking: (payload) => post('/api/booking', payload, { silent: true }),
 
+  // 座位级预约：艇号列表 / 座位图 / 船员名单
+  boats: (slotId, boatTypeId) => get('/api/booking/boats', { slot_id: slotId, boat_type_id: boatTypeId }),
+  boatSeats: (slotId, boatId) => get('/api/booking/boat-seats', { slot_id: slotId, boat_id: boatId }),
+  crew: (bookingId) => get(`/api/booking/${bookingId}/crew`),
   modifyBooking: (id, data) => post(`/api/booking/${id}/modify`, data),
   myBookings: (params) => get('/api/booking/mine', params),
-  cancelBooking: (id, reason) => post(`/api/booking/${id}/cancel`, { reason }),
+  cancelBooking: (id, reason, memberBookingIds) =>
+    post(`/api/booking/${id}/cancel`, {
+      reason,
+      member_booking_ids: memberBookingIds || null
+    }),
 
   // 教练端
   coachDailyList: (params) => get('/api/coach/daily', params),

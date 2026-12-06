@@ -5,6 +5,10 @@ Page({
     groups: [],
     loading: true,
     cfmShow: false,
+    crewShow: false,
+    crewItems: [],
+    crewId: null,
+    crewTitle: '',
     cfmId: null,
     cfmTitle: '',
     matesShow: false,
@@ -100,7 +104,10 @@ Page({
       .catch((e) => {
         console.error('[my-bookings] 加载失败:', e);
       })
-      .finally(() => this.setData({ loading: false }));
+      .finally(() => {
+        this._withMateText();
+        this.setData({ loading: false });
+      });
   },
 
   /** 修改预约：点击即进入全局编辑状态并跳转约课页 */
@@ -112,14 +119,102 @@ Page({
       time_slot_id: Number(d.slot),
       kind: d.kind,
       boat_type_id: Number(d.type),
-      coach_id: d.coach ? Number(d.coach) : null
+      coach_id: d.coach ? Number(d.coach) : null,
+      boat_id: d.boat ? Number(d.boat) : null,
+      seat_no: d.seat ? Number(d.seat) : null
     });
     wx.switchTab({ url: '/pages/booking/index' });
   },
 
-  onCancel(e) {
-    const { id, title } = e.currentTarget.dataset;
+  /** 同艇伙伴列表 → 展示文案（供 wxml 直接使用） */
+  _withMateText() {
+    const groups = this.data.groups || [];
+    groups.forEach((g) => {
+      (g.days || []).forEach((d) => {
+        (d.items || []).forEach((b) => {
+          b.boat_mates_text = (b.boat_mates || []).join("、");
+        });
+      });
+    });
+    this.setData({ groups });
+  },
+
+  /** 卡片「取消预约」：艇长弹船员名单勾选，普通成员弹确认 */
+  onCardCancel(e) {
+    const d = e.currentTarget.dataset;
+    const id = d.id;
+    const title = d.title;
+    if (d.captain === 1 || d.captain === '1') {
+      api
+        .crew(id)
+        .then((data) => {
+          const items = [];
+          (data.items || []).forEach((it) => {
+            items.push({
+              booking_id: it.booking_id,
+              nickname: it.nickname,
+              seat_no: it.seat_no,
+              is_me: it.is_me,
+              is_captain: it.is_captain,
+              cancellable: it.cancellable,
+              reason: it.reason,
+              checked: false
+            });
+          });
+          this.setData({ crewShow: true, crewItems: items, crewId: id, crewTitle: title });
+        })
+        .catch(() => {
+          wx.showToast({ title: '获取船员名单失败', icon: 'none' });
+        });
+      return;
+    }
     this.setData({ cfmShow: true, cfmId: id, cfmTitle: title });
+  },
+
+  /** 勾选/取消勾选船员（不可取消的置灰项不可勾） */
+  toggleCrew(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.crewItems[index];
+    if (!item || !item.cancellable) {
+      if (item && item.reason) {
+        wx.showToast({ title: item.reason, icon: 'none' });
+      }
+      return;
+    }
+    const key = 'crewItems[' + index + '].checked';
+    const patch = {};
+    patch[key] = !item.checked;
+    this.setData(patch);
+  },
+
+  crewCancel() {
+    this.setData({ crewShow: false });
+  },
+
+  /** 艇长确认：勾选的成员逐一取消（后端会包含操作者自己的预约） */
+  crewConfirm() {
+    const ids = [];
+    this.data.crewItems.forEach((it) => {
+      if (it.checked) { ids.push(it.booking_id); }
+    });
+    if (ids.length === 0) {
+      wx.showToast({ title: '请先勾选要取消的成员', icon: 'none' });
+      return;
+    }
+    this.setData({ crewShow: false });
+    api
+      .cancelBooking(this.data.crewId, '艇长代为取消', ids)
+      .then(() => {
+        this.fetchList();
+      })
+      .catch((err) => {
+        wx.showModal({
+          title: '取消失败',
+          content: (err && err.message) || '请稍后重试',
+          showCancel: false,
+          confirmText: '知道了'
+        });
+      });
   },
 
   cfmCancel() {

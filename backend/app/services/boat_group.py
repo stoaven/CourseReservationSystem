@@ -551,7 +551,7 @@ def move_group(
 # 选艇/选座/船员名单的数据源
 # ---------------------------------------------------------------------------
 def boats_for_slot(
-    db: Session, slot: TimeSlot, boat_type_id: int
+    db: Session, slot: TimeSlot, boat_type_id: int, member_id: int | None = None
 ) -> list[dict]:
     """该时段某艇型的可用艇列表：编号、余座、组属性（选艇号步骤数据源）。
 
@@ -587,6 +587,7 @@ def boats_for_slot(
             if any(m.coach_id for m in active_members(db, slot.id, boat.id))
             else ("free" if used else None)
         )
+        cap = captain_booking(db, slot.id, boat.id)
         items.append(
             {
                 "boat_id": boat.id,
@@ -594,12 +595,20 @@ def boats_for_slot(
                 "seat_count": seat_count,
                 "remaining_seats": max(0, seat_count - used),
                 "nature": nature,
+                "coach_id": state.coach_id if state else None,
+                "coach_position": state.coach_position if state else None,
+                "is_me_captain": bool(
+                    member_id is not None and cap is not None
+                    and cap.actual_user_id == member_id
+                ),
             }
         )
     return items
 
 
-def seat_map(db: Session, slot: TimeSlot, boat_id: int) -> dict:
+def seat_map(
+    db: Session, slot: TimeSlot, boat_id: int, member_id: int | None = None
+) -> dict:
     """某艇某时段的座位图（选座位步骤数据源）。
 
     occupant：成员昵称（代约显示"(代XX)"）；教练座显示"教练：X"。
@@ -652,13 +661,19 @@ def seat_map(db: Session, slot: TimeSlot, boat_id: int) -> dict:
             )
         else:
             seats.append({"seat_no": no, "occupied": False, "occupant": None})
+    cap = captain_booking(db, slot.id, boat_id)
     return {
         "boat_id": boat_id,
         "boat_code": boat.code,
         "nature": state.nature if state else (
             "private" if any(m.coach_id for m in members) else ("free" if members else None)
         ),
+        "coach_id": state.coach_id if state else None,
         "coach_position": state.coach_position if state else None,
+        "is_me_captain": bool(
+            member_id is not None and cap is not None
+            and cap.actual_user_id == member_id
+        ),
         "seats": seats,
     }
 

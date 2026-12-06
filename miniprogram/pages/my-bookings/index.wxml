@@ -9,16 +9,37 @@
       <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
         <view class="bk-head">
           <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
-          <text class="status-pill {{b.status}}">{{b.status_text}}</text>
+          <text wx:if="{{b.can_cancel}}" class="pill-cancel" catchtap="onCardCancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-captain="{{b.is_captain ? 1 : 0}}">取消预约</text>
+          <text wx:else class="status-pill {{b.status}}">{{b.status_text}}</text>
         </view>
         <view class="bk-meta-row">
-          <view class="bk-meta">{{b.kind_text}} · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
-          <text wx:if="{{b.can_cancel}}" class="cancel-link" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}">修改预约</text>
+          <view class="bk-meta">{{b.kind_text}} · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}<block wx:if="{{b.seat_no}}"> · #{{b.seat_no}}</block></text><text wx:if="{{b.is_captain}}" class="muted"> · 艇长</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
+          <text wx:if="{{b.can_cancel}}" class="cancel-link" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}">修改预约</text>
           <text wx:elif="{{b.lock_hint}}" class="lock-hint">{{b.lock_hint}}</text>
         </view>
+        <view wx:if="{{b.boat_mates_text}}" class="bk-meta muted">同艇：{{b.boat_mates_text}}</view>
       </view>
     </block>
   </block>
+
+  <!-- 艇长勾选取消弹窗：船员名单复选 -->
+  <view wx:if="{{crewShow}}" class="err-mask" catchtap="noop">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">取消预约（艇长）</view>
+      <view class="err-sub">{{crewTitle}}</view>
+      <view class="crew-list">
+        <view wx:for="{{crewItems}}" wx:key="booking_id" class="crew-row {{item.cancellable ? '' : 'crew-off'}}" data-index="{{index}}" bindtap="toggleCrew">
+          <text class="crew-check">{{item.checked ? '☑' : '☐'}}</text>
+          <text class="crew-name">{{item.nickname}}（#{{item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}{{item.is_me ? ' · 我' : ''}}</text>
+          <text wx:if="{{!item.cancellable}}" class="crew-reason">{{item.reason}}</text>
+        </view>
+      </view>
+      <view class="cfm-row">
+        <view class="cfm-btn cfm-no" bindtap="crewCancel">再想想</view>
+        <view class="cfm-btn cfm-yes" bindtap="crewConfirm">取消勾选成员</view>
+      </view>
+    </view>
+  </view>
 
   <!-- 取消预约确认弹窗：家族样式 -->
   <view wx:if="{{cfmShow}}" class="err-mask" catchtap="noop">

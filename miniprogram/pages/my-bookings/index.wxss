@@ -173,3 +173,45 @@
   color: #8a949c;
   margin: -8rpx 0 18rpx;
 }
+
+/* ── 取消预约胶囊（替代已预约状态胶囊） ── */
+.pill-cancel {
+  font-size: 22rpx;
+  color: #fff;
+  background: #c0392b;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+/* ── 艇长勾选取消弹窗：船员名单 ── */
+.crew-list {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 8rpx 0 4rpx;
+}
+.crew-row {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 6rpx;
+  border-bottom: 1rpx solid #eef1f3;
+  font-size: 26rpx;
+}
+.crew-row:last-child {
+  border-bottom: 0;
+}
+.crew-off {
+  color: #9aa7b2;
+}
+.crew-check {
+  margin-right: 12rpx;
+  font-size: 30rpx;
+}
+.crew-name {
+  flex: 1;
+}
+.crew-reason {
+  font-size: 20rpx;
+  color: #9aa7b2;
+  margin-left: 8rpx;
+}

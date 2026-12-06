@@ -1,8 +1,8 @@
 const api = require('../../utils/api.js');
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择类型', '选择艇型'];
-const PRIVATE_STEPS = ['选择时段', '选择类型', '选择教练', '选择艇型'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择座位'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择座位', '选择形式', '选择教练', '教练位号'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
@@ -23,6 +23,17 @@ Page({
     coachIndex: -1,
     boatTypes: [],
     boatTypeIndex: -1,
+    // 座位级：艇号列表 / 座位图 / 教练位号选项
+    boats: [],
+    boatIndex: -1,
+    seats: [],
+    seatIndex: -1,
+    seatMap: {},
+    positions: [],
+    positionIndex: -1,
+    boatNature: null,
+    isMeCaptain: false,
+    coachLocked: false,
     requireConfirm: false,
     submitting: false,
     editBookingId: null,   // 非空 = 编辑模式
@@ -84,7 +95,18 @@ Page({
   enterEditMode(task) {
     this._editMode = true;
     this._editTask = task;
-    this.setData({ editBookingId: task.id, step: 0, slotIndex: -1, boatTypeIndex: -1, typeIndex: task.kind === 'private' ? 1 : 0 });
+    const steps = task.kind === 'private' ? PRIVATE_STEPS : FREE_STEPS;
+    this.setData({
+      editBookingId: task.id,
+      step: 0,
+      slotIndex: -1,
+      boatTypeIndex: -1,
+      boatIndex: -1,
+      seatIndex: -1,
+      positionIndex: -1,
+      typeIndex: task.kind === 'private' ? 1 : 0,
+      steps
+    });
     this.buildDates(task.date);
     // 按预约日期重新拉时段：fetchSlots 编辑分支会解除原时段置灰并选中它
     this.fetchDateAvailability();
@@ -229,20 +251,27 @@ Page({
 
   noop() {},
 
-  onTypeChange(e) {
-    const typeIndex = Number(e.currentTarget.dataset.index);
-    const type = this.data.types[typeIndex];
-    const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
-    this.setData({ typeIndex, coachIndex: -1, boatTypeIndex: -1, steps });
-    if (type.key === 'private') {
-      this.fetchCoaches();
-    } else {
-      this.setData({ coaches: [] });
-      this.refreshBoatTypes();
+  onKindChange(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const type = this.data.types[index];
+    // 锁定项不可选：自由艇转私教仅艇长；私教艇不可改回自由
+    if (type.key === 'private' && this.data.boatNature === 'free' && !this.data.isMeCaptain) {
+      wx.showToast({ title: '转私教课需由艇长操作', icon: 'none' });
+      return;
     }
+    if (type.key === 'free' && this.data.boatNature === 'private') {
+      wx.showToast({ title: '私教课用艇不可改回自由训练', icon: 'none' });
+      return;
+    }
+    const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
+    this.setData({ typeIndex: index, coachIndex: -1, positionIndex: -1, steps });
   },
 
   onCoachTap(e) {
+    if (this.data.coachLocked) {
+      wx.showToast({ title: '本艇已绑定教练', icon: 'none' });
+      return;
+    }
     this.setData({ coachIndex: Number(e.currentTarget.dataset.index) });
   },
 
@@ -253,7 +282,98 @@ Page({
       wx.showToast({ title: '该艇型已约满', icon: 'none' });
       return;
     }
-    this.setData({ boatTypeIndex: index });
+    this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false });
+  },
+
+  // 艇号选择（step 2）
+  onShipTap(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.boats[index];
+    if (!item || item.remaining_seats === 0) {
+      wx.showToast({ title: '该艇已满', icon: 'none' });
+      return;
+    }
+    this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {} });
+  },
+
+  // 座位选择（step 3）：只能点空座
+  onSeatTap(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.seats[index];
+    if (!item || item.occupied) {
+      wx.showToast({ title: '该座位已被占用', icon: 'none' });
+      return;
+    }
+    this.setData({ seatIndex: index });
+  },
+
+  // 教练位号选择（step 6）
+  onPositionTap(e) {
+    this.setData({ positionIndex: Number(e.currentTarget.dataset.index) });
+  },
+
+  // 拉取艇号列表（step 2 数据）
+  fetchBoats() {
+    const slot = this.currentSlot();
+    const bt = this.data.boatTypes[this.data.boatTypeIndex];
+    if (!slot || !bt) return;
+    api
+      .boats(slot.id, bt.id)
+      .then((data) => {
+        const boats = data.items || [];
+        let boatIndex = -1;
+        var etS = this.editTask();
+        if (etS && etS.boat_id) {
+          var bi = boats.findIndex((b) => b.boat_id === etS.boat_id);
+          if (bi >= 0) { boatIndex = bi; }
+        }
+        this.setData({ boats, boatIndex });
+        // 编辑模式带出座位
+        if (boatIndex >= 0) { this.fetchSeatMap(); }
+      })
+      .catch(() => {});
+  },
+
+  // 拉取座位图（step 3 数据），编辑模式回填座位/形式/教练/位号
+  fetchSeatMap() {
+    const slot = this.currentSlot();
+    const boat = this.data.boats[this.data.boatIndex];
+    if (!slot || !boat) return;
+    api
+      .boatSeats(slot.id, boat.boat_id)
+      .then((data) => {
+        const seatMap = data || {};
+        const seats = seatMap.seats || [];
+        let seatIndex = -1;
+        var etS2 = this.editTask();
+        if (etS2 && etS2.seat_no) {
+          var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
+          if (si >= 0) { seatIndex = si; }
+        }
+        this.setData({
+          seatMap,
+          seats,
+          seatIndex,
+          boatNature: seatMap.nature,
+          isMeCaptain: !!seatMap.is_me_captain,
+          coachLocked: seatMap.nature === 'private',
+        });
+      })
+      .catch(() => {});
+  },
+
+  // 教练位号选项：本艇空座（除我选的座）+ 跟船
+  buildPositions() {
+    var opts = [{ key: 'follow', label: '跟船（教练乘保障船，不占座位）' }];
+    var seats = this.data.seats;
+    var myIdx = this.data.seatIndex;
+    for (var i = 0; i < seats.length; i++) {
+      if (i === myIdx) { continue; }
+      if (!seats[i].occupied) {
+        opts.push({ key: String(seats[i].seat_no), label: seats[i].seat_no + ' 号座' });
+      }
+    }
+    this.setData({ positions: opts, positionIndex: -1 });
   },
 
   fetchCoaches() {
@@ -273,6 +393,11 @@ Page({
             (c) => c.name === DEFAULT_COACH_NAME && !c.already_booked
           );
           if (idx >= 0) coachIndex = idx;
+        }
+        // 私教艇：锁定绑定教练（列表里置灰其余）
+        if (this.data.coachLocked && this.data.seatMap.coach_id) {
+          var locked = coaches.findIndex((c) => c.id === this.data.seatMap.coach_id);
+          if (locked >= 0) { coachIndex = locked; }
         }
         this.setData({ coaches, coachIndex });
       })
@@ -298,6 +423,11 @@ Page({
           if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
         }
         this.setData({ boatTypes: items, boatTypeIndex });
+        // 编辑模式：选中预约的艇型后链到艇号回填
+        var etC = this.editTask();
+        if (etC && etC.boat_type_id && boatTypeIndex >= 0) {
+          this.fetchBoats();
+        }
       })
       .catch(() => {});
   },
@@ -310,52 +440,80 @@ Page({
   noop() {},
 
   next() {
-    const { step, slotIndex, typeIndex, coachIndex, boatTypeIndex } = this.data;
-    const type = this.data.types[typeIndex];
+    const { step, slotIndex, typeIndex, coachIndex, boatTypeIndex, boatIndex, seatIndex, positionIndex } = this.data;
     if (step === 0) {
       if (slotIndex < 0) {
         wx.showToast({ title: '请选择时段', icon: 'none' });
         return;
       }
+      this.refreshBoatTypes();
       this.setData({ step: 1 });
       return;
     }
     if (step === 1) {
-      if (typeIndex < 0) {
-        wx.showToast({ title: '请选择课程类型', icon: 'none' });
+      if (boatTypeIndex < 0) {
+        wx.showToast({ title: '请选择艇型', icon: 'none' });
         return;
       }
-      if (type.key === 'private') {
-        this.setData({ step: 2 });
-      } else {
-        this.setData({ step: 3 });
-      }
+      this.fetchBoats();
+      this.setData({ step: 2 });
       return;
     }
     if (step === 2) {
+      if (boatIndex < 0) {
+        wx.showToast({ title: '请选择艇号', icon: 'none' });
+        return;
+      }
+      this.fetchSeatMap();
+      this.setData({ step: 3 });
+      return;
+    }
+    if (step === 3) {
+      if (seatIndex < 0) {
+        wx.showToast({ title: '请选择座位', icon: 'none' });
+        return;
+      }
+      // 私教艇强制私教形式；自由艇默认自由
+      var kindIdx = this.data.boatNature === 'private' ? 1 : this.data.typeIndex;
+      if (this.data.boatNature === 'private') { kindIdx = 1; }
+      var steps = this.data.types[kindIdx].key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
+      this.setData({ typeIndex: kindIdx, step: 4, steps });
+      if (steps.length > 5) { this.fetchCoaches(); }
+      return;
+    }
+    if (step === 4) {
+      const type = this.data.types[typeIndex];
+      if (!type) {
+        wx.showToast({ title: '请选择训练形式', icon: 'none' });
+        return;
+      }
+      if (type.key === 'private') {
+        this.buildPositions();
+        this.setData({ step: 5 });
+        this.fetchCoaches();
+      } else {
+        // 不可能到达：自由流程在 step 3 提交
+        this.setData({ step: 5 });
+      }
+      return;
+    }
+    if (step === 5) {
       if (coachIndex < 0) {
         wx.showToast({ title: '请选择教练', icon: 'none' });
         return;
       }
-      this.setData({ step: 3 });
+      this.buildPositions();
+      this.setData({ step: 6 });
       return;
     }
-    if (step === 3 && boatTypeIndex < 0) {
-      wx.showToast({ title: '请选择艇型', icon: 'none' });
+    if (step === 6 && positionIndex < 0) {
+      wx.showToast({ title: '请选择教练位号', icon: 'none' });
       return;
     }
   },
 
   prev() {
-    const { step, typeIndex } = this.data;
-    if (
-      step === 3 &&
-      typeIndex >= 0 &&
-      this.data.types[typeIndex].key === 'free'
-    ) {
-      this.setData({ step: 1 });
-      return;
-    }
+    const { step } = this.data;
     this.setData({ step: Math.max(0, step - 1) });
   },
 
@@ -364,40 +522,53 @@ Page({
     const slot = this.currentSlot();
     const type = this.data.types[this.data.typeIndex];
     const boatType = this.data.boatTypes[this.data.boatTypeIndex];
+    const boat = this.data.boats[this.data.boatIndex];
+    const seat = this.data.seats[this.data.seatIndex];
     const coach = this.data.coachIndex >= 0 ? this.data.coaches[this.data.coachIndex] : null;
-    if (!slot || !type || !boatType) {
+    const position = this.data.positions[this.data.positionIndex];
+    const isPrivate = type && type.key === 'private';
+    if (!slot || !type || !boatType || !boat || !seat) {
       wx.showToast({ title: '请先完成选择', icon: 'none' });
+      return;
+    }
+    if (isPrivate && this.data.steps.length > 5 && (!coach || !position)) {
+      wx.showToast({ title: '请完成教练与位号选择', icon: 'none' });
       return;
     }
 
     const payload = {
       time_slot_id: slot.id,
       boat_type_id: boatType.id,
+      boat_id: boat.boat_id,
+      seat_no: seat.seat_no,
       kind: type.key
     };
-    if (type.key === 'private') {
-      payload.coach_id = coach.id;
+    if (isPrivate) {
+      payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
+      payload.coach_position = position ? position.key : 'follow';
     }
 
     // 星期由日期算出，用于确认层的大字展示
     const week = '日一二三四五六'[new Date(`${slot.date}T00:00:00`).getDay()];
+    var rows2 = [
+      { label: '艇号·座位', value: `${boat.code} · #${seat.seat_no}` },
+      { label: '形式', value: type.label }
+    ];
+    if (isPrivate && coach) { rows2.push({ label: '教练', value: `${coach.name}（${position ? position.label : '跟船'}）` }); }
+    rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
     const detail = {
       dateText: `${slot.date} 周${week}`,
       timeText: `${slot.start_text} - ${slot.end_text}`,
-      rows: (function () {
-        // 条件插入教练行，不用数组展开（真机兼容）
-        var rows2 = [
-          { label: '形式', value: type.label }
-        ];
-        if (coach) { rows2.push({ label: '教练', value: coach.name }); }
-        rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
-        return rows2;
-      })()
+      rows: rows2
     };
 
-    // 取消截止提示：按所选训练形式取对应的策略文案
-    const cancelText =
-      type.key === 'private' ? slot.cancel_before_private : slot.cancel_before_free;
+    // 取消截止提示：按训练形式取对应策略文案
+    var cancelText =
+      isPrivate ? slot.cancel_before_private : slot.cancel_before_free;
+    // 转化提示：自由艇艇长改私教，同艇成员将统一转私教
+    if (isPrivate && this.data.boatNature === 'free' && this.data.isMeCaptain) {
+      cancelText = '确认后本艇转为私教课用艇，同艇成员将一并转为私教课。' + cancelText;
+    }
 
     this.setData({
       confirmShow: true,
@@ -435,7 +606,11 @@ Page({
         })
         .catch((e) => {
           this.setData({ submitting: false });
-          wx.showToast({ title: e.message || '修改失败', icon: 'none' });
+          if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
+            this.fetchSeatMap();
+            this.setData({ step: 3, confirmShow: false });
+          }
+          wx.showToast({ title: (e && e.message) || '修改失败', icon: 'none' });
         });
       return;
     }
@@ -468,8 +643,14 @@ Page({
         });
       })
       .catch((e) => {
+        this.setData({ submitting: false });
+        if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
+          this.fetchSeatMap();
+          this.setData({ step: 3, confirmShow: false });
+          wx.showToast({ title: e.message, icon: 'none' });
+          return;
+        }
         this.setData({
-          submitting: false,
           errorShow: true,
           errorMsg: (e && e.message) || '预约失败，请稍后重试'
         });

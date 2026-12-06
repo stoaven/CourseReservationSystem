@@ -175,7 +175,7 @@ def list_boats(
         raise NotFound("艇型不存在")
     from app.services import boat_group
 
-    return ok({"items": boat_group.boats_for_slot(db, slot, boat_type_id)})
+    return ok({"items": boat_group.boats_for_slot(db, slot, boat_type_id, member_id=member.id)})
 
 
 @router.get("/boat-seats")
@@ -189,7 +189,7 @@ def boat_seats(
     slot = scheduling_service.get_slot(db, slot_id)
     from app.services import boat_group
 
-    return ok(boat_group.seat_map(db, slot, boat_id))
+    return ok(boat_group.seat_map(db, slot, boat_id, member_id=member.id))
 
 
 @router.get("/{booking_id}/crew")
