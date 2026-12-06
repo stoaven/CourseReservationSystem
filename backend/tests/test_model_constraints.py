@@ -50,7 +50,8 @@ def test_booking_rejects_two_bookings_of_same_member_in_same_slot(db):
     db.rollback()
 
 
-def test_booking_rejects_same_boat_twice_in_same_slot(db):
+def test_booking_rejects_same_boat_seat_in_same_slot(db):
+    """同一（时段，艇，座位）不能有两条有效预约；同艇不同座位放行（拼艇）。"""
     types = make_boat_types(db)
     boats = make_boats(db, types)
     slot = make_slot(db)
@@ -62,29 +63,47 @@ def test_booking_rejects_same_boat_twice_in_same_slot(db):
         time_slot_id=slot.id,
         boat_type_id=types["4x"].id,
         boat_id=boats[("4x", 1)].id,
+        seat_no=1,
         actual_user_id=a.id,
         actual_name=a.name,
         actual_is_member=True,
         booked_by_user_id=a.id,
     )
+    # 同艇不同座位：合法（拼艇）
+    second = make_booking(
+        db,
+        time_slot_id=slot.id,
+        boat_type_id=types["4x"].id,
+        boat_id=boats[("4x", 1)].id,
+        seat_no=2,
+        actual_user_id=b.id,
+        actual_name=b.name,
+        actual_is_member=True,
+        booked_by_user_id=b.id,
+    )
+    assert second.id is not None
     db.commit()
 
+    # 同艇同座位：唯一索引拒绝
+    c = make_member(db, name="王五", phone="13800000003")
     with pytest.raises(IntegrityError):
         make_booking(
             db,
             time_slot_id=slot.id,
             boat_type_id=types["4x"].id,
             boat_id=boats[("4x", 1)].id,
-            actual_user_id=b.id,
-            actual_name=b.name,
+            seat_no=1,
+            actual_user_id=c.id,
+            actual_name=c.name,
             actual_is_member=True,
-            booked_by_user_id=b.id,
+            booked_by_user_id=c.id,
         )
         db.commit()
     db.rollback()
 
 
-def test_same_coach_cannot_take_two_private_lessons_in_same_slot(db):
+def test_same_coach_same_boat_group_allowed(db):
+    """同艇同教练的多名成员是合法私教组形态；两艇约束由服务层校验。"""
     types = make_boat_types(db)
     boats = make_boats(db, types)
     slot = make_slot(db)
@@ -92,7 +111,7 @@ def test_same_coach_cannot_take_two_private_lessons_in_same_slot(db):
     a = make_member(db, phone="13800000001")
     b = make_member(db, name="李四", phone="13800000002")
 
-    make_booking(
+    first = make_booking(
         db,
         time_slot_id=slot.id,
         boat_type_id=types["2x"].id,
@@ -103,21 +122,20 @@ def test_same_coach_cannot_take_two_private_lessons_in_same_slot(db):
         actual_is_member=True,
         booked_by_user_id=a.id,
     )
+    second = make_booking(
+        db,
+        time_slot_id=slot.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 1)].id,
+        coach_id=coach.id,
+        seat_no=2,
+        actual_user_id=b.id,
+        actual_name=b.name,
+        actual_is_member=True,
+        booked_by_user_id=b.id,
+    )
+    assert first.id is not None and second.id is not None
     db.commit()
-
-    with pytest.raises(IntegrityError):
-        make_booking(
-            db,
-            time_slot_id=slot.id,
-            boat_type_id=types["2x"].id,
-            boat_id=boats[("2x", 2)].id,
-            coach_id=coach.id,
-            actual_user_id=b.id,
-            actual_name=b.name,
-            actual_is_member=True,
-            booked_by_user_id=b.id,
-        )
-        db.commit()
     db.rollback()
 
 

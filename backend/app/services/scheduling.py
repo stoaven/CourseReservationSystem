@@ -408,7 +408,7 @@ def delete_boat(db: Session, boat_id: int) -> None:
 
 
 def effective_capacity(db: Session, boat_type: BoatType, date: dt.date) -> int:
-    """某日期某艇型的有效容量：配置条数减去当日被标记不可用的在册艇数。"""
+    """某日期某艇型的有效容量（座位数）：可用艇数 × 座位数，减当日不可用艇的座位。"""
     unusable = db.scalars(
         select(BoatUnavailability)
         .join(Boat, Boat.id == BoatUnavailability.boat_id)
@@ -418,7 +418,7 @@ def effective_capacity(db: Session, boat_type: BoatType, date: dt.date) -> int:
             BoatUnavailability.date == date,
         )
     ).all()
-    return max(0, boat_type.capacity - len(unusable))
+    return max(0, (boat_type.capacity - len(unusable)) * boat_type.seat_count)
 
 
 def refresh_usage_capacity(db: Session, slot: TimeSlot) -> None:

@@ -16,7 +16,7 @@ from app.models.base import Base, DateTime6, TimestampMixin
 
 
 class Booking(Base, TimestampMixin):
-    """一次预约对应一条艇。"""
+    """一次预约对应一名会员在一条艇上的一个座位（座位级拼艇）。"""
 
     __tablename__ = "booking"
 
@@ -32,6 +32,8 @@ class Booking(Base, TimestampMixin):
     boat_id: Mapped[int | None] = mapped_column(
         ForeignKey("boat.id", ondelete="RESTRICT"), nullable=True
     )
+    # 座位号（1..艇型座位数）。取消后置空，唯一索引 (slot, boat, seat) 放行
+    seat_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # 私教课的教练；自由训练为空
     coach_id: Mapped[int | None] = mapped_column(
@@ -71,8 +73,12 @@ class Booking(Base, TimestampMixin):
 
     __table_args__ = (
         UniqueConstraint("time_slot_id", "actual_user_id", name="uq_booking_slot_user"),
-        UniqueConstraint("time_slot_id", "boat_id", name="uq_booking_slot_boat"),
-        UniqueConstraint("coach_id", "time_slot_id", name="uq_booking_coach_slot"),
+        # 座位级唯一：一时段一艇一座位一条有效预约（取消后 boat/seat 置空放行）
+        UniqueConstraint(
+            "time_slot_id", "boat_id", "seat_no", name="uq_booking_slot_boat_seat"
+        ),
+        # 教练-艇绑定由 slot_boat_state 唯一承载；同艇同教练多名成员是合法形态，
+        # 「一教练一时段一艇」由服务层校验，这里只保留普通索引
         Index("ix_booking_slot_status", "time_slot_id", "status"),
         Index("ix_booking_user", "actual_user_id", "status"),
         Index("ix_booking_coach", "coach_id", "time_slot_id"),

@@ -399,7 +399,8 @@ def test_closing_slot_with_no_bookings_does_not_fail(db):
 
 
 # ---------------------------------------------------------------- 4.8 冲突
-def test_same_coach_cannot_hold_two_private_in_one_slot(db):
+def test_same_coach_same_boat_group_allowed(db):
+    """同艇同教练多名成员合法（私教组）；两艇冲突由服务层校验。"""
     types, boats = _setup_fleet(db)
     coach = make_member(db, name="王教练", phone="13900000001", is_coach=True)
     slot = scheduling_service.TimeSlot(
@@ -407,7 +408,6 @@ def test_same_coach_cannot_hold_two_private_in_one_slot(db):
     )
     db.add(slot)
     db.flush()
-    from sqlalchemy.exc import IntegrityError
 
     first = make_member(db, phone="13800000001")
     second = make_member(db, name="李四", phone="13800000002")
@@ -418,6 +418,7 @@ def test_same_coach_cannot_hold_two_private_in_one_slot(db):
             boat_type_id=types["2x"].id,
             boat_id=boats[("2x", 1)].id,
             coach_id=coach.id,
+            seat_no=1,
             actual_user_id=first.id,
             actual_name=first.name,
             actual_is_member=True,
@@ -427,19 +428,19 @@ def test_same_coach_cannot_hold_two_private_in_one_slot(db):
     )
     db.flush()
 
-    db.add(
-        Booking(
-            time_slot_id=slot.id,
-            boat_type_id=types["2x"].id,
-            boat_id=boats[("2x", 2)].id,
-            coach_id=coach.id,
-            actual_user_id=second.id,
-            actual_name=second.name,
-            actual_is_member=True,
-            booked_by_user_id=second.id,
-            status="booked",
-        )
+    second_row = Booking(
+        time_slot_id=slot.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 1)].id,
+        coach_id=coach.id,
+        seat_no=2,
+        actual_user_id=second.id,
+        actual_name=second.name,
+        actual_is_member=True,
+        booked_by_user_id=second.id,
+        status="booked",
     )
-    with pytest.raises(IntegrityError):
-        db.flush()
+    db.add(second_row)
+    db.flush()
+    assert second_row.id is not None
     db.rollback()

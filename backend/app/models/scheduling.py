@@ -118,7 +118,11 @@ class CoachSlotState(Base, TimestampMixin):
 
 
 class SlotBoatUsage(Base, TimestampMixin):
-    """某时间片某艇型的占用量与可用量（艇池在该时间片内的共享库存）。"""
+    """某时间片某艇型的占用量与可用量（艇池在该时间片内的共享库存）。
+
+    容量口径为座位：capacity = 该艇型在册可用艇数 × 座位数；
+    used = 已占座位数（每名成员 1 座，教练位号为座位编号时再加 1 座）。
+    """
 
     __tablename__ = "slot_boat_usage"
 
@@ -134,6 +138,36 @@ class SlotBoatUsage(Base, TimestampMixin):
 
     __table_args__ = (
         UniqueConstraint("time_slot_id", "boat_type_id", name="uq_slot_boat_usage"),
+    )
+
+
+class SlotBoatState(Base, TimestampMixin):
+    """某时间片某条艇的组预约状态：训练属性归属到艇，不随单条预约生灭。
+
+    - nature: free=自由训练用艇 / private=私教课用艇
+    - coach_id / coach_position: 私教课绑定的教练与教练位号（座位编号或 "follow" 跟船）
+    - 属性固化：任一成员取消不改变；该艇该时段活跃预约归零时由服务层惰性清除
+    - 艇长不落库：由该艇该时段最早的有效预约派生
+    """
+
+    __tablename__ = "slot_boat_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    time_slot_id: Mapped[int] = mapped_column(
+        ForeignKey("time_slot.id", ondelete="CASCADE"), nullable=False
+    )
+    boat_id: Mapped[int] = mapped_column(
+        ForeignKey("boat.id", ondelete="CASCADE"), nullable=False
+    )
+    nature: Mapped[str] = mapped_column(String(8), nullable=False)  # free / private
+    coach_id: Mapped[int | None] = mapped_column(
+        ForeignKey("member.id", ondelete="SET NULL"), nullable=True
+    )
+    # 座位编号（int 语义）或 "follow"；free 属性恒为 follow（无教练）
+    coach_position: Mapped[str | None] = mapped_column(String(8), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("time_slot_id", "boat_id", name="uq_slot_boat_state"),
     )
 
 
