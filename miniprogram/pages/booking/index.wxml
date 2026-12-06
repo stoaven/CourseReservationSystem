@@ -67,7 +67,7 @@
   </view>
 
   <view class="card" wx:if="{{step === steps.length - 1}}">
-    <view class="card-title">选择座位（{{seatMap.boatCode || ''}}）</view>
+    <view class="card-title">选择座位</view>
     <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
       <view class="type-label">#{{item.seat_no}}</view>
       <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
