@@ -393,7 +393,8 @@ Page({
       opts.push({
         key: String(seats[i].seat_no),
         label: '#' + seats[i].seat_no,
-        disabled: !!seats[i].occupied
+        disabled: !!seats[i].occupied,
+        occupant: seats[i].occupant || ''
       });
     }
     opts.push({ key: 'follow', label: '跟船（教练乘保障船，不占座位）' });

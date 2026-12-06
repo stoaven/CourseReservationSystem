@@ -63,6 +63,7 @@
     <view class="card-title">选择教练位号</view>
     <view wx:for="{{positions}}" wx:key="key" class="type type-flex {{index === positionIndex ? 'sel' : ''}} {{item.disabled ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
       <view class="type-label">{{item.label}}</view>
+      <text class="muted" wx:if="{{item.disabled}}">{{item.occupant}}</text>
     </view>
   </view>
 
