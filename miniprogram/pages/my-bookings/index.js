@@ -121,7 +121,8 @@ Page({
       boat_type_id: Number(d.type),
       coach_id: d.coach ? Number(d.coach) : null,
       boat_id: d.boat ? Number(d.boat) : null,
-      seat_no: d.seat ? Number(d.seat) : null
+      seat_no: d.seat ? Number(d.seat) : null,
+      coach_position: d.position || null
     });
     wx.switchTab({ url: '/pages/booking/index' });
   },

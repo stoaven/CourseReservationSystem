@@ -380,7 +380,8 @@ Page({
 
   // 教练位号选项：本艇空座（除我选的座）+ 跟船
   buildPositions() {
-    var opts = [{ key: 'follow', label: '跟船（教练乘保障船，不占座位）' }];
+    // 座位在前、跟船垫底；默认选中第一个可选座位
+    var opts = [];
     var seats = this.data.seats;
     var myIdx = this.data.seatIndex;
     for (var i = 0; i < seats.length; i++) {
@@ -389,7 +390,17 @@ Page({
         opts.push({ key: String(seats[i].seat_no), label: seats[i].seat_no + ' 号座' });
       }
     }
-    this.setData({ positions: opts, positionIndex: -1 });
+    opts.push({ key: 'follow', label: '跟船（教练乘保障船，不占座位）' });
+    var posIndex = opts.length > 1 ? 0 : (opts.length === 1 ? 0 : -1);
+    if (opts.length === 0) { posIndex = -1; }
+    // 编辑模式回填原教练位号
+    var et = this.editTask();
+    if (et && et.coach_position) {
+      for (var j = 0; j < opts.length; j++) {
+        if (opts[j].key === String(et.coach_position)) { posIndex = j; break; }
+      }
+    }
+    this.setData({ positions: opts, positionIndex: posIndex });
   },
 
   fetchCoaches() {

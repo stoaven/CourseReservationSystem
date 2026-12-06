@@ -60,7 +60,7 @@
   </view>
 
   <view class="card" wx:if="{{step === 5}}">
-    <view class="card-title">教练位号</view>
+    <view class="card-title">选择教练位号</view>
     <view wx:for="{{positions}}" wx:key="key" class="type {{index === positionIndex ? 'sel' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
       <view class="type-label">{{item.label}}</view>
     </view>
