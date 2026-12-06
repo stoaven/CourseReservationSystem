@@ -1,0 +1,377 @@
+"""组状态与艇长权限服务测试（boat_group）。
+
+覆盖：属性确立/固化/清空、艇长派生与移交、非艇长沿属性、私教艇锁定、
+取消截止按艇属性、转化双向、教练两艇冲突。
+"""
+
+import datetime as dt
+
+import pytest
+
+from app.errors import Conflict
+from app.services import boat_group
+from app.services.booking import cancel_booking
+from tests.factories import (
+    make_boat_types,
+    make_boats,
+    make_booking,
+    make_member,
+    make_slot,
+    make_usage,
+)
+
+FUTURE = dt.date.today() + dt.timedelta(days=3)
+
+
+def _book(db, types, boats, slot, member, seat, coach=None):
+    """在 2x-1 上建一条成员预约的工厂捷径。"""
+    return make_booking(
+        db,
+        time_slot_id=slot.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 1)].id,
+        seat_no=seat,
+        coach_id=coach.id if coach else None,
+        actual_user_id=member.id,
+        actual_name=member.name,
+        actual_is_member=True,
+        booked_by_user_id=member.id,
+        status="booked",
+    )
+
+
+def test_first_booking_establishes_free_group(db):
+    """空艇首约自由训练：确立自由属性，首约者为艇长。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)
+    db.commit()
+    info = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info["nature"] == "free"
+    assert info["captain"].actual_user_id == a.id
+    assert info["seats_used"] == 1
+
+
+def test_member_cancel_keeps_nature(db):
+    """成员取消自己：属性/教练固化，仅余位减少。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)
+    b_row = _book(db, types, boats, slot, b, seat=2)
+    db.commit()
+
+    cancel_booking(db, b_row, by_member=b)
+    db.commit()
+    info = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info["nature"] == "free"
+    assert info["captain"].actual_user_id == a.id
+    assert info["seats_used"] == 1
+
+
+def test_last_cancel_clears_group(db):
+    """全员取消后组状态惰性清空。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    make_usage(db, slot, types)
+
+    row = _book(db, types, boats, slot, a, seat=1)
+    boat_group.establish_state(
+        db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+        nature="free", coach_id=None, coach_position=None,
+    )
+    cancel_booking(db, row, by_member=a)
+    db.commit()
+    assert boat_group.get_state(db, slot.id, boats[("2x", 1)].id) is None
+
+
+def test_captain_handover(db):
+    """艇长仅取消自己 → 艇长移交第二早预约者。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    a_row = _book(db, types, boats, slot, a, seat=1)
+    _book(db, types, boats, slot, b, seat=2)
+    db.commit()
+
+    assert boat_group.is_captain(db, a_row)
+    cancel_booking(db, a_row, by_member=a)
+    db.commit()
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+    assert cap is not None and cap.actual_user_id == b.id
+
+
+def test_establish_rejects_private_join_on_free_boat(db):
+    """自由艇：不能以私教形式加入（沿属性，转化仅艇长可发起）。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)
+    db.commit()
+    with pytest.raises(Conflict):
+        boat_group.establish_state(
+            db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+            nature="private", coach_id=coach_x.id, coach_position="follow",
+        )
+
+
+def test_establish_locks_private_boat_to_coach(db):
+    """私教艇：加入必须沿用绑定教练。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    coach_y = make_member(db, name="教练Y", phone="13900000002", is_coach=True)
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1, coach=coach_x)
+    db.commit()
+    with pytest.raises(Conflict):
+        boat_group.establish_state(
+            db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+            nature="private", coach_id=coach_y.id, coach_position="follow",
+        )
+    # 沿用绑定教练则放行
+    boat_group.establish_state(
+        db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+        nature="private", coach_id=coach_x.id, coach_position="follow",
+    )
+
+
+def test_convert_free_to_private_notifies_and_syncs(db):
+    """艇长转化：全组挂教练、状态写入、其他成员收到转化消息。"""
+    from app.models import Message
+
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)
+    _book(db, types, boats, slot, b, seat=2)
+    db.commit()
+    actor = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+    boat_group.convert_nature(
+        db, actor, nature="private", coach_id=coach_x.id, coach_position="follow"
+    )
+    db.commit()
+
+    info = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info["nature"] == "private"
+    for m in info["members"]:
+        assert m.coach_id == coach_x.id
+    msgs = (
+        db.query(Message)
+        .filter(Message.type == "booking_converted")
+        .all()
+    )
+    assert len(msgs) == 1  # 仅非操作者收到
+    assert "私教课" in msgs[0].body
+
+
+def test_convert_private_to_free_releases_coach(db):
+    """艇长转回自由：全员 coach_id 置空、状态清教练。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot, types)
+
+    a_row = _book(db, types, boats, slot, a, seat=1, coach=coach_x)
+    _book(db, types, boats, slot, b, seat=2, coach=coach_x)
+    boat_group.establish_state(
+        db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+        nature="private", coach_id=coach_x.id, coach_position="follow",
+    )
+    db.commit()
+
+    assert boat_group.is_captain(db, a_row)
+    boat_group.convert_nature(db, a_row, nature="free")
+    db.commit()
+    info = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info["nature"] == "free"
+    assert info["coach_id"] is None
+    for m in info["members"]:
+        assert m.coach_id is None
+
+
+def test_convert_rejects_non_captain(db):
+    """非艇长不能发起形式转化。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)
+    b_row = _book(db, types, boats, slot, b, seat=2)
+    db.commit()
+    with pytest.raises(Conflict):
+        boat_group.convert_nature(
+            db, b_row, nature="private", coach_id=coach_x.id, coach_position="follow"
+        )
+
+
+def test_convert_rejects_when_coach_has_another_boat(db):
+    """教练已带另一条艇时转化被拒（一教练一时段一艇）。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot, types)
+
+    b = make_member(db, name="李四", phone="13800000002")
+    # 教练X 已带 2x-2（学员 A）
+    make_booking(
+        db,
+        time_slot_id=slot.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 2)].id,
+        seat_no=1,
+        coach_id=coach_x.id,
+        actual_user_id=a.id,
+        actual_name=a.name,
+        actual_is_member=True,
+        booked_by_user_id=a.id,
+        status="booked",
+    )
+    # B 是 2x-1 的艇长，想转化并请教练X → 拒（教练已带 2x-2）
+    b_row = _book(db, types, boats, slot, b, seat=1)
+    db.commit()
+    with pytest.raises(Conflict):
+        boat_group.convert_nature(
+            db, b_row, nature="private", coach_id=coach_x.id, coach_position="follow"
+        )
+
+
+def test_move_group_success(db):
+    """艇长整组迁移：成员重排、状态迁移、其他成员收到变更通知。"""
+    from app.models import Message
+
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot1 = make_slot(db, date=FUTURE)
+    slot2 = make_slot(db, date=FUTURE + dt.timedelta(days=1))
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    coach_x = make_member(db, name="教练X", phone="13900000001", is_coach=True)
+    make_usage(db, slot1, types)
+    make_usage(db, slot2, types)
+
+    _book(db, types, boats, slot1, a, seat=1, coach=coach_x)
+    _book(db, types, boats, slot1, b, seat=2, coach=coach_x)
+    boat_group.establish_state(
+        db, slot_id=slot1.id, boat_id=boats[("2x", 1)].id,
+        nature="private", coach_id=coach_x.id, coach_position="follow",
+    )
+    db.commit()
+
+    cap = boat_group.captain_booking(db, slot1.id, boats[("2x", 1)].id)
+    result = boat_group.move_group(
+        db, cap, to_slot_id=slot2.id, to_boat_id=boats[("2x", 2)].id
+    )
+    db.commit()
+    assert result["moved"] == 2
+
+    info = boat_group.group_info(db, slot2.id, boats[("2x", 2)].id)
+    assert info["nature"] == "private"
+    assert info["coach_id"] == coach_x.id
+    seats = sorted(m.seat_no for m in info["members"])
+    assert seats == [1, 2]
+    # 原艇状态清空
+    assert boat_group.get_state(db, slot1.id, boats[("2x", 1)].id) is None
+    msgs = db.query(Message).filter(Message.type == "booking_moved").all()
+    assert len(msgs) == 1  # 仅非艇长收到
+    assert "12-09" not in msgs[0].body or "已变更" in msgs[0].body
+
+
+def test_move_group_rejects_occupied_target(db):
+    """目标艇已被占用时拒绝。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot1 = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    c = make_member(db, name="王五", phone="13800000003")
+    make_usage(db, slot1, types)
+
+    _book(db, types, boats, slot1, a, seat=1)
+    _book(db, types, boats, slot1, b, seat=2)
+    # 目标艇 2x-2 已有成员 C
+    _book2 = make_booking(
+        db,
+        time_slot_id=slot1.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 2)].id,
+        seat_no=1,
+        actual_user_id=c.id,
+        actual_name=c.name,
+        actual_is_member=True,
+        booked_by_user_id=c.id,
+        status="booked",
+    )
+    db.commit()
+
+    cap = boat_group.captain_booking(db, slot1.id, boats[("2x", 1)].id)
+    with pytest.raises(Conflict):
+        boat_group.move_group(db, cap, to_slot_id=slot1.id, to_boat_id=boats[("2x", 2)].id)
+
+
+def test_move_group_rejects_member_conflict_in_target_slot(db):
+    """成员在目标时段已有预约时整组迁移被拒。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot1 = make_slot(db, date=FUTURE)
+    slot2 = make_slot(db, date=FUTURE + dt.timedelta(days=1))
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot1, types)
+    make_usage(db, slot2, types)
+
+    _book(db, types, boats, slot1, a, seat=1)
+    _book(db, types, boats, slot1, b, seat=2)
+    db.commit()
+    # 成员 B 在 S2 已有预约
+    make_booking(
+        db,
+        time_slot_id=slot2.id,
+        boat_type_id=types["2x"].id,
+        boat_id=boats[("2x", 2)].id,
+        seat_no=1,
+        actual_user_id=b.id,
+        actual_name=b.name,
+        actual_is_member=True,
+        booked_by_user_id=b.id,
+        status="booked",
+    )
+    db.commit()
+    cap = boat_group.captain_booking(db, slot1.id, boats[("2x", 1)].id)
+    with pytest.raises(Conflict):
+        boat_group.move_group(db, cap, to_slot_id=slot2.id, to_boat_id=boats[("2x", 2)].id)

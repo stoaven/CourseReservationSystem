@@ -1,0 +1,546 @@
+"""时段×艇的组预约状态与艇长权限。
+
+训练属性（自由/私教）、教练、教练位号归属到（时段×艇），由本模块统一管理：
+
+- 确立：该艇该时段第一条预约成立时按其形式确立组状态
+- 固化：任一成员（含艇长）仅取消自己时不改变属性/教练，只减余位
+- 清空：该艇该时段活跃预约归零时惰性清除组状态并释放教练
+- 艇长：不落库，由该艇该时段最早的有效预约派生；取消后自动移交下一早
+- 整组操作（转化/改期/改艇）仅艇长可发起
+
+并发约定：与 booking 服务一致，依赖 slot_boat_usage 行锁与唯一索引兜底；
+组状态表的唯一约束 (time_slot_id, boat_id) 用 SAVEPOINT 包住处理并发确立。
+"""
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from app.errors import Conflict, NotFound
+from app.models import Boat, BoatType, BoatUnavailability, Booking, Member, SlotBoatState
+from app.models.scheduling import SlotBoatUsage, TimeSlot
+
+# 与 booking.py 的状态常量保持一致（复制以避免循环导入）
+_ACTIVE = ("booked", "attended", "absent", "adjusted")
+
+POSITION_FOLLOW = "follow"
+NATURE_FREE = "free"
+NATURE_PRIVATE = "private"
+
+
+# ---------------------------------------------------------------------------
+# 基础查询
+# ---------------------------------------------------------------------------
+def active_members(
+    db: Session, slot_id: int, boat_id: int, exclude_booking_id: int | None = None
+) -> list[Booking]:
+    """该艇该时段的全部有效预约（按预约创建先后排序，最早即艇长）。"""
+    stmt = (
+        select(Booking)
+        .where(
+            Booking.time_slot_id == slot_id,
+            Booking.boat_id == boat_id,
+            Booking.status.in_(_ACTIVE),
+            Booking.seat_no.is_not(None),
+        )
+        .order_by(Booking.id)
+    )
+    if exclude_booking_id:
+        stmt = stmt.where(Booking.id != exclude_booking_id)
+    return list(db.scalars(stmt).all())
+
+
+def get_state(db: Session, slot_id: int, boat_id: int) -> SlotBoatState | None:
+    return db.scalars(
+        select(SlotBoatState).where(
+            SlotBoatState.time_slot_id == slot_id, SlotBoatState.boat_id == boat_id
+        )
+    ).first()
+
+
+def cleanup_if_empty(db: Session, slot_id: int, boat_id: int) -> None:
+    """惰性清空：活跃预约归零时删除组状态（属性与教练随之释放）。"""
+    state = get_state(db, slot_id, boat_id)
+    if state is not None and not active_members(db, slot_id, boat_id):
+        db.delete(state)
+        db.flush()
+
+
+def cleanup_for_booking(db: Session, booking: Booking) -> None:
+    """取消/改约后调用：若原艇归零则清空组状态。"""
+    if booking.boat_id is not None:
+        cleanup_if_empty(db, booking.time_slot_id, booking.boat_id)
+
+
+def captain_booking(
+    db: Session, slot_id: int, boat_id: int, exclude_booking_id: int | None = None
+) -> Booking | None:
+    """艇长 = 最早的有效预约；排除指定预约（用于取消后移交）。"""
+    members = active_members(db, slot_id, boat_id, exclude_booking_id)
+    return members[0] if members else None
+
+
+def is_captain(db: Session, booking: Booking) -> bool:
+    if booking.boat_id is None or booking.seat_no is None:
+        return False
+    cap = captain_booking(db, booking.time_slot_id, booking.boat_id)
+    return cap is not None and cap.id == booking.id
+
+
+def group_nature(db: Session, slot_id: int, boat_id: int) -> str | None:
+    """组属性：有状态取状态；无状态按艇长预约形式派生；无人则 None（未认领）。"""
+    state = get_state(db, slot_id, boat_id)
+    if state is not None:
+        return state.nature
+    cap = captain_booking(db, slot_id, boat_id)
+    if cap is None:
+        return None
+    return NATURE_PRIVATE if cap.coach_id is not None else NATURE_FREE
+
+
+def group_info(db: Session, slot_id: int, boat_id: int) -> dict:
+    """组状态快照：属性/教练/位号/艇长/成员/占用座位数。"""
+    cleanup_if_empty(db, slot_id, boat_id)
+    state = get_state(db, slot_id, boat_id)
+    members = active_members(db, slot_id, boat_id)
+    nature = state.nature if state else (
+        (NATURE_PRIVATE if members[0].coach_id else NATURE_FREE) if members else None
+    )
+    coach_id = state.coach_id if state else (
+        members[0].coach_id if members and members[0].coach_id else None
+    )
+    position = state.coach_position if state else None
+    seats = len(members)
+    if nature == NATURE_PRIVATE and position not in (None, POSITION_FOLLOW):
+        seats += 1
+    return {
+        "nature": nature,
+        "coach_id": coach_id,
+        "coach_position": position,
+        "captain": members[0] if members else None,
+        "members": members,
+        "seats_used": seats,
+    }
+
+
+def seats_used(db: Session, slot_id: int, boat_id: int) -> int:
+    return group_info(db, slot_id, boat_id)["seats_used"]
+
+
+def group_scope(db: Session, slot_id: int, boat_id: int) -> str:
+    """取消/修改截止所用的策略 scope：按艇属性（私教 24h / 自由 4h）。"""
+    return NATURE_PRIVATE if group_nature(db, slot_id, boat_id) == NATURE_PRIVATE else "free"
+
+
+def coach_boat_conflict(
+    db: Session, slot_id: int, coach_id: int, exclude_boat_id: int | None = None
+) -> bool:
+    """一教练一时段只能带一条艇：组状态表 + 活跃预约双重检查。"""
+    stmt = select(SlotBoatState.id).where(
+        SlotBoatState.time_slot_id == slot_id, SlotBoatState.coach_id == coach_id
+    )
+    qb = select(Booking.id).where(
+        Booking.time_slot_id == slot_id,
+        Booking.coach_id == coach_id,
+        Booking.status.in_(_ACTIVE),
+    )
+    if exclude_boat_id is not None:
+        stmt = stmt.where(SlotBoatState.boat_id != exclude_boat_id)
+        qb = qb.where(Booking.boat_id != exclude_boat_id)
+    return db.scalar(stmt) is not None or db.scalar(qb) is not None
+
+
+def seat_occupied(db: Session, slot_id: int, boat_id: int, seat_no: int) -> bool:
+    return (
+        db.scalar(
+            select(Booking.id).where(
+                Booking.time_slot_id == slot_id,
+                Booking.boat_id == boat_id,
+                Booking.seat_no == seat_no,
+                Booking.status.in_(_ACTIVE),
+            )
+        )
+        is not None
+    )
+
+
+def free_seats(db: Session, slot_id: int, boat_id: int, seat_count: int) -> list[int]:
+    """该艇当前空座列表（座位图数据源）。"""
+    taken = {
+        b.seat_no
+        for b in active_members(db, slot_id, boat_id)
+        if b.seat_no is not None
+    }
+    state = get_state(db, slot_id, boat_id)
+    if state is not None and state.nature == NATURE_PRIVATE and state.coach_position not in (
+        None,
+        POSITION_FOLLOW,
+    ):
+        try:
+            taken.add(int(state.coach_position))
+        except (TypeError, ValueError):
+            pass
+    return [s for s in range(1, seat_count + 1) if s not in taken]
+
+
+# ---------------------------------------------------------------------------
+# 状态确立与校验（供 booking 服务在预约落库时调用）
+# ---------------------------------------------------------------------------
+def establish_state(
+    db: Session,
+    *,
+    slot_id: int,
+    boat_id: int,
+    nature: str,
+    coach_id: int | None,
+    coach_position: str | None,
+) -> SlotBoatState:
+    """第一条预约落艇时确立组状态；已有状态时校验兼容性。
+
+    - 自由艇：新预约只能是自由（非艇长不可改变艇的形式）
+    - 私教艇：新预约必须是私教且沿用绑定教练
+    """
+    existing = get_state(db, slot_id, boat_id)
+    if existing is None:
+        members = active_members(db, slot_id, boat_id)
+        if members:
+            # 已被认领但尚无状态行（存量数据）：按艇长预约的派生属性
+            # 校验并物化状态行，后续预约都基于该状态
+            cap = members[0]
+            derived = NATURE_PRIVATE if cap.coach_id is not None else NATURE_FREE
+            _check_compat(derived, cap.coach_id, nature, coach_id)
+            existing = SlotBoatState(
+                time_slot_id=slot_id,
+                boat_id=boat_id,
+                nature=derived,
+                coach_id=cap.coach_id if derived == NATURE_PRIVATE else None,
+                coach_position=POSITION_FOLLOW if derived == NATURE_PRIVATE else None,
+            )
+            db.add(existing)
+            db.flush()
+            return existing
+        # 真正的空艇首约：并发确立兜底（唯一约束冲突时回滚保存点重读）
+        savepoint = db.begin_nested()
+        try:
+            state = SlotBoatState(
+                time_slot_id=slot_id,
+                boat_id=boat_id,
+                nature=nature,
+                coach_id=coach_id,
+                coach_position=coach_position,
+            )
+            db.add(state)
+            db.flush()
+            savepoint.commit()
+            return state
+        except Exception:
+            savepoint.rollback()
+            existing = get_state(db, slot_id, boat_id)
+            if existing is None:
+                raise
+
+    _check_compat(existing.nature, existing.coach_id, nature, coach_id)
+    return existing
+
+
+def _check_compat(
+    group_nature_: str, group_coach_id: int | None, nature: str, coach_id: int | None
+) -> None:
+    """新预约与组属性的兼容校验：非艇长沿属性（转化仅艇长可发起）。"""
+    if group_nature_ == NATURE_PRIVATE:
+        if nature != NATURE_PRIVATE or coach_id != group_coach_id:
+            raise Conflict("该艇是私教课用艇，仅能以私教课加入并沿用绑定教练")
+    else:
+        if nature != NATURE_FREE:
+            raise Conflict("该艇是自由训练用艇，仅艇长可将其转为私教课")
+
+
+# ---------------------------------------------------------------------------
+# 组消息
+# ---------------------------------------------------------------------------
+def _slot_label(slot: TimeSlot) -> str:
+    return f"{slot.date.isoformat()} {slot.start_time.strftime('%H:%M')}"
+
+
+def _boat_code(db: Session, boat_id: int) -> str:
+    boat = db.get(Boat, boat_id)
+    return boat.code if boat else ""
+
+
+def _coach_label(db: Session, coach_id: int | None) -> str:
+    if coach_id is None:
+        return ""
+    coach = db.get(Member, coach_id)
+    return (coach.nickname or coach.name) if coach else ""
+
+
+def _notify_members(
+    db: Session,
+    members: list[Booking],
+    *,
+    except_member_id: int | None,
+    type_: str,
+    title: str,
+    body_of,  # Callable[[Booking], str]
+) -> None:
+    """对组内成员逐人发消息（跳过操作者自己）。"""
+    from app.services import messages as message_service
+
+    for m in members:
+        mid = m.actual_user_id or m.booked_by_user_id
+        if mid is None or mid == except_member_id:
+            continue
+        message_service.create_system_message(
+            db, mid, type_, title, body_of(m), ref_id=m.id
+        )
+
+
+# ---------------------------------------------------------------------------
+# 形式转化（仅艇长；双向整组生效）
+# ---------------------------------------------------------------------------
+def convert_nature(
+    db: Session,
+    actor: Booking,
+    *,
+    nature: str,
+    coach_id: int | None = None,
+    coach_position: str | None = None,
+) -> dict:
+    """艇长把整艇的训练形式在自由/私教之间切换。
+
+    - 自由→私教：需提供教练与教练位号（座位编号须为空座，或 follow）
+    - 私教→自由：整组回到自由训练，教练释放，各成员 coach_id 置空
+    """
+    from app.services import messages as message_service
+
+    if not is_captain(db, actor):
+        raise Conflict("只有艇长可以改变本艇的训练形式")
+    slot = db.get(TimeSlot, actor.time_slot_id)
+    if slot is None:
+        raise NotFound("时间片不存在")
+    boat_type = db.get(BoatType, actor.boat_type_id)
+    current = group_nature(db, actor.time_slot_id, actor.boat_id)
+    if current == nature:
+        raise Conflict("本艇已是该训练形式")
+
+    members = active_members(db, actor.time_slot_id, actor.boat_id)
+    coach_name = ""
+
+    if nature == NATURE_PRIVATE:
+        coach = db.get(Member, coach_id) if coach_id else None
+        if coach is None or not coach.is_coach:
+            raise NotFound("教练不存在")
+        coach_name = coach.nickname or coach.name
+        if coach_boat_conflict(db, actor.time_slot_id, coach_id, actor.boat_id):
+            raise Conflict("该教练在此时段已带另一条艇")
+        if coach_position in (None, ""):
+            raise Conflict("请选择教练位号（座位编号或跟船）")
+        if coach_position != POSITION_FOLLOW:
+            try:
+                pos = int(coach_position)
+            except ValueError as exc:
+                raise Conflict("教练位号不合法") from exc
+            if pos < 1 or pos > boat_type.seat_count:
+                raise Conflict("教练位号超出该艇座位数")
+            if seat_occupied(db, actor.time_slot_id, actor.boat_id, pos):
+                raise Conflict("该座位已被成员占用，教练位号请选空座")
+        # 整组转为私教：所有成员预约挂同一教练（座位不变）
+        for m in members:
+            m.coach_id = coach_id
+        state = get_state(db, actor.time_slot_id, actor.boat_id)
+        if state is None:
+            state = SlotBoatState(
+                time_slot_id=actor.time_slot_id,
+                boat_id=actor.boat_id,
+                nature=NATURE_PRIVATE,
+                coach_id=coach_id,
+                coach_position=str(coach_position),
+            )
+            db.add(state)
+        else:
+            state.nature = NATURE_PRIVATE
+            state.coach_id = coach_id
+            state.coach_position = str(coach_position)
+        label = _slot_label(slot)
+        boat_code = _boat_code(db, actor.boat_id)
+        _notify_members(
+            db,
+            members,
+            except_member_id=actor.actual_user_id or actor.booked_by_user_id,
+            type_=message_service.BOOKING_CONVERTED,
+            title="你的预约已变更",
+            body_of=lambda m: (
+                f"您的预约已变更为私教课（教练：{coach_name}），{label} {boat_code}"
+            ),
+        )
+    else:
+        # 私教→自由：整组回自由训练，教练释放
+        state = get_state(db, actor.time_slot_id, actor.boat_id)
+        if state is not None:
+            state.nature = NATURE_FREE
+            state.coach_id = None
+            state.coach_position = None
+        for m in members:
+            m.coach_id = None
+        label = _slot_label(slot)
+        boat_code = _boat_code(db, actor.boat_id)
+        _notify_members(
+            db,
+            members,
+            except_member_id=actor.actual_user_id or actor.booked_by_user_id,
+            type_=message_service.BOOKING_CONVERTED,
+            title="你的预约已变更",
+            body_of=lambda m: f"您的预约已恢复为自由训练，{label} {boat_code}",
+        )
+
+    db.flush()
+    return {"booking_id": actor.id, "nature": nature}
+
+
+# ---------------------------------------------------------------------------
+# 整组迁移（改期/改艇型/改艇号；仅艇长）
+# ---------------------------------------------------------------------------
+def move_group(
+    db: Session,
+    actor: Booking,
+    *,
+    to_slot_id: int,
+    to_boat_id: int,
+    to_boat_type_id: int | None = None,
+) -> dict:
+    """把整条艇的成员（含教练位）迁移到目标时段与目标艇。
+
+    座位重排规则：成员按原座位顺序重排为 1..N；教练位号为数字且能容纳时
+    尽量保留，否则取目标艇最大座位号；放不下时退化为跟船。
+    """
+    if not is_captain(db, actor):
+        raise Conflict("只有艇长可以移动本艇预约")
+    db.get(TimeSlot, actor.time_slot_id)  # 原时段存在性由数据保证
+    to_slot = db.get(TimeSlot, to_slot_id)
+    if to_slot is None:
+        raise NotFound("目标时间片不存在")
+    to_boat = db.get(Boat, to_boat_id)
+    if to_boat is None or to_boat.status != "in_service":
+        raise NotFound("目标艇不存在或已停用")
+    to_type = db.get(BoatType, to_boat_type_id or to_boat.boat_type_id)
+    if to_type is None or to_boat.boat_type_id != to_type.id:
+        raise Conflict("目标艇与所选艇型不一致")
+
+    members = active_members(db, actor.time_slot_id, actor.boat_id)
+    if not members:
+        raise Conflict("本艇没有可迁移的成员")
+    state = get_state(db, actor.time_slot_id, actor.boat_id)
+    nature = state.nature if state else (
+        NATURE_PRIVATE if actor.coach_id else NATURE_FREE
+    )
+    coach_id = state.coach_id if state else actor.coach_id
+    old_position = state.coach_position if state else None
+
+    # 目标艇必须未被认领（无成员、无状态）
+    if active_members(db, to_slot_id, to_boat_id):
+        raise Conflict("目标艇已被占用")
+    if get_state(db, to_slot_id, to_boat_id) is not None:
+        raise Conflict("目标艇已被占用")
+
+    # 目标日期不可用标记
+    unavailable = db.scalars(
+        select(BoatUnavailability).where(
+            BoatUnavailability.boat_id == to_boat_id,
+            BoatUnavailability.date == to_slot.date,
+        )
+    ).first()
+    if unavailable is not None:
+        raise Conflict("目标艇在目标日期不可用")
+
+    # 成员不能在目标时段已有预约
+    for m in members:
+        mid = m.actual_user_id
+        if mid is None:
+            continue
+        dup = db.scalars(
+            select(Booking.id).where(
+                Booking.time_slot_id == to_slot_id,
+                Booking.actual_user_id == mid,
+                Booking.status.in_(_ACTIVE),
+                Booking.id != m.id,
+            )
+        ).first()
+        if dup is not None:
+            raise Conflict(f"成员 {m.actual_name} 在目标时段已有预约")
+
+    # 教练位号映射与教练档期
+    new_position = old_position
+    if old_position not in (None, POSITION_FOLLOW):
+        try:
+            p = int(old_position)
+        except (TypeError, ValueError):
+            p = None
+        if p is not None and p <= len(members):
+            # 原位号与重排后的成员座位冲突：退到最大座位号或跟船
+            new_position = (
+                str(to_type.seat_count) if to_type.seat_count > len(members)
+                else POSITION_FOLLOW
+            )
+    if nature == NATURE_PRIVATE and coach_id is not None:
+        if coach_boat_conflict(db, to_slot_id, coach_id, to_boat_id):
+            raise Conflict("该教练在目标时段已带另一条艇")
+
+    # 目标容量：全组座位 + 教练占座
+    coach_seat = (
+        1
+        if nature == NATURE_PRIVATE and new_position not in (None, POSITION_FOLLOW)
+        else 0
+    )
+    needed = len(members) + coach_seat
+    result = db.execute(
+        update(SlotBoatUsage)
+        .where(
+            SlotBoatUsage.time_slot_id == to_slot_id,
+            SlotBoatUsage.boat_type_id == to_type.id,
+            SlotBoatUsage.used + needed <= SlotBoatUsage.capacity,
+        )
+        .values(used=SlotBoatUsage.used + needed)
+    )
+    db.flush()
+    if result.rowcount != 1:
+        raise Conflict("目标艇余位不足，请取消后重新预约")
+
+    # 迁移成员：座位按原顺序重排 1..N
+    ordered = sorted(members, key=lambda m: m.seat_no or 0)
+    for idx, m in enumerate(ordered, start=1):
+        m.time_slot_id = to_slot_id
+        m.boat_id = to_boat_id
+        m.boat_type_id = to_type.id
+        m.seat_no = idx
+    # 释放原时段占用
+    from app.services.booking import release_boat_slot_by_type
+
+    release_boat_slot_by_type(db, actor.time_slot_id, actor.boat_type_id)
+
+    # 组状态迁移
+    if state is not None:
+        db.delete(state)
+    new_state = SlotBoatState(
+        time_slot_id=to_slot_id,
+        boat_id=to_boat_id,
+        nature=nature,
+        coach_id=coach_id if nature == NATURE_PRIVATE else None,
+        coach_position=new_position if nature == NATURE_PRIVATE else None,
+    )
+    db.add(new_state)
+    db.flush()
+
+    # 通知其他成员
+    boat_code = _boat_code(db, to_boat_id)
+    coach_label = _coach_label(db, coach_id) if nature == NATURE_PRIVATE else ""
+    suffix = f"（教练：{coach_label}）" if coach_label else ""
+    _notify_members(
+        db,
+        members,
+        except_member_id=actor.actual_user_id or actor.booked_by_user_id,
+        type_="booking_moved",
+        title="你的预约已变更",
+        body_of=lambda m: (
+            f"您的预约已变更：{_slot_label(to_slot)} {boat_code} {suffix}"
+        ),
+    )
+    return {"moved": len(members), "slot_id": to_slot_id, "boat_id": to_boat_id}

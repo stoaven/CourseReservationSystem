@@ -13,6 +13,8 @@ from app.models import Announcement, AnnouncementRead, Member, Message
 
 # 消息类型
 BOOKING_CANCELLED = "booking_cancelled"
+BOOKING_CONVERTED = "booking_converted"
+BOOKING_MOVED = "booking_moved"
 PRIVATE_CANCELLED = "private_cancelled"
 RESCHEDULE_OFFER = "reschedule_offer"
 BOOKED = "booked"

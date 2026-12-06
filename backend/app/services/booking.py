@@ -350,10 +350,19 @@ def release_boat_slot_by_type(db: Session, slot_id: int, boat_type_id: int) -> N
 # 取消
 # --------------------------------------------------------------------------
 def can_member_cancel(db: Session, booking: Booking, member: Member) -> tuple[bool, str]:
-    """会员能否取消自己的预约。返回 (可否, 提示)。"""
+    """会员能否取消自己的预约。返回 (可否, 提示)。
+
+    截止按艇属性：预约在艇上时按（时段×艇）组属性取策略 scope，
+    不再按单条预约的形式（艇转私教后全员按私教截止）。
+    """
     if booking.actual_user_id != member.id:
         return False, "这不是你的预约"
-    scope = "private" if booking.coach_id else "free"
+    if booking.boat_id is not None:
+        from app.services import boat_group
+
+        scope = boat_group.group_scope(db, booking.time_slot_id, booking.boat_id)
+    else:
+        scope = "private" if booking.coach_id else "free"
     policy = get_policy(db, scope)
     slot = db.get(TimeSlot, booking.time_slot_id)
     hours = hours_until(slot)
@@ -469,6 +478,7 @@ def cancel_booking(
             raise Conflict(hint)
 
     slot = db.get(TimeSlot, booking.time_slot_id)
+    original_boat_id = booking.boat_id  # 取消会置空 boat_id，组状态清理要用原值
     member_id = booking.actual_user_id or booking.booked_by_user_id
     kind = "私教课" if booking.coach_id else "自由训练"
     coach_name = ""
@@ -498,6 +508,11 @@ def cancel_booking(
             f"{line}已被取消。如有疑问请联系教练或俱乐部。",
             ref_id=booking.id,
         )
+    # 组状态主动清空：该艇该时段归零时释放属性与教练（读路径另有惰性兜底）
+    from app.services import boat_group
+
+    if original_boat_id is not None:
+        boat_group.cleanup_if_empty(db, booking.time_slot_id, original_boat_id)
     db.flush()
     return booking
 
