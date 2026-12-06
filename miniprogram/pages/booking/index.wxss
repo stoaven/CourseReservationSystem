@@ -323,3 +323,7 @@
   color: #1f2d3d;
   margin-bottom: 0;
 }
+/* 教练名为中文，28rpx 时观感大于座位页的 #N 数字；缩至 26rpx 使观感一致 */
+.coach-row .type-label {
+  font-size: 26rpx;
+}
