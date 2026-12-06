@@ -166,6 +166,12 @@ Page({
 
   logout() {
     clearToken();
+    // 显式退出后不再微信自动登录；手动登录成功时清除该标记
+    try {
+      wx.setStorageSync('rowing_logged_out', true);
+    } catch (e) {
+      // ignore
+    }
     wx.reLaunch({ url: '/pages/auth/login/index' });
   }
 });

@@ -31,10 +31,21 @@ Page({
   },
 
   async tryAutoLogin() {
+    // 用户显式退出后不再自动登录，直到手动登录成功
+    try {
+      if (wx.getStorageSync('rowing_logged_out')) { return; }
+    } catch (e) {
+      // ignore
+    }
     try {
       const code = await this.getLoginCode();
       const data = await api.login(code);
       setToken(data.token);
+      try {
+        wx.removeStorageSync('rowing_logged_out');
+      } catch (e) {
+        // ignore
+      }
       const app = getApp();
       app.globalData.member = data.member;
       app.globalData.isCoach = !!data.member.is_coach;
@@ -164,6 +175,11 @@ Page({
       const code = await this.getLoginCode();
       const data = await api.login(code, phone, password);
       setToken(data.token);
+      try {
+        wx.removeStorageSync('rowing_logged_out');
+      } catch (e) {
+        // ignore
+      }
       // 更新全局登录态，供公告板的安全须知弹层判断
       const app = getApp();
       app.globalData.member = data.member;
