@@ -68,13 +68,11 @@
 
   <view class="card" wx:if="{{step === steps.length - 1}}">
     <view class="card-title">选择座位（{{seatMap.boatCode || ''}}）</view>
-    <view class="seat-grid">
-      <view wx:for="{{seats}}" wx:key="seat_no" class="seat {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
-        <view class="seat-no">#{{item.seat_no}}</view>
-        <view class="seat-who">{{item.occupied ? item.occupant : '空'}}</view>
-      </view>
+    <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
+      <view class="type-label">#{{item.seat_no}}</view>
+      <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
     </view>
-    <view class="muted seat-tip">灰色为已占座位（含教练座）</view>
+    <view class="muted seat-tip">灰色为已占座位（含教练座），不可选</view>
   </view>
 
   <view class="actions">
