@@ -316,8 +316,8 @@ Page({
   fetchBoats() {
     const slot = this.currentSlot();
     const bt = this.data.boatTypes[this.data.boatTypeIndex];
-    if (!slot || !bt) return;
-    api
+    if (!slot || !bt) return Promise.resolve();
+    return api
       .boats(slot.id, bt.id)
       .then((data) => {
         const boats = data.items || [];
@@ -343,8 +343,8 @@ Page({
   fetchSeatMap() {
     const slot = this.currentSlot();
     const boat = this.data.boats[this.data.boatIndex];
-    if (!slot || !boat) return;
-    api
+    if (!slot || !boat) return Promise.resolve();
+    return api
       .boatSeats(slot.id, boat.boat_id)
       .then((data) => {
         const seatMap = data || {};
@@ -471,8 +471,10 @@ Page({
         wx.showToast({ title: '请选择艇型', icon: 'none' });
         return;
       }
-      this.fetchBoats();
-      this.setData({ step: 2 });
+      // 数据到位后再切步骤，避免新页面先用旧数据渲染闪一帧
+      this.fetchBoats()
+        .then(() => this.setData({ step: 2 }))
+        .catch(() => this.setData({ step: 2 }));
       return;
     }
     if (step === 2) {
@@ -481,8 +483,9 @@ Page({
         return;
       }
       // 形式锁定依赖艇属性（boatNature/isMeCaptain），进形式步骤前拉座位图
-      this.fetchSeatMap();
-      this.setData({ step: 3 });
+      this.fetchSeatMap()
+        .then(() => this.setData({ step: 3 }))
+        .catch(() => this.setData({ step: 3 }));
       return;
     }
     if (step === 3) {
@@ -495,9 +498,10 @@ Page({
         this.fetchCoaches();
         this.setData({ step: 4 });
       } else {
-        // 自由流程：形式之后直接进座位（FREE_STEPS 第 5 步）
-        this.fetchSeatMap();
-        this.setData({ step: 4 });
+        // 自由流程：形式之后进座位（FREE_STEPS 第 5 步）
+        this.fetchSeatMap()
+          .then(() => this.setData({ step: 4 }))
+          .catch(() => this.setData({ step: 4 }));
       }
       return;
     }
@@ -524,8 +528,9 @@ Page({
       }
       // 座位步骤最后：重新拉座位图，并把已选教练位号标记为占用
       this._pendingCoachSeat = this.data.positions[positionIndex].key;
-      this.fetchSeatMap();
-      this.setData({ step: 6 });
+      this.fetchSeatMap()
+        .then(() => this.setData({ step: 6 }))
+        .catch(() => this.setData({ step: 6 }));
       return;
     }
     if (step === 6) {
