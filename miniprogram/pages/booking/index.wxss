@@ -353,9 +353,15 @@
   margin-top: 16rpx;
 }
 
-/* 艇型卡片：名称左、状态右（同一行两端） */
+/* 艇型卡片：名称左、状态右（同一行两端）；文案样式与时段列表一致 */
 .type-flex {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.type-flex .type-label {
+  font-size: 28rpx;
+  font-weight: 400;
+  color: #1f2d3d;
+  margin-bottom: 0;
 }
