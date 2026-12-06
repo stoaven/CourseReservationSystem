@@ -39,7 +39,7 @@
     </view>
   </view>
 
-  <view class="card" wx:if="{{step === 3}}">
+  <view class="card" wx:if="{{step === 3 && steps[3] === '选择形式'}}">
     <view class="card-title">选择训练形式</view>
     <view wx:if="{{boatNature === 'private'}}" class="muted">本艇是私教课用艇，形式为私教课（教练已绑定），不可更改</view>
     <view wx:if="{{boatNature === 'free' && !isMeCaptain}}" class="muted">本艇是自由训练用艇，转私教课需由艇长操作</view>
@@ -50,7 +50,7 @@
     <view wx:if="{{boatNature === 'free' && isMeCaptain && typeIndex === 1}}" class="muted">确认后同艇成员将统一转为私教课</view>
   </view>
 
-  <view class="card" wx:if="{{step === 4 && steps.length > 5}}">
+  <view class="card" wx:if="{{step === 4 && steps[4] === '选择教练'}}">
     <view class="card-title">选择教练</view>
     <view wx:if="{{coaches.length === 0}}" class="muted">该时段暂无可约教练</view>
     <view wx:for="{{coaches}}" wx:key="id" class="type {{index === coachIndex ? 'sel' : ''}} {{coachLocked ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onCoachTap">
@@ -60,7 +60,7 @@
     <view wx:if="{{coachLocked}}" class="muted">本艇已绑定教练，沿用即可</view>
   </view>
 
-  <view class="card" wx:if="{{step === 5}}">
+  <view class="card" wx:if="{{step === 5 && steps[5] === '教练位号'}}">
     <view class="card-title">选择教练位号</view>
     <view wx:for="{{positions}}" wx:key="key" class="type type-flex {{index === positionIndex ? 'sel' : ''}} {{item.disabled ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
       <view class="type-label">{{item.label}}</view>
@@ -69,7 +69,7 @@
   </view>
 
   <view class="card" wx:if="{{step === steps.length - 1}}">
-    <view class="card-title">选择我的座位</view>
+    <view class="card-title">选择位号</view>
     <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
       <view class="type-label">#{{item.seat_no}}</view>
       <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
