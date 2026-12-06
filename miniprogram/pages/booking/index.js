@@ -436,10 +436,27 @@ Page({
           );
           if (idx >= 0) coachIndex = idx;
         }
-        // 私教艇：锁定绑定教练（列表里置灰其余）
+        // 私教艇：锁定绑定教练。绑定教练可能不在「可约教练」列表里
+        // （按在场状态过滤），缺了就前端补一条并自动选中
         if (this.data.coachLocked && this.data.seatMap.coach_id) {
           var locked = coaches.findIndex((c) => c.id === this.data.seatMap.coach_id);
-          if (locked >= 0) { coachIndex = locked; }
+          if (locked < 0) {
+            var cname = '教练';
+            var sts = this.data.seatMap.seats || [];
+            for (var i = 0; i < sts.length; i++) {
+              if (sts[i].occupant && sts[i].occupant.indexOf('教练：') === 0) {
+                cname = sts[i].occupant.slice(3);
+                break;
+              }
+            }
+            coaches.push({
+              id: this.data.seatMap.coach_id,
+              name: cname,
+              subtitle: '本艇已绑定教练'
+            });
+            locked = coaches.length - 1;
+          }
+          coachIndex = locked;
         }
         this.setData({ coaches, coachIndex });
       })
