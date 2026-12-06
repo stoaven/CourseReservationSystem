@@ -110,28 +110,45 @@ def slot_availability(db: Session, slot: TimeSlot) -> dict:
 
 
 def coaches_for_slot(db: Session, slot: TimeSlot) -> list[dict]:
-    from app.services.scheduling import STATE_AVAILABLE, coach_state
+    """某时段的全部教练（含不在场的）：available=是否可选。"""
+    from app.services.scheduling import (
+        STATE_ABSENT,
+        STATE_AVAILABLE,
+        STATE_PRESENT_ONLY,
+        coach_state,
+    )
 
     rows = db.scalars(
         select(Member).where(Member.role_bits.bitwise_and(ROLE_COACH) != 0)
     ).all()
     items = []
     for c in rows:
-        if coach_state(db, c.id, slot.id) != STATE_AVAILABLE:
-            continue
-        lessons = db.scalar(
-            select(func.count(Booking.id)).where(
-                Booking.coach_id == c.id,
-                Booking.time_slot_id == slot.id,
-                Booking.status != "cancelled",   # 已取消的课不计入已接单数
+        state = coach_state(db, c.id, slot.id)
+        if state == STATE_ABSENT:
+            subtitle, available = "该时段不在场，不可选", False
+        elif state == STATE_PRESENT_ONLY:
+            subtitle, available = "该时段在场但不接私教，不可选", False
+        else:
+            lessons = db.scalar(
+                select(func.count(Booking.id)).where(
+                    Booking.coach_id == c.id,
+                    Booking.time_slot_id == slot.id,
+                    Booking.status != "cancelled",   # 已取消的课不计入已接单数
+                )
             )
-        )
+            subtitle = f"本时段已接 {lessons} 单"
+            available = True
         items.append(
             {
                 "id": c.id,
                 "name": c.name,
-                "subtitle": f"本时段已接 {lessons} 单",
-                "already_booked": bool(lessons),
+                "subtitle": subtitle,
+                "already_booked": bool(
+                    state == STATE_AVAILABLE and lessons and lessons > 0
+                )
+                if available
+                else False,
+                "available": available,
             }
         )
     return items

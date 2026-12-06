@@ -272,11 +272,17 @@ Page({
   },
 
   onCoachTap(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.coaches[index];
     if (this.data.coachLocked) {
       wx.showToast({ title: '本艇已绑定教练', icon: 'none' });
       return;
     }
-    this.setData({ coachIndex: Number(e.currentTarget.dataset.index) });
+    if (item && item.available === false) {
+      wx.showToast({ title: item.subtitle || '该教练该时段不可选', icon: 'none' });
+      return;
+    }
+    this.setData({ coachIndex: index });
   },
 
   onBoatTap(e) {
@@ -432,7 +438,7 @@ Page({
           if (ci >= 0) { coachIndex = ci; }
         } else {
           const idx = coaches.findIndex(
-            (c) => c.name === DEFAULT_COACH_NAME && !c.already_booked
+            (c) => c.available !== false && !c.already_booked
           );
           if (idx >= 0) coachIndex = idx;
         }
