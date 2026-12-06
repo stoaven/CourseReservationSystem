@@ -1,8 +1,11 @@
 const api = require('../../utils/api.js');
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择我的座位'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '选择我的座位'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位号'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '我的位号'];
+// 加入已被认领的艇：形式/教练/教练位随艇长已定，跳过形式与教练位号步骤
+const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '我的位号'];
+const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择教练', '我的位号'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
@@ -597,9 +600,21 @@ Page({
       seat_no: seat.seat_no,
       kind: type.key
     };
+    var coachPosLabel = '';
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
-      payload.coach_position = position ? position.key : 'follow';
+      if (this.data.boatNature === 'private') {
+        // 加入已有私教组：教练位是组的既定属性，不随加入者选择
+        payload.coach_position = this.data.seatMap.coach_position || 'follow';
+        coachPosLabel = payload.coach_position === 'follow'
+          ? '跟船'
+          : payload.coach_position + ' 号座';
+      } else {
+        payload.coach_position = position ? position.key : 'follow';
+        coachPosLabel = position
+          ? (position.key === 'follow' ? '跟船' : position.key + ' 号座')
+          : '跟船';
+      }
     }
 
     // 星期由日期算出，用于确认层的大字展示
@@ -608,7 +623,7 @@ Page({
       { label: '艇号·座位', value: `${boat.code} · #${seat.seat_no}` },
       { label: '形式', value: type.label }
     ];
-    if (isPrivate && coach) { rows2.push({ label: '教练', value: `${coach.name}（${position ? position.label : '跟船'}）` }); }
+if (isPrivate && coach) { rows2.push({ label: '教练', value: `${coach.name}（${coachPosLabel}）` }); }
     rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
     const detail = {
       dateText: `${slot.date} 周${week}`,
