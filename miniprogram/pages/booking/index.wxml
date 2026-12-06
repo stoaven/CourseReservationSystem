@@ -73,7 +73,6 @@
       <view class="type-label">#{{item.seat_no}}</view>
       <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
     </view>
-    <view class="muted seat-tip">灰色为已占座位（含教练座），不可选</view>
   </view>
 
   <view class="actions">
