@@ -103,7 +103,7 @@ def schedule_daily(
                 and g["coach_name"]
                 and g["coach_position"] not in (None, "follow")
             ):
-                g["names"].append({"text": g["coach_name"], "seat_no": None})
+                g["names"].append({"text": g["coach_name"], "seat_no": g["coach_position"]})
             groups.append(g)
     return ok(
         {

@@ -104,7 +104,9 @@ Page({
         const map = {};
         (data.groups || []).forEach((g) => {
           var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
-          const names = (g.names || []).map((n) => ({ text: n.text }));
+          const names = (g.names || []).map((n) => ({
+            text: n.text + (n.seat_no ? "（#" + n.seat_no + "）" : "")
+          }));
           var parts = (g.slot_text || '-').split('-');
           var t = g.slot_text || '-';
           if (map[t] === undefined) {

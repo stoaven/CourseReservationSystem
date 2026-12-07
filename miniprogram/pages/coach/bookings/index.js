@@ -122,7 +122,10 @@ Page({
         if (n.seat_no) { text += "（#" + n.seat_no + "）"; }
         return { text: text };
       });
-      if (boards) { names.push({ text: coachLabel }); }
+      if (boards) {
+        // 教练上船：名单附教练并带其座位号（coach_position 即座位编号）
+        names.push({ text: coachLabel + "（#" + g.coach_position + "）" });
+      }
       return { header: header, names: names };
     });
   },
