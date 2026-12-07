@@ -735,8 +735,33 @@ Page({
         wx.showToast({ title: '请选择教练', icon: 'none' });
         return;
       }
-      this.buildPositions();
-      this.setData({ step: step + 1 });
+      this.fetchSeatMap()
+        .then(() => {
+          // 编辑模式换了教练：座位图仍是旧教练快照，释放其教练座位
+          // （新教练的位置尚未选定，由下一步的教练位置选择决定）
+          var etC2 = this.editTask();
+          var picked = this.data.coaches[this.data.coachIndex];
+          if (etC2 && etC2.coach_id && picked && picked.id !== etC2.coach_id) {
+            var sts = this.data.seats;
+            var changed = false;
+            for (var i2 = 0; i2 < sts.length; i2++) {
+              var occ = sts[i2].occupant || '';
+              if (occ.indexOf('教练：') === 0 && sts[i2].occupied) {
+                sts[i2] = Object.assign({}, sts[i2], { occupied: false, occupant: '' });
+                changed = true;
+              }
+            }
+            if (changed) {
+              this.setData({
+                seats: sts,
+                seatMap: Object.assign({}, this.data.seatMap, { seats: sts })
+              });
+            }
+          }
+          this.buildPositions();
+          this.setData({ step: step + 1 });
+        })
+        .catch(() => this.setData({ step: step + 1 }));
       return;
     }
     if (stepName === '教练位置') {
