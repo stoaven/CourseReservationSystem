@@ -92,3 +92,40 @@
 .mates-empty {
   padding: 20rpx 0;
 }
+
+/* ── 弹窗家族样式（err-mask/err-card/err-title/err-btn） ── */
+.err-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.err-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.err-title {
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  margin-bottom: 20rpx;
+}
+.err-btn {
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-top: 20rpx;
+}
