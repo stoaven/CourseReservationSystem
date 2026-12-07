@@ -126,11 +126,40 @@ Page({
           .forEach((b) => {
             (byDate[b.date] = byDate[b.date] || []).push(b);
           });
-        const coachDays = Object.keys(byDate)
+        // 同一时段同一条艇的私教合并为一张卡片；学员最多展示两个名字，更多以 ... 表示
+        var MERGE_MAX = 2;
+        var coachDays = Object.keys(byDate)
           .sort()
           .map((d) => {
             const week = '日一二三四五六'[new Date(`${d}T00:00:00`).getDay()];
-            return { date: d, weekText: `周${week}`, items: byDate[d] };
+            const groups = {};
+            byDate[d].forEach((b) => {
+              const key = b.time_slot_id + '-' + (b.boat_id || 0);
+              (groups[key] = groups[key] || []).push(b);
+            });
+            const items = Object.keys(groups).map((k) => {
+              const g = groups[k];
+              const head = g[0];
+              const names = [];
+              g.forEach((b) => {
+                if (b.student_name && names.indexOf(b.student_name) < 0) {
+                  names.push(b.student_name);
+                }
+              });
+              const shown =
+                names.slice(0, MERGE_MAX).join(' ') +
+                (names.length > MERGE_MAX ? ' ...' : '');
+              return {
+                id: head.id,
+                start_text: head.start_text,
+                end_text: head.end_text,
+                boat_type_name: head.boat_type_name,
+                student_name: shown,
+                status: head.status,
+                status_text: head.status_text
+              };
+            });
+            return { date: d, weekText: `周${week}`, items: items };
           });
         this.setData({ coachDays });
       })
