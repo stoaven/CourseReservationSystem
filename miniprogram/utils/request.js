@@ -103,6 +103,7 @@ module.exports = {
   getBaseUrl,
   get: (url, data, opts) => request({ url, method: 'GET', data, ...(opts || {}) }),
   post: (url, data, opts) => request({ url, method: 'POST', data, ...(opts || {}) }),
+  del: (url, opts) => request({ url, method: 'DELETE', ...(opts || {}) }),
   getToken,
   setToken,
   clearToken

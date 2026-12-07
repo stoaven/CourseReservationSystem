@@ -7,13 +7,18 @@
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:elif="{{list.length === 0}}" class="empty">暂无消息</view>
 
-  <view wx:for="{{list}}" wx:key="id" class="card msg" data-index="{{index}}" bindtap="onTap">
-    <view class="msg-head">
-      <text class="msg-title">{{item.title}}</text>
-      <text wx:if="{{!item.read_at}}" class="dot"></text>
+  <view wx:for="{{list}}" wx:key="id" class="swipe-cell">
+    <view class="swipe-actions">
+      <text class="swipe-btn act-del" data-id="{{item.id}}" catchtap="onDelete">删除</text>
     </view>
-    <view class="msg-body">{{item.body}}</view>
-    <view class="muted foot">{{item.created_at_text}}</view>
+    <view class="card msg swipe-item {{swipeId === item.id ? 'swiped' : ''}}" data-slot="{{item.id}}" data-index="{{index}}" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtap="onTap">
+      <view class="msg-head">
+        <text class="msg-title">{{item.title}}</text>
+        <text wx:if="{{!item.read_at}}" class="dot"></text>
+      </view>
+      <view class="msg-body">{{item.body}}</view>
+      <view class="muted foot">{{item.created_at_text}}</view>
+    </view>
   </view>
 </view>
 

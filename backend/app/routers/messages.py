@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.errors import ok
-from app.models import Member
+from app.errors import NotFound, ok
+from app.models import Member, Message
 from app.security.auth import current_member, optional_member
 from app.services import messages as message_service
 
@@ -136,6 +136,21 @@ def read_message(
     message_service.mark_read(db, member.id, message_id)
     db.commit()
     return ok({"read": True})
+
+
+@router.delete("/messages/{message_id}")
+def delete_message(
+    message_id: int,
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """删除自己的一条消息（仅本人可见的行，物理删除）。"""
+    msg = db.get(Message, message_id)
+    if msg is None or msg.member_id != member.id:
+        raise NotFound("消息不存在")
+    db.delete(msg)
+    db.commit()
+    return ok({"deleted": True})
 
 
 @router.post("/messages/read-all")

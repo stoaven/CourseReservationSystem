@@ -1,7 +1,7 @@
 /**
  * 接口定义集中管理。
  */
-const { get, post, getBaseUrl, getToken } = require('./request.js');
+const { get, post, del, getBaseUrl, getToken } = require('./request.js');
 
 const api = {
   // 运维
@@ -71,6 +71,7 @@ const api = {
   modifyBooking: (id, data) =>
     post(`/api/booking/${id}/modify`, data, { silent: true }),
   myBookings: (params) => get('/api/booking/mine', params),
+  deleteMessage: (id) => del(`/api/messages/${id}`),
   cancelBooking: (id, reason, memberBookingIds) =>
     post(`/api/booking/${id}/cancel`, {
       reason,

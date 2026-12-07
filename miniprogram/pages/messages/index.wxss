@@ -79,3 +79,41 @@
   font-size: 30rpx;
   font-weight: 600;
 }
+
+/* ── 左滑抽屉：删除按钮藏于卡片右侧 ── */
+.swipe-cell {
+  position: relative;
+  margin: 20rpx 24rpx;
+  border-radius: 16rpx;
+}
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 220rpx;
+  display: flex;
+  flex-direction: row;
+  /* 左侧直角与滑开的卡片无缝衔接，右端保留卡片原有的圆角 */
+  border-radius: 0 16rpx 16rpx 0;
+  overflow: hidden;
+}
+.swipe-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 26rpx;
+}
+.act-del { background: #c0392b; }
+.swipe-item {
+  position: relative;
+  margin: 0;
+  transition: transform 0.2s ease;
+}
+.swipe-item.swiped {
+  transform: translateX(-220rpx);
+  /* 滑开时右缘直角，与抽屉左缘拼成一体 */
+  border-radius: 16rpx 0 0 16rpx;
+}

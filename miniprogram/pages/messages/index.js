@@ -6,7 +6,9 @@ Page({
     noticeBody: '',
     list: [],
     loading: true,
-    unread: 0
+    unread: 0,
+    // 左滑抽屉：当前滑开的消息 id（同页只开一个）
+    swipeId: null
   },
 
   onShow() {
@@ -107,5 +109,53 @@ Page({
         this.fetchList();
       })
       .catch(() => {});
+  },
+
+  /** 左滑抽屉：横滑意图识别，纵向滑动交还页面滚动 */
+  onTouchStart(e) {
+    this._swipe = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      axis: '',
+      id: Number(e.currentTarget.dataset.slot)
+    };
+    this._swipeConsumed = false;
+  },
+
+  onTouchMove(e) {
+    var s = this._swipe;
+    if (!s || s.axis === 'v') return;
+    var dx = e.touches[0].clientX - s.x;
+    var dy = e.touches[0].clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      s.axis = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      if (s.axis === 'h') { this._swipeConsumed = true; }
+    }
+    if (s.axis !== 'h') return;
+    if (dx < 0 && this.data.swipeId !== s.id) {
+      this.setData({ swipeId: s.id });
+    } else if (dx > 0 && this.data.swipeId === s.id) {
+      this.setData({ swipeId: null });
+    }
+  },
+
+  onTouchEnd() {
+    var self = this;
+    setTimeout(function () { self._swipeConsumed = false; }, 80);
+  },
+
+  /** 删除消息：仅删本人消息，成功后本地移除并刷新未读数 */
+  onDelete(e) {
+    var id = Number(e.currentTarget.dataset.id);
+    var self = this;
+    api.deleteMessage(id).then(() => {
+      var rest = self.data.list.filter((m) => m.id !== id);
+      var unread = rest.filter((m) => !m.read_at).length;
+      self.setData({ list: rest, unread: unread, swipeId: null });
+      if (typeof self.getTabBar === 'function' && self.getTabBar()) {
+        self.getTabBar().refreshBadge();
+      }
+    }).catch(() => {});
   }
 });
