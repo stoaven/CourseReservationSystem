@@ -35,6 +35,11 @@ class Booking(Base, TimestampMixin):
     # 座位号（1..艇型座位数）。取消后置空，唯一索引 (slot, boat, seat) 放行
     seat_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
+    # 本条预约占用的座位单位数（提交时记录；取消按此释放，保证加减对称）
+    seat_units: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="1", default=1
+    )
+
     # 私教课的教练；自由训练为空
     coach_id: Mapped[int | None] = mapped_column(
         ForeignKey("member.id", ondelete="RESTRICT"), nullable=True

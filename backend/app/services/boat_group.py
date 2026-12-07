@@ -127,6 +127,36 @@ def group_info(db: Session, slot_id: int, boat_id: int) -> dict:
     }
 
 
+def resync_usage(db: Session, slot_id: int, boat_type_id: int) -> None:
+    """把 used 重算为该（时段, 艇型）的推导占用：成员数 + 非成员教练占座。
+
+    独立短事务：先提交本次变更，再锁 usage 行（当前读）后按最新数据推导
+    写回——与并发提交的条件更新互斥，杜绝快照导致的重算覆盖。
+    """
+    db.commit()
+    row = db.scalars(
+        select(SlotBoatUsage)
+        .where(
+            SlotBoatUsage.time_slot_id == slot_id,
+            SlotBoatUsage.boat_type_id == boat_type_id,
+        )
+        .with_for_update()
+    ).first()
+    if row is None:
+        return
+    boats = db.scalars(
+        select(Boat).where(
+            Boat.boat_type_id == boat_type_id,
+            Boat.status == "in_service",
+        )
+    ).all()
+    expected = 0
+    for boat in boats:
+        expected += seats_used(db, slot_id, boat.id)
+    row.used = expected
+    db.commit()
+
+
 def seats_used(db: Session, slot_id: int, boat_id: int) -> int:
     return group_info(db, slot_id, boat_id)["seats_used"]
 
@@ -334,6 +364,7 @@ def change_coach(db: Session, booking: Booking, coach_id: int) -> None:
     for m in active_members(db, booking.time_slot_id, booking.boat_id):
         m.coach_id = coach_id
     db.flush()
+    resync_usage(db, booking.time_slot_id, booking.boat_type_id)
 
 
 def convert_nature(
@@ -382,6 +413,24 @@ def convert_nature(
                 raise Conflict("教练位号超出该艇座位数")
             if seat_occupied(db, actor.time_slot_id, actor.boat_id, pos):
                 raise Conflict("该座位已被成员占用，教练位号请选空座")
+        # 外部教练上船会多占 1 个座位单位：先做容量校验（拒绝时状态不变），
+        # 实际计数由末尾 resync_usage 统一重算
+        if (
+            coach_position not in (None, "", POSITION_FOLLOW)
+            and coach_id not in {m.actual_user_id for m in members}
+        ):
+            result = db.execute(
+                update(SlotBoatUsage)
+                .where(
+                    SlotBoatUsage.time_slot_id == actor.time_slot_id,
+                    SlotBoatUsage.boat_type_id == actor.boat_type_id,
+                    SlotBoatUsage.used + 1 <= SlotBoatUsage.capacity,
+                )
+                .values(used=SlotBoatUsage.used + 1)
+            )
+            db.flush()
+            if result.rowcount != 1:
+                raise Conflict("该艇型余位不足，无法为教练占用座位")
         # 整组转为私教：所有成员预约挂同一教练（座位不变）
         for m in members:
             m.coach_id = coach_id
@@ -432,6 +481,7 @@ def convert_nature(
         )
 
     db.flush()
+    resync_usage(db, actor.time_slot_id, actor.boat_type_id)
     return {"booking_id": actor.id, "nature": nature}
 
 
@@ -589,6 +639,8 @@ def move_group(
             f"您的预约已变更：{_slot_label(to_slot)} {boat_code} {suffix}"
         ),
     )
+    resync_usage(db, from_slot_id, from_type_id)
+    resync_usage(db, to_slot_id, to_type.id)
     return {"moved": len(members), "slot_id": to_slot_id, "boat_id": to_boat_id}
 
 

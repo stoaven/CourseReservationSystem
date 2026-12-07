@@ -225,8 +225,13 @@ def allocate_free_seat(
 
 
 def release_boat_slot(db: Session, booking: Booking) -> None:
-    """释放一条艇位。"""
-    release_boat_slot_by_type(db, booking.time_slot_id, booking.boat_type_id)
+    """释放该预约占用的座位单位（提交时记录的 seat_units，保证加减对称）。"""
+    release_boat_slot_by_type(
+        db,
+        booking.time_slot_id,
+        booking.boat_type_id,
+        count=booking.seat_units if booking.seat_units else 1,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -335,8 +340,12 @@ def submit_booking(
             db, time_slot_id, coach_id, exclude_boat_id=boat_id
         ):
             raise Conflict("该教练在此时段已带另一条艇，请选择其他教练或时段")
-        # 教练不能是本艇成员：同一人不能既是本艇成员又是本艇教练
-        if boat_group.coach_is_boat_member(db, time_slot_id, coach_id, boat_id):
+        # 教练不能是本艇成员：同一人不能既是本艇成员又是本艇教练。
+        # 加入已确立的组时不校验——教练以组状态为准（含自兼教练艇的正常加入）
+        if (
+            state is None
+            or state.coach_id != coach_id
+        ) and boat_group.coach_is_boat_member(db, time_slot_id, coach_id, boat_id):
             raise Conflict("教练不能选择本艇的成员")
     member_service.assert_booking_allowed(actor, slot.date)
 
@@ -373,6 +382,20 @@ def submit_booking(
             if (nature_scope == "private" and coach_position not in (None, ""))
             else ("follow" if nature_scope == "private" else None)
         )
+
+    # 本人座位单位：通常 1；自兼教练且教练位与我的座位不同时为 2
+    # （外部教练占座属组所有，不记在个人名下，归零时随组释放）
+    own_units = 1 + (
+        1
+        if (
+            coach_id is not None
+            and actual is not None
+            and coach_id == actual.id
+            and coach_position_effective not in (None, "follow")
+            and str(seat_no) != str(coach_position_effective)
+        )
+        else 0
+    )
 
     # 占用库存（座位数）：成员 1 座；空艇首约私教且教练占座再加 1 座
     needed = 1
@@ -415,6 +438,7 @@ def submit_booking(
                     boat_type_id=boat_type_id,
                     boat_id=boat.id if boat is not None else None,
                     seat_no=seat_no,
+                    seat_units=own_units,
                     coach_id=coach_id,
                     actual_user_id=actual.id if actual is not None else None,
                     actual_name=name,
@@ -447,6 +471,7 @@ def submit_booking(
             raise
 
     # 预约成功不再发系统消息（消息中心只保留取消/改约等必要通知）
+    boat_group.resync_usage(db, time_slot_id, boat_type_id)
     return {"booking_id": booking.id, "requires_confirm": False}
 
 
@@ -593,6 +618,7 @@ def modify_booking(
         booking.checked_in_by = None
         booking.checked_in_at = None
         db.flush()
+        boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
         return {"booking_id": booking.id}
 
     # ---- 4) 同艇内换座（艇长与非艇长都可；只动自己）----
@@ -608,6 +634,7 @@ def modify_booking(
     booking.checked_in_by = None
     booking.checked_in_at = None
     db.flush()
+    boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
     return {"booking_id": booking.id}
 
 
@@ -661,6 +688,7 @@ def _change_coach_position(db: Session, booking: Booking, coach_position: str) -
             db.rollback()
             raise Conflict("该艇型余位不足，无法为教练占用座位")
     db.flush()
+    boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
 
 
 def cancel_booking(
@@ -714,6 +742,8 @@ def cancel_booking(
     if original_boat_id is not None:
         boat_group.cleanup_if_empty(db, booking.time_slot_id, original_boat_id)
     db.flush()
+    if original_boat_id is not None:
+        boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
     return booking
 
 
@@ -759,6 +789,11 @@ def cancel_bookings(
         release_boat_slot(db, b)
         cancelled += 1
     db.flush()
+    if bookings:
+        from app.services import boat_group
+
+        first = bookings[0]
+        boat_group.resync_usage(db, first.time_slot_id, first.boat_type_id)
     return {
         "cancelled": cancelled,
         "affected_members": len(notified),

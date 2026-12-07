@@ -945,3 +945,97 @@ def test_member_cannot_take_coach_position_seat(world, db):
             boat_id=boat.id, seat_no=1,
         )
     assert "教练位" in str(exc.value)
+
+
+# ---------------------------------------------------------------- 容量口径不变量
+def _expected_used(db, world):
+    """按预约+组状态推导该时段应有的 used 值。"""
+    from app.services import boat_group
+
+    slot_id = world["slot"].id
+    rows = db.scalars(
+        select(Booking).where(Booking.time_slot_id == slot_id)
+    ).all()
+    rows = [b for b in rows if b.status in ("booked", "attended", "absent", "adjusted")]
+    per_boat = {}
+    for b in rows:
+        if b.boat_id:
+            per_boat.setdefault(b.boat_id, []).append(b)
+    total = 0
+    for boat_id, bs in per_boat.items():
+        total += len(bs)
+        st = boat_group.get_state(db, slot_id, boat_id)
+        if (
+            st is not None
+            and st.nature == "private"
+            and st.coach_position not in (None, "follow")
+            and st.coach_id not in {b.actual_user_id for b in bs}
+        ):
+            total += 1
+    return total
+
+
+def assert_usage_consistent(db, world):
+    """不变量：used 计数 == 按预约+组状态推导的占用。"""
+    u = _usage(db, world)
+    expected = _expected_used(db, world)
+    assert u.used == expected, f"used={u.used} 期望 {expected}"
+
+
+def test_self_coach_occupies_one_unit(db, world):
+    """教练选自己：同一座位只占 1 个单位，他人仍可加入 #2，取消后归零。"""
+    m = world["member"]
+    m.role_bits = 1 | 2  # 会员+教练双角色
+    boat = world["boats"][("2x", 1)]
+    _book(db, world, m, boat_id=boat.id, seat_no=1, coach_id=m.id, coach_position="1")
+    assert _usage(db, world).used == 1
+    assert_usage_consistent(db, world)
+
+    friend = make_member(db, name="李四", phone="13800000002")
+    friend.safety_confirmed_at = dt.datetime.now()
+    _book(db, world, friend, boat_id=boat.id, seat_no=2, coach_id=m.id)
+    assert _usage(db, world).used == 2
+    assert_usage_consistent(db, world)
+
+    rows = db.scalars(select(Booking).where(Booking.boat_id == boat.id)).all()
+    # 自兼教练的艇长退出：组状态固化保留教练位 #1（预留占用），used 仍为 2
+    booking_service.cancel_booking(db, rows[0], by_member=m)
+    assert _usage(db, world).used == 2
+    assert_usage_consistent(db, world)
+    booking_service.cancel_booking(db, rows[1], by_member=friend)
+    assert _usage(db, world).used == 0
+    assert_usage_consistent(db, world)
+
+
+def test_coach_unit_released_when_group_empties(db, world):
+    """外部教练上船占 1 单位；最后一名成员取消时随组归零释放（不泄漏）。"""
+    m = world["member"]
+    coach = world["coach"]
+    boat = world["boats"][("2x", 1)]
+    result = _book(
+        db, world, m, boat_id=boat.id, seat_no=1, coach_id=coach.id, coach_position="2"
+    )
+    assert _usage(db, world).used == 2
+    assert_usage_consistent(db, world)
+    booking = db.get(Booking, result["booking_id"])
+    booking_service.cancel_booking(db, booking, by_member=m)
+    assert _usage(db, world).used == 0
+    assert_usage_consistent(db, world)
+
+
+def test_convert_syncs_coach_unit(db, world):
+    """自由→私教为外部教练占 1 单位；私教→自由释放，计数保持一致。"""
+    m = world["member"]
+    coach = world["coach"]
+    boat = world["boats"][("2x", 1)]
+    result = _book(db, world, m, boat_id=boat.id, seat_no=1)
+    assert _usage(db, world).used == 1
+    booking = db.get(Booking, result["booking_id"])
+    booking_service.modify_booking(
+        db, booking, actor=m, kind="private", coach_id=coach.id, coach_position="2"
+    )
+    assert _usage(db, world).used == 2
+    assert_usage_consistent(db, world)
+    booking_service.modify_booking(db, booking, actor=m, kind="free")
+    assert _usage(db, world).used == 1
+    assert_usage_consistent(db, world)
