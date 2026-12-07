@@ -267,3 +267,39 @@
   display: flex;
   flex-wrap: wrap;
 }
+
+/* ── 左滑抽屉：取消/修改按钮藏于卡片右侧 ── */
+.swipe-cell {
+  position: relative;
+  margin: 20rpx 24rpx;
+  border-radius: 16rpx;
+}
+.swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 180rpx;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+.swipe-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 26rpx;
+}
+.act-cancel { background: #c0392b; }
+.act-edit { background: #0f3d5c; }
+.swipe-item {
+  position: relative;
+  margin: 0;
+  transition: transform 0.2s ease;
+}
+.swipe-item.swiped {
+  transform: translateX(-190rpx);
+}

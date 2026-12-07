@@ -14,7 +14,9 @@ Page({
     matesShow: false,
     matesText: '',
     matesList: [],
-    mateGroups: []
+    mateGroups: [],
+    // 左滑抽屉：当前滑开的预约 id（同页只开一个）
+    swipeId: null
   },
 
   onShow() {
@@ -80,6 +82,12 @@ Page({
           (x.items || []).forEach((b) => { uniq[b.id] = b; });
         });
         const items = Object.keys(uniq).map((k) => uniq[k]);
+        // 可左滑的卡片（有取消入口）；无按钮的卡片滑动不响应
+        var swipeable = {};
+        items.forEach((b) => {
+          if (b.can_cancel) { swipeable[b.id] = true; }
+        });
+        this._swipeable = swipeable;
 
 
         const nowTs = Date.now();
@@ -136,6 +144,7 @@ Page({
         });
 
         this.setData({
+          swipeId: null,   // 刷新后抽屉全部收起
           groups: [
             { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
             { key: 'history', label: '历史预约', count: history.length, days: byDateProx(history) }
@@ -285,6 +294,13 @@ Page({
 
   /** 查看同时段的其他人预约：数据到位后一次性弹出，避免先闪"暂无" */
   viewMates(e) {
+    // 刚结束左滑：本次 tap 是滑动尾随误触，忽略
+    if (this._swipeConsumed) { return; }
+    // 已有抽屉滑开：点卡片只收起抽屉，不打开弹窗
+    if (this.data.swipeId !== null) {
+      this.setData({ swipeId: null });
+      return;
+    }
     const slotId = e.currentTarget.dataset.slot;
     const text = e.currentTarget.dataset.text;
     const boatId = e.currentTarget.dataset.boat;
@@ -305,6 +321,42 @@ Page({
 
   closeMates() {
     this.setData({ matesShow: false });
+  },
+
+  /** 左滑抽屉：横滑意图识别，纵向滑动交还页面滚动 */
+  onCardTouchStart(e) {
+    this._swipe = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+      axis: '',
+      id: Number(e.currentTarget.dataset.id)
+    };
+    this._swipeConsumed = false;
+  },
+
+  onCardTouchMove(e) {
+    var s = this._swipe;
+    if (!s || s.axis === 'v') return;
+    var dx = e.touches[0].clientX - s.x;
+    var dy = e.touches[0].clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+      s.axis = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      if (s.axis === 'h') { this._swipeConsumed = true; }
+    }
+    if (s.axis !== 'h') return;
+    if (dx < 0 && this.data.swipeId !== s.id &&
+        this._swipeable && this._swipeable[s.id]) {
+      this.setData({ swipeId: s.id });   // 滑开本卡（同页只开一个）
+    } else if (dx > 0 && this.data.swipeId === s.id) {
+      this.setData({ swipeId: null });   // 右滑收起
+    }
+  },
+
+  onCardTouchEnd() {
+    var self = this;
+    // 稍后清除，让 touchend 后紧跟的 tap 仍能被 _swipeConsumed 拦下
+    setTimeout(function () { self._swipeConsumed = false; }, 80);
   },
 
   noop() {}
