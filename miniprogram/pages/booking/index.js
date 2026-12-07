@@ -472,6 +472,11 @@ Page({
           if (bi >= 0) {
             boats[bi]._own = true;   // 编辑模式：自己所在的艇不按余座置灰（自己的座位留给自己）
             boatIndex = bi;
+          } else {
+            // 原艇不在该艇型列表（编辑中改了艇型）：默认选第一个有余座的艇
+            for (var j = 0; j < boats.length; j++) {
+              if (boats[j].remaining_seats > 0) { boatIndex = j; break; }
+            }
           }
         } else if (pfK && pfK.boat_code) {
           // 课表带入：按艇号默认选中（已满则退回默认规则）
