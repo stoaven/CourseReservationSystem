@@ -385,8 +385,12 @@ Page({
   // 教练位号选项：本艇空座（除我选的座）+ 跟船
   buildPositions() {
     // 1x 私教：唯一座位留给学员，教练只能跟船——两个选项都展示但锁定，默认跟船
+    // 覆盖两种状态：加入已认领私教艇（boatNature=private）/ 空艇首约且已选私教课
     var seats0 = this.data.seats;
-    if (this.data.boatNature === 'private' && seats0.length === 1) {
+    var privateNow = this.data.boatNature === 'private' ||
+      (!this.data.boatNature && this.data.types[this.data.typeIndex] &&
+       this.data.types[this.data.typeIndex].key === 'private');
+    if (privateNow && seats0.length === 1) {
       this.setData({
         positions: [
           { key: String(seats0[0].seat_no), label: '#' + seats0[0].seat_no, disabled: true, occupant: '' },
