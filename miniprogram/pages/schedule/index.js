@@ -108,7 +108,7 @@ Page({
           if (g.kind_text === '私教课' && coachLabel) {
             boatHeader += ' · ' + coachLabel;
           }
-          const names = (g.names || []).map((n) => n.text);
+          const names = (g.names || []).map((n) => ({ text: n.text }));
           var t = g.slot_text || '';
           if (map[t] === undefined) {
             map[t] = tgroups.length;
