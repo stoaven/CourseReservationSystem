@@ -227,4 +227,9 @@
   font-weight: 600;
   color: #0f3d5c;
   line-height: 1.6;
+  padding: 10rpx 0;
+  border-bottom: 1rpx solid #eef1f3;
+}
+.mate-crew-line:last-child {
+  border-bottom: 0;
 }
