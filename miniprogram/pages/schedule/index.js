@@ -155,7 +155,7 @@ Page({
     this.setData({ dlgShow: false });
   },
 
-  /** 去约课：选中过艇分组时把其预约信息带入约课流程做默认选择 */
+  /** 去约课：选中过艇分组时带入其预约信息；未选时至少把当前查看的日期带入 */
   goBooking() {
     var sel = this.data.dlgSel;
     if (sel) {
@@ -163,7 +163,12 @@ Page({
       var boat = tg && tg.boats ? tg.boats[sel.bi] : null;
       if (boat && boat.prefill) {
         getApp().globalData.bookingPrefill = boat.prefill;
+      } else {
+        getApp().globalData.bookingPrefill = { date: this.data.dlgDate };
       }
+    } else {
+      // 未选艇分组：日期带入约课流程步骤1的日期选择
+      getApp().globalData.bookingPrefill = { date: this.data.dlgDate };
     }
     this.setData({ dlgShow: false });
     wx.switchTab({ url: '/pages/booking/index' });
