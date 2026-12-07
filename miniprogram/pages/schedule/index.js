@@ -104,9 +104,8 @@ Page({
         const map = {};
         (data.groups || []).forEach((g) => {
           var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
-          const names = (g.names || []).map((n) => ({
-            text: n.seat_no ? "#" + n.seat_no + "·" + n.text : n.text
-          }));
+          // 课表弹窗只展示名字（含我*/昵称*），不带座位编号
+          const names = (g.names || []).map((n) => ({ text: n.text }));
           var parts = (g.slot_text || '-').split('-');
           var t = g.slot_text || '-';
           if (map[t] === undefined) {
