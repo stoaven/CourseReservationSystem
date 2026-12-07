@@ -363,3 +363,80 @@
   display: flex;
   flex-wrap: wrap;
 }
+
+/* ── 自定义导航栏（约课页：左汉堡，中标题） ── */
+.custom-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #0f3d5c;
+}
+.custom-nav-bar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 210rpx 0 24rpx;   /* 右侧避开原生胶囊 */
+  position: relative;
+}
+.nav-burger {
+  width: 60rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+.burger-line {
+  height: 4rpx;
+  background: #fff;
+  border-radius: 2rpx;
+}
+.nav-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  pointer-events: none;
+}
+.nav-right {
+  margin-left: auto;
+  width: 170rpx;
+}
+
+/* ── 抽屉菜单 ── */
+.drawer-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 90;
+}
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 420rpx;
+  background: #fff;
+  z-index: 91;
+  padding: 40rpx 24rpx;
+  box-sizing: border-box;
+}
+.drawer-title {
+  font-size: 28rpx;
+  color: #5a6b7d;
+  margin-bottom: 24rpx;
+}
+.drawer-item {
+  padding: 24rpx 20rpx;
+  font-size: 30rpx;
+  color: #1f2d3d;
+  border-radius: 12rpx;
+  background: #f2f5f7;
+  margin-bottom: 16rpx;
+}
