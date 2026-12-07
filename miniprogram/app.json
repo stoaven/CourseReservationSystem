@@ -7,7 +7,7 @@
     "pages/profile/edit/index",
     "pages/my-bookings/index",
     "pages/auth/login/index",
-    "pages/coach/daily/index",
+    "pages/schedule/index",
     "pages/coach/bookings/index",
     "pages/coach/checkin/index",
     "pages/coach/availability/index"
@@ -30,7 +30,7 @@
         "text": "公告板"
       },
       {
-        "pagePath": "pages/coach/daily/index",
+        "pagePath": "pages/schedule/index",
         "text": "课表"
       },
       {

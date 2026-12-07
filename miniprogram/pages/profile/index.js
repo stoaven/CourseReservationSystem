@@ -157,7 +157,7 @@ Page({
   },
 
   goCoach() {
-    wx.navigateTo({ url: '/pages/coach/daily/index' });
+    wx.navigateTo({ url: '/pages/schedule/index' });
   },
 
   goCoachAvailability() {

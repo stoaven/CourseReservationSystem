@@ -8,7 +8,7 @@ Component({
     msgDot: false,
     list: [
       { pagePath: '/pages/board/index', text: '公告板' },
-      { pagePath: '/pages/coach/daily/index', text: '课表' },
+      { pagePath: '/pages/schedule/index', text: '课表' },
       { pagePath: '/pages/booking/index', text: '约课' },
       { pagePath: '/pages/messages/index', text: '消息' },
       { pagePath: '/pages/profile/index', text: '我的' }

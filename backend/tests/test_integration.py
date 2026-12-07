@@ -131,7 +131,7 @@ def test_end_to_end_member_books_then_coach_checks_in(client: TestClient, db):
 
     # 3. 教练的每日预约列表里能看到
     daily = client.get(
-        "/api/coach/daily",
+        "/api/schedule/daily",
         params={"date": slot.date.isoformat()},
         headers=coach_token,
     )

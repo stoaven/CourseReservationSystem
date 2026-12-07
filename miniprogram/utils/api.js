@@ -76,8 +76,8 @@ const api = {
     }),
 
   // 教练端
-  coachDailyList: (params) => get('/api/coach/daily', params),
-  dailySummary: (params) => get('/api/coach/daily/summary', params),
+  scheduleDaily: (params) => get('/api/schedule/daily', params),
+  dailySummary: (params) => get('/api/schedule/daily/summary', params),
   coachCheckin: (slotId) => get(`/api/coach/slots/${slotId}/rollcall`),
     // 静默模式：错误由教练端页面用弹窗展示
   coachMark: (bookingId, status) =>

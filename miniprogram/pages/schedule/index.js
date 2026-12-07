@@ -1,4 +1,4 @@
-const api = require('../../../utils/api.js');
+const api = require('../../utils/api.js');
 
 const WEEK_HEADER = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -97,7 +97,7 @@ Page({
     if (!cell || !cell.inMonth) return;
     this.setData({ dlgShow: true, dlgDate: cell.date, dlgGroups: [] });
     api
-      .coachDailyList({ date: cell.date })
+      .scheduleDaily({ date: cell.date })
       .then((data) => {
         // 当日预约按艇分组：组头 艇型·形式·教练（有则显示），名单成员+教练
         const groups = (data.groups || []).map((g) => {

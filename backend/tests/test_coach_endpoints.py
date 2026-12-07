@@ -103,7 +103,7 @@ def test_daily_list_contains_all_bookings_of_the_day(client, club):
     second_slot = _book(club, member, "1x", 2, slot=club["slot_b"])
 
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     assert resp.status_code == 200
     items = resp.json()["data"]["items"]
@@ -119,7 +119,7 @@ def test_daily_list_shows_slot_type_boat_and_member(client, club):
     booking = _book(club, member, "1x", 3)
 
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
     assert item["start_text"] == "08:00"
@@ -142,7 +142,7 @@ def test_daily_list_shows_coach_name_for_private_booking(client, club):
     private = _book(club, other, "2x", 1, coach_id=club["coach"].id)
 
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     items = {i["id"]: i for i in resp.json()["data"]["items"]}
     assert items[private.id]["kind"] == "private"
@@ -155,7 +155,7 @@ def test_daily_list_visible_to_all_members(client, club):
     """课表对所有人可见：普通会员也能查看每日预约。"""
     member = _member(club["db"], name="张三", phone="13800000001")
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(member)
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(member)
     )
     assert resp.status_code == 200
     assert "items" in resp.json()["data"]
@@ -408,7 +408,7 @@ def test_adjusted_booking_is_not_counted_as_absence(client, club):
     assert absent == []
 
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     item = next(i for i in resp.json()["data"]["items"] if i["id"] == booking.id)
     assert item["status"] == "adjusted"
@@ -595,7 +595,7 @@ def test_coach_cancel_does_not_count_as_absence(client, club):
     assert absent == []
 
     resp = client.get(
-        f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
+        f"/api/schedule/daily?date={YESTERDAY.isoformat()}", headers=_auth(club["coach"])
     )
     # 已取消的预约不在每日列表展示
     assert all(i["id"] != booking.id for i in resp.json()["data"]["items"])
