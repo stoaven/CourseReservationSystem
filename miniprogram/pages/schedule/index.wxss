@@ -121,9 +121,6 @@
 .dlg-scroll {
   height: calc(66vh - 241rpx);   /* 66vh 减去上下内边距、标题、按钮 */
 }
-.dlg-scroll-pad {
-  height: 12rpx;
-}
 .err-title {
   text-align: center;
   font-size: 32rpx;

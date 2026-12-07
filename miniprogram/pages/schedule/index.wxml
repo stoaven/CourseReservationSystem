@@ -42,7 +42,6 @@
             </view>
           </view>
         </view>
-        <view class="dlg-scroll-pad"></view>
       </scroll-view>
       <view class="err-btn" bindtap="closeDlg">知道了</view>
     </view>
