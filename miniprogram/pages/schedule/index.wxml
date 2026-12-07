@@ -53,3 +53,12 @@
     </view>
   </view>
 </view>
+
+<!-- 无会员权限提示弹窗：家族样式 -->
+<view wx:if="{{noBookShow}}" class="err-mask" catchtap="closeNoBook">
+  <view class="err-card" catchtap="noop">
+    <view class="err-title">提示</view>
+    <view class="err-msg">当前账号无会员权限，无法约课</view>
+    <view class="err-btn" bindtap="closeNoBook">知道了</view>
+  </view>
+</view>

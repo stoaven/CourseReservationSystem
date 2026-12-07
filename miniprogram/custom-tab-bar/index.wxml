@@ -23,3 +23,12 @@
     </view>
   </view>
 </view>
+
+<!-- 无会员权限提示弹窗：家族样式 -->
+<view wx:if="{{permitShow}}" class="modify-mask" catchtap="permitClose">
+  <view class="modify-card" catchtap="noop">
+    <view class="modify-title">提示</view>
+    <view class="modify-msg">当前账号无会员权限，无法约课</view>
+    <view class="permit-btn" bindtap="permitClose">知道了</view>
+  </view>
+</view>

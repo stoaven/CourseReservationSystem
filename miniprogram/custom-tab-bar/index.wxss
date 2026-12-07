@@ -92,3 +92,15 @@
 .tab-item.off {
   opacity: 0.35;
 }
+
+/* 无权限提示：单按钮（家族样式） */
+.permit-btn {
+  margin-top: 24rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 30rpx;
+}

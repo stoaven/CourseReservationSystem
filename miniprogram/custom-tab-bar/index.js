@@ -4,6 +4,7 @@ const { getToken } = require('../utils/request.js');
 Component({
   data: {
     noBook: false,   // 当前账号无会员角色：约课 tab 置灰不可用
+    permitShow: false,
     modifyShow: false,
     modifyTarget: '',
     modifyIndex: 0,
@@ -27,7 +28,7 @@ Component({
       const { path, index } = e.currentTarget.dataset;
       // 无会员角色：约课 tab 置灰不可用
       if (path === '/pages/booking/index' && this.data.noBook) {
-        wx.showToast({ title: '当前账号无会员权限，无法约课', icon: 'none' });
+        this.setData({ permitShow: true });
         return;
       }
       const pages = getCurrentPages();
@@ -63,6 +64,11 @@ Component({
     },
 
     noop() {},
+
+    /** 关闭无权限提示弹窗 */
+    permitClose() {
+      this.setData({ permitShow: false });
+    },
 
     /** 继续修改/约课：关闭弹窗，留在约课页 */
     tapModifyNo() {

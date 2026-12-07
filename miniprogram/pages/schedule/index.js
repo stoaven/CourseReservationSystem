@@ -13,7 +13,8 @@ Page({
     dlgDate: '',
     dlgGroups: [],
     // 弹窗内选中的艇分组 {ti, bi}：去约课时带入其预约信息
-    dlgSel: null
+    dlgSel: null,
+    noBookShow: false
   },
 
   onShow() {
@@ -191,7 +192,7 @@ Page({
   /** 去约课：带入选中内容——艇分组>时间段>仅日期（时间块与艇分组互斥） */
   goBooking() {
     if (!this.data.canBook) {
-      wx.showToast({ title: '当前账号无会员权限，无法约课', icon: 'none' });
+      this.setData({ noBookShow: true });
       return;
     }
     var sel = this.data.dlgSel;
@@ -208,6 +209,10 @@ Page({
     }
     this.setData({ dlgShow: false });
     wx.switchTab({ url: '/pages/booking/index' });
+  },
+
+  closeNoBook() {
+    this.setData({ noBookShow: false });
   },
 
   noop() {}
