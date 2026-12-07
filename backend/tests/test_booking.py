@@ -1039,3 +1039,35 @@ def test_convert_syncs_coach_unit(db, world):
     booking_service.modify_booking(db, booking, actor=m, kind="free")
     assert _usage(db, world).used == 1
     assert_usage_consistent(db, world)
+
+
+def test_boat_ledger_change_refreshes_future_usage(db, world):
+    """根治项：新增/退役艇后，未来时段的 usage 容量随之刷新。"""
+    from app.models import Boat
+    from app.services import scheduling as sched
+
+    # 现状：2x 每时段有效容量 = 在册艇数 × 2 座
+    bt2 = world["types"]["2x"]
+    cap_before = sched.effective_capacity(db, bt2, world["slot"].date)
+    u = _usage(db, world)
+    # 新增一条 2x
+    sched.create_boat(db, code="2x-99", boat_type_id=bt2.id)
+    db.refresh(u)
+    assert u.capacity == cap_before + bt2.seat_count   # 多一条艇多 2 座
+    # 退役 4x-01（在册变 1 条）→ 4x 容量 4×1=4
+    bt4 = world["types"]["4x"]
+    boat4 = db.scalars(
+        select(Boat).where(Boat.boat_type_id == bt4.id, Boat.status == "in_service")
+    ).first()
+    sched.update_boat(db, boat4.id, code=boat4.code, boat_type_id=bt4.id, status="retired")
+    u4 = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == world["slot"].id,
+            SlotBoatUsage.boat_type_id == bt4.id,
+        )
+    ).first()
+    assert u4.capacity == bt4.seat_count * 1
+    # 退役的艇再恢复 → 容量回到 4×2
+    sched.update_boat(db, boat4.id, code=boat4.code, boat_type_id=bt4.id, status="in_service")
+    db.refresh(u4)
+    assert u4.capacity == bt4.seat_count * 2

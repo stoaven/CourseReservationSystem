@@ -343,6 +343,7 @@ def create_boat(
     db.add(boat)
     db.flush()
     recalc_boat_type_capacity(db, boat_type_id)
+    refresh_future_usage_capacity(db, [boat_type_id])
     return boat
 
 
@@ -377,8 +378,11 @@ def update_boat(
         boat.status = status
     db.flush()
     recalc_boat_type_capacity(db, boat_type_id)
+    type_ids = [boat_type_id]
     if old_type_id != boat_type_id:
         recalc_boat_type_capacity(db, old_type_id)
+        type_ids.append(old_type_id)
+    refresh_future_usage_capacity(db, type_ids)
     return boat
 
 
@@ -405,6 +409,51 @@ def delete_boat(db: Session, boat_id: int) -> None:
     db.delete(boat)
     db.flush()
     recalc_boat_type_capacity(db, boat.boat_type_id)
+    refresh_future_usage_capacity(db, [boat.boat_type_id])
+
+
+def refresh_future_usage_capacity(
+    db: Session, boat_type_ids: list[int] | tuple[int, ...] | None = None
+) -> None:
+    """艇台账变化后：重算今日及未来时段的 usage 容量。
+
+    库存行容量在时间片生成时快照，艇池（新增/退役/改型/不可用）变化后
+    若不刷新，存量时段会沿用旧容量——出现「新艇座位凭空消失」式的库存失真。
+    boat_type_ids 缺省刷新全部艇型；已过时段保留原值（历史不受影响）。
+    """
+    today = dt.date.today()
+    slots = db.scalars(
+        select(TimeSlot).where(TimeSlot.date >= today).order_by(TimeSlot.date)
+    ).all()
+    if boat_type_ids is None:
+        types = db.scalars(select(BoatType)).all()
+    else:
+        types = (
+            db.scalars(select(BoatType).where(BoatType.id.in_(boat_type_ids))).all()
+            if boat_type_ids
+            else []
+        )
+    for slot in slots:
+        for bt in types:
+            usage = db.scalars(
+                select(SlotBoatUsage).where(
+                    SlotBoatUsage.time_slot_id == slot.id,
+                    SlotBoatUsage.boat_type_id == bt.id,
+                )
+            ).first()
+            cap = effective_capacity(db, bt, slot.date)
+            if usage is None:
+                db.add(
+                    SlotBoatUsage(
+                        time_slot_id=slot.id,
+                        boat_type_id=bt.id,
+                        used=0,
+                        capacity=cap,
+                    )
+                )
+            else:
+                usage.capacity = cap
+    db.flush()
 
 
 def effective_capacity(db: Session, boat_type: BoatType, date: dt.date) -> int:
