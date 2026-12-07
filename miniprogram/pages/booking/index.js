@@ -239,11 +239,8 @@ Page({
         return { text: text };
       });
       if (boards) { names.push({ text: g.coach_name }); }
-      const lines = [];
-      for (var i = 0; i < names.length; i += 4) {
-        lines.push({ names: names.slice(i, i + 4) });
-      }
-      return { header: header, lines: lines };
+      // 名字不分行：单行流式排布，放不下自然换行
+      return { header: header, names: names };
     });
   },
 

@@ -357,3 +357,9 @@
 .mate-name-bold {
   font-weight: 600;
 }
+
+/* 同场伙伴：名字流式排布，放不下自然换行 */
+.mate-names {
+  display: flex;
+  flex-wrap: wrap;
+}
