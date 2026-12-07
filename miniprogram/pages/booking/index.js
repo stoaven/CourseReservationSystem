@@ -400,6 +400,10 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.boats[index];
     if (!item) return;
+    if (item._locked) {
+      wx.showToast({ title: '您是该时段所带艇的教练，只能预约该艇', icon: 'none' });
+      return;
+    }
     // 编辑模式下自己所在的艇即使余 0 座也可选（自己的座位仍留给自己）
     if (item.remaining_seats === 0 && !item._own) {
       wx.showToast({ title: '该艇已满', icon: 'none' });
@@ -446,7 +450,13 @@ Page({
         let boatIndex = -1;
         var etS = this.editTask();
         var pfK = this._prefill;
-        if (etS && etS.boat_id) {
+        var bind = this.currentCoachBinding();
+        if (bind) {
+          // 只能约自己带的艇：其余置灰
+          var bk2 = boats.findIndex((b) => b.boat_id === bind.boat_id);
+          boats.forEach((b) => { b._locked = b.boat_id !== bind.boat_id; });
+          if (bk2 >= 0) { boatIndex = bk2; }
+        } else if (etS && etS.boat_id) {
           var bi = boats.findIndex((b) => b.boat_id === etS.boat_id);
           if (bi >= 0) {
             boats[bi]._own = true;   // 编辑模式：自己所在的艇不按余座置灰（自己的座位留给自己）
@@ -652,7 +662,13 @@ Page({
         let boatTypeIndex = -1;
         var etB = this.editTask();
         var pfB = this._prefill;
-        if (etB && etB.boat_type_id) {
+        var bind = this.currentCoachBinding();
+        if (bind) {
+          // 该时段本人是教练：只能约自己带的艇型，其余置灰
+          var bi2 = items.findIndex((t) => t.id === bind.boat_type_id);
+          items.forEach((t) => { t._locked = t.id !== bind.boat_type_id; });
+          if (bi2 >= 0) { boatTypeIndex = bi2; }
+        } else if (etB && etB.boat_type_id) {
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
           if (bi >= 0) { boatTypeIndex = bi; }
         } else if (pfB && pfB.boat_type_code) {
@@ -682,6 +698,12 @@ Page({
   currentSlot() {
     const { slots, slotIndex } = this.data;
     return slotIndex >= 0 ? slots[slotIndex] : null;
+  },
+
+  /** 一时段一身份：本人是当前时段教练时返回所带艇绑定，否则 null */
+  currentCoachBinding() {
+    var sl = this.currentSlot();
+    return sl && sl.coach_binding ? sl.coach_binding : null;
   },
 
   noop() {},
