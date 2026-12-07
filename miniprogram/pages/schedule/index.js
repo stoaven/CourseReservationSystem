@@ -96,27 +96,19 @@ Page({
     const cell = this.data.cells[Number(e.currentTarget.dataset.index)];
     if (!cell || !cell.inMonth) return;
     this.setData({ dlgShow: true, dlgDate: cell.date, dlgGroups: [] });
+    // 服务端直接返回按查看者渲染好的成品分组（单次请求，无二次失败面）
     api
       .scheduleDaily({ date: cell.date })
       .then((data) => {
-        // 当日可能多个时段：逐时段取同场伙伴分组后合并（样式与规则完全一致）
-        const slots = data.slots || [];
-        return Promise.all(
-          slots.map((s) =>
-            api.slotMates(s.id).then((d) => ({ slot: s, groups: this.buildMateGroups(d) }))
-          )
-        );
-      })
-      .then((results) => {
-        var groups = [];
-        (results || []).forEach(function (r) {
-          r.groups.forEach(function (g) {
-            var g2 = { header: g.header, names: g.names };
-            if (results.length > 1) {
-              g2.header = r.slot.start_text + '-' + r.slot.end_text + ' · ' + g.header;
-            }
-            groups.push(g2);
-          });
+        const groups = (data.groups || []).map((g) => {
+          var header = (g.slot_text ? g.slot_text + ' · ' : '') +
+            (g.boat_type_code || '-') + ' · ' + g.kind_text;
+          var coachLabel = g.coach_is_me ? '我' : g.coach_name;
+          if (g.kind_text === '私教课' && coachLabel) {
+            header += ' · ' + coachLabel;
+          }
+          const names = (g.names || []).map((n) => n.text);
+          return { header: header, names: names };
         });
         this.setData({ dlgGroups: groups });
       })
