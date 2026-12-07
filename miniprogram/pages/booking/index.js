@@ -79,7 +79,13 @@ Page({
     // 编辑模式保持不变（退出仅在修改成功后），避免 onShow 二次触发误清编辑任务
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
     if (!this._editMode && this._slotsInited) {
-      this.fetchSlots(true);   // 静默刷新：保留当前选中，避免 tab 切换闪帧
+      if (this._needResync) {
+        // 修改会话被打断过：日期选择已被重置，完整重建日期与时段
+        this._needResync = false;
+        this.fetchDateAvailability();
+      } else {
+        this.fetchSlots(true);   // 静默刷新：保留当前选中，避免 tab 切换闪帧
+      }
     }
   },
 
@@ -88,6 +94,7 @@ Page({
   onHide() {
     if (this._editMode) {
       this.exitEditMode();
+      this._needResync = true;   // 修改会话被打断：日期/时段需完整重同步
     }
   },
 
