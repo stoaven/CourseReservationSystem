@@ -10,7 +10,7 @@
         <view class="bk-head">
           <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
           <text wx:if="{{b.can_cancel}}" class="pill-cancel" catchtap="onCardCancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-captain="{{b.is_captain ? 1 : 0}}">取消预约</text>
-          <text wx:else class="status-pill {{b.status}}">{{b.status_text}}</text>
+          <text wx:elif="{{b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>
         </view>
         <view class="bk-meta-row">
           <view class="bk-meta">{{b.kind_text}} · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}<block wx:if="{{b.seat_no}}"> · #{{b.seat_no}}</block></text><text wx:if="{{b.is_captain}}" class="muted"> · 艇长</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
