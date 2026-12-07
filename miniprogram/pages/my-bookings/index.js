@@ -200,7 +200,8 @@ Page({
               is_captain: it.is_captain,
               cancellable: it.cancellable,
               reason: it.reason,
-              checked: false
+              // 默认勾选艇长自己（可取消时）
+              checked: it.is_me === true && !!it.cancellable
             });
           });
           this.setData({ crewShow: true, crewItems: items, crewId: id, crewTitle: title });
