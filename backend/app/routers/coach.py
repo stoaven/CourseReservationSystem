@@ -66,6 +66,8 @@ def daily_list(
             if b.boat_id is None:
                 continue
             boat = db.get(Boat, b.boat_id)
+            bt = db.get(BoatType, b.boat_type_id)
+            coach = db.get(Member, b.coach_id) if b.coach_id else None
             g = by_boat.setdefault(
                 b.boat_id,
                 {
@@ -74,6 +76,9 @@ def daily_list(
                     "end_text": slot.end_time.strftime("%H:%M"),
                     "boat_id": b.boat_id,
                     "boat_code": boat.code if boat else None,
+                    "boat_type_code": bt.code if bt else None,
+                    "kind_text": "私教课" if b.coach_id else "自由训练",
+                    "coach_name": (coach.nickname or coach.name) if coach else None,
                     "members": [],
                 },
             )
@@ -167,6 +172,40 @@ def _booking_view(db: Session, b: Booking, slot: TimeSlot) -> dict:
         "status": b.status,
         "status_text": booking_service._status_text(b.status),
     }
+
+
+@router.get("/daily/summary")
+def daily_summary(
+    start: dt.date = Query(...),
+    end: dt.date = Query(...),
+    db: Session = Depends(get_db),
+    member: Member = Depends(current_member),
+):
+    """课表月历：区间内每日预约人数与用艇数（对所有登录用户可见）。"""
+    slots = scheduling_service.list_slots_between(db, start, end)
+    items: dict[str, dict] = {}
+    for s in slots:
+        rows = db.scalars(
+            select(Booking)
+            .where(
+                Booking.time_slot_id == s.id,
+                Booking.status != "cancelled",
+            )
+        ).all()
+        key = s.date.isoformat()
+        d = items.setdefault(key, {"date": key, "people": 0, "boats": set()})
+        d["people"] += len(rows)
+        for b in rows:
+            if b.boat_id:
+                d["boats"].add(b.boat_id)
+    return ok(
+        {
+            "items": [
+                {"date": k, "people": v["people"], "boats": len(v["boats"])}
+                for k, v in sorted(items.items())
+            ]
+        }
+    )
 
 
 @router.get("/slots/{slot_id}/rollcall")
