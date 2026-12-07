@@ -79,7 +79,7 @@ Page({
     // 编辑模式保持不变（退出仅在修改成功后），避免 onShow 二次触发误清编辑任务
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
     if (!this._editMode && this._slotsInited) {
-      this.fetchSlots();
+      this.fetchSlots(true);   // 静默刷新：保留当前选中，避免 tab 切换闪帧
     }
   },
 
@@ -174,7 +174,7 @@ Page({
     this.fetchSlots();
   },
 
-  fetchSlots() {
+  fetchSlots(preserve) {
     const date = this.data.dates[this.data.dateIndex];
     if (!date) return;                       // 全部日期不可约时不拉取
     api
@@ -192,9 +192,19 @@ Page({
           var at = slots.findIndex((s) => s.id === etS.time_slot_id);
           this.setData({ slots, slotIndex: at });
         } else {
-          // 默认选中第一个无冲突的时段
-          const firstFree = slots.findIndex((s) => !s.conflict);
-          this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
+          // 静默刷新：保留当前选中（时段仍存在且无冲突），避免 tab 切换闪帧
+          var keep = -1;
+          if (preserve && this.data.slotIndex >= 0 && this.data.slots[this.data.slotIndex]) {
+            var prevId = this.data.slots[this.data.slotIndex].id;
+            keep = slots.findIndex((s) => s.id === prevId && !s.conflict);
+          }
+          if (keep >= 0) {
+            this.setData({ slots, slotIndex: keep });
+          } else {
+            // 默认选中第一个无冲突的时段
+            const firstFree = slots.findIndex((s) => !s.conflict);
+            this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
+          }
         }
         this.refreshBoatTypes();
       })
