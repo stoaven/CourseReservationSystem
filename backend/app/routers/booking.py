@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import NotFound, ok
-from app.models import BoatType, Booking, Member, TimeSlot
+from app.models import BoatType, Booking, Member, SlotBoatState, TimeSlot
 from app.security.auth import current_member
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
@@ -146,9 +146,11 @@ def slot_mates(
         g = groups.setdefault(
             key,
             {
+                "boat_id": key,
                 "boat_type_code": bt.code if bt else None,
                 "kind_text": "私教课" if b.coach_id else "自由训练",
                 "coach_name": None,
+                "coach_position": None,
                 "names": [],
             },
         )
@@ -171,6 +173,15 @@ def slot_mates(
             c = db.get(Member, b.coach_id)
             g["coach_name"] = (c.nickname or c.name) if c else None
     for g in groups.values():
+        # 教练位号：有状态取状态；存量派生私教组默认跟船
+        if g["coach_name"]:
+            state = db.scalars(
+                select(SlotBoatState).where(
+                    SlotBoatState.time_slot_id == time_slot_id,
+                    SlotBoatState.boat_id == g["boat_id"],
+                )
+            ).first()
+            g["coach_position"] = state.coach_position if state else "follow"
         # 艇长排第一，其余按座位顺序（稳定排序）
         g["names"].sort(key=lambda n: not n["is_captain"])
     return ok({"items": items, "groups": list(groups.values())})
