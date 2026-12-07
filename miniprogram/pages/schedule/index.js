@@ -107,8 +107,7 @@ Page({
           if (g.kind_text === '私教课' && coachLabel) {
             header += ' · ' + coachLabel;
           }
-          const names = (g.names || []).map((n) => n.text);
-          return { header: header, names: names };
+          return { header: header, names: g.names || [] };
         });
         this.setData({ dlgGroups: groups });
       })
