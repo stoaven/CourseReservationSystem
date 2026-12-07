@@ -207,6 +207,8 @@
 }
 .dlg-boat {
   margin-bottom: 12rpx;
+  /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
+  padding: 8rpx 12rpx;
 }
 .dlg-boat:last-child {
   margin-bottom: 0;
@@ -216,12 +218,10 @@
   color: #5a6b7d;
   margin-bottom: 4rpx;
 }
-/* 选中态：将被带入约课流程的艇分组 */
+/* 选中态：将被带入约课流程的艇分组（仅变底色，尺寸不变） */
 .dlg-boat-sel {
   background: #e8f0f6;
   border-radius: 10rpx;
-  padding: 8rpx 12rpx;
-  margin: -8rpx -12rpx -4rpx;
 }
 
 /* ── 弹窗：按时间分组，组内逐艇 ── */
@@ -270,6 +270,8 @@
 }
 .dlg-boat {
   margin-bottom: 12rpx;
+  /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
+  padding: 8rpx 12rpx;
 }
 .dlg-boat:last-child {
   margin-bottom: 0;
@@ -279,10 +281,8 @@
   color: #5a6b7d;
   margin-bottom: 4rpx;
 }
-/* 选中态：将被带入约课流程的艇分组 */
+/* 选中态：将被带入约课流程的艇分组（仅变底色，尺寸不变） */
 .dlg-boat-sel {
   background: #e8f0f6;
   border-radius: 10rpx;
-  padding: 8rpx 12rpx;
-  margin: -8rpx -12rpx -4rpx;
 }
