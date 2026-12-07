@@ -69,6 +69,7 @@ def schedule_daily(
                     "boat_code": boat.code if boat else None,
                     "boat_type_code": bt.code if bt else None,
                     "kind_text": "私教课" if b.coach_id else "自由训练",
+                    "coach_id": b.coach_id,
                     "coach_name": (coach.nickname or coach.name) if coach else None,
                     "coach_is_me": bool(
                         state is not None and state.coach_id == member.id
@@ -76,6 +77,7 @@ def schedule_daily(
                     "coach_position": state.coach_position if state else "follow",
                     "names": [],
                     "members": [],
+                    "member_ids": set(),
                 },
             )
             # 名字按查看者上下文渲染
@@ -92,6 +94,8 @@ def schedule_daily(
             else:
                 text = nickname + "*" if is_cap else nickname
             g["names"].append({"text": text, "seat_no": b.seat_no})
+            if b.actual_user_id is not None:
+                g["member_ids"].add(b.actual_user_id)
             view = dict(_booking_view(db, b, slot))
             view["seat_no"] = b.seat_no
             g["members"].append(view)
@@ -101,6 +105,7 @@ def schedule_daily(
                 g["kind_text"] == "私教课"
                 and g["coach_name"]
                 and g["coach_position"] not in (None, "follow")
+                and g["coach_id"] not in g["member_ids"]
             ):
                 g["names"].append({"text": g["coach_name"], "seat_no": g["coach_position"]})
             g["names"].sort(key=lambda n: -(int(n["seat_no"]) if n["seat_no"] else 0))
