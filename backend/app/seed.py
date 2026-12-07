@@ -67,6 +67,11 @@ def seed_boat_types(db: Session) -> None:
             )
             db.add(bt)
             db.flush()
+        elif bt.seat_count != seats:
+            # 艇型定义以 FLEET 为准（如 8+ 增加 9 位：#1~#8+cox）：
+            # 已存在的行同步座位数，随后统一重算库存
+            bt.seat_count = seats
+            db.flush()
         # 逐条艇台账
         for i in range(1, cap + 1):
             boat_code = f"{code}-{i:02d}"
