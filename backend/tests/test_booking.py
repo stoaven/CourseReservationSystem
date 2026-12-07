@@ -680,10 +680,11 @@ def test_modify_booking_after_coach_adjust(world, db):
     booking.checked_in_at = dt.datetime.now()
     db.flush()
 
+    # 艇型只能平级/向上迁移：此处升到 4x（2x→1x 会被新规则拒绝）
     booking_service.modify_booking(
         db, booking, actor=world["member"],
-        time_slot_id=world["slot"].id, boat_type_id=world["types"]["1x"].id,
-        boat_id=world["boats"][("1x", 1)].id,
+        time_slot_id=world["slot"].id, boat_type_id=world["types"]["4x"].id,
+        boat_id=world["boats"][("4x", 1)].id,
     )
     db.commit()
     db.refresh(booking)
@@ -691,7 +692,7 @@ def test_modify_booking_after_coach_adjust(world, db):
     assert booking.status == "booked"        # 修改后回到待点名状态
     assert booking.checked_in_by is None
     assert booking.checked_in_at is None
-    assert booking.boat_type_id == world["types"]["1x"].id
+    assert booking.boat_type_id == world["types"]["4x"].id
 
 
 def _run_threads(fn, n):
@@ -1091,32 +1092,32 @@ def test_move_to_smaller_boat_type_rejected(db, world):
     from app.errors import Conflict
     from app.services import booking as booking_service
 
-    boat4 = world["boats"][("4x", 1)]
-    boat2 = world["boats"][("2x", 1)]
     m = world["member"]
     m.safety_confirmed_at = dt.datetime.now()
-    # make_usage 的容量是艇条数口径，测试需要 3 个座位，先放宽 4x 容量
-    u4 = db.scalars(
-        select(SlotBoatUsage).where(
-            SlotBoatUsage.time_slot_id == world["slot"].id,
-            SlotBoatUsage.boat_type_id == world["types"]["4x"].id,
-        )
-    ).first()
-    u4.capacity = 12
+    boat4 = world["boats"][("4x", 1)]
+    boat2 = world["boats"][("2x", 1)]
+    boat1 = world["boats"][("1x", 1)]
+
+    # 4x 不能改 2x（无论当前几人；此处仅 1 人也不可改）
     r1 = _book(db, world, m, boat_type_id=world["types"]["4x"].id,
                boat_id=boat4.id, seat_no=1)
-    friend = make_member(db, name="队友", phone="13800000005")
-    friend.safety_confirmed_at = dt.datetime.now()
-    mate = make_member(db, name="队友乙", phone="13800000006")
-    mate.safety_confirmed_at = dt.datetime.now()
-    _book(db, world, friend, boat_type_id=world["types"]["4x"].id,
-          boat_id=boat4.id, seat_no=2)
-    _book(db, world, mate, boat_type_id=world["types"]["4x"].id,
-          boat_id=boat4.id, seat_no=3)
     booking = db.get(Booking, r1["booking_id"])
     with pytest.raises(Conflict) as exc:
         booking_service.modify_booking(
             db, booking, actor=m,
             boat_type_id=world["types"]["2x"].id, boat_id=boat2.id,
         )
-    assert "超出目标艇型" in str(exc.value)
+    assert "少于当前艇" in str(exc.value)
+
+    # 2x 同理不能改 1x（单人也不可改；换一个成员避免时段冲突）
+    friend = make_member(db, name="队友", phone="13800000005")
+    friend.safety_confirmed_at = dt.datetime.now()
+    r2 = _book(db, world, friend, boat_type_id=world["types"]["2x"].id,
+               boat_id=boat2.id, seat_no=1)
+    booking = db.get(Booking, r2["booking_id"])
+    with pytest.raises(Conflict) as exc:
+        booking_service.modify_booking(
+            db, booking, actor=friend,
+            boat_type_id=world["types"]["1x"].id, boat_id=boat1.id,
+        )
+    assert "少于当前艇" in str(exc.value)

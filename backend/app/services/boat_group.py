@@ -513,25 +513,14 @@ def move_group(
     to_type = db.get(BoatType, to_boat_type_id or to_boat.boat_type_id)
     if to_type is None or to_boat.boat_type_id != to_type.id:
         raise Conflict("目标艇与所选艇型不一致")
-    # 全组必须装得下目标艇型：成员数 + 教练上船 ≤ 目标座位数
-    # （4 人 4x 组迁 2x 拒绝；单人 2x 迁 1x、双人 4x 组迁 2x 等装得下的放行）。
+    # 艇型只能平级或向上迁移：4x 不能改 2x、2x 不能改 1x（无论当前几人）。
     # 无艇的存量旧式预约（boat_id 为空）不占用艇位，不受此限
     if actor.boat_id is not None:
-        members_now = active_members(db, actor.time_slot_id, actor.boat_id)
-        st_now = get_state(db, actor.time_slot_id, actor.boat_id)
-        coach_extra = 0
-        if (
-            st_now is not None
-            and st_now.nature == NATURE_PRIVATE
-            and st_now.coach_position not in (None, POSITION_FOLLOW)
-            and st_now.coach_id
-            not in {m.actual_user_id for m in members_now}
-        ):
-            coach_extra = 1
-        if len(members_now) + coach_extra > to_type.seat_count:
+        from_type = db.get(BoatType, actor.boat_type_id)
+        if from_type is not None and to_type.seat_count < from_type.seat_count:
             raise Conflict(
-                f"全组 {len(members_now)} 人（含教练位）超出目标艇型 "
-                f"{to_type.code} 的 {to_type.seat_count} 座，无法整组迁移"
+                f"目标艇型座位数（{to_type.seat_count}）少于当前艇"
+                f"（{from_type.seat_count}），无法整组迁移"
             )
 
     members = active_members(db, actor.time_slot_id, actor.boat_id)
