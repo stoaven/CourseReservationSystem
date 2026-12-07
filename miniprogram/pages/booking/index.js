@@ -313,7 +313,10 @@ Page({
         }
         this.refreshBoatTypes();
       })
-      .catch(() => {});
+      .catch(() => {
+        // 刷新失败时不静默保留旧快照（例如取消预约后旧 conflict 残留会误导）
+        this.showHint('时段数据刷新失败，请重试');
+      });
   },
 
   selectSlot(index) {
