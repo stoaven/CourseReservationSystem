@@ -379,15 +379,15 @@ def cancel_booking(
             or booking.actual_user_id == member.id
         ):
             raise Forbidden("只有艇长可以取消其他成员的预约")
+        # 严格按勾选列表取消（艇长想连自己一起取消时会在弹窗里勾选自己）
         ids = set(payload.member_booking_ids)
-        ids.add(booking.id)   # 发起取消即取消自己，始终包含
         # 取消自己会置空 boat_id，同艇校验要用循环前记录的原值
         my_boat_id = booking.boat_id
         my_slot_id = booking.time_slot_id
         targets = db.scalars(
             select(Booking).where(Booking.id.in_(ids))
         ).all()
-        # 先取消他人（艇长身份还在），自己最后取消（取消后 boat_id 置空）
+        # 自己（若勾选）最后取消：取消后 boat_id 置空，艇长身份判定靠其余预约
         targets.sort(key=lambda t: t.id == booking.id)
         for t in targets:
             if t.id == booking.id:

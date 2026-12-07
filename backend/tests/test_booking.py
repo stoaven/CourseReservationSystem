@@ -872,7 +872,7 @@ def test_crew_endpoint_and_captain_batch_cancel(client, world, db):
     assert data["items"][1]["is_me"] is False
     assert all(i["cancellable"] for i in data["items"])
 
-    # 艇长勾选取消成员乙与自己
+    # 艇长只勾选成员乙：仅乙被取消，艇长本人保留（严格按勾选列表）
     resp = client.post(
         f"/api/booking/{mine['booking_id']}/cancel",
         json={"member_booking_ids": [theirs["booking_id"]]},
@@ -882,10 +882,22 @@ def test_crew_endpoint_and_captain_batch_cancel(client, world, db):
     db.commit()
     b1 = db.get(Booking, mine["booking_id"])
     b2 = db.get(Booking, theirs["booking_id"])
-    assert b1.status == "cancelled" and b2.status == "cancelled"
+    assert b1.status == "booked" and b2.status == "cancelled"
     msgs = db.query(Message).filter(Message.type == "booking_cancelled").all()
-    assert len(msgs) == 1  # 成员乙收到（艇长是发起人，自己也取消不发）
-    assert msgs[0].member_id == other.id
+    assert len(msgs) == 1 and msgs[0].member_id == other.id
+
+    # 艇长再勾选自己：本人随后被取消（不再发自己的通知）
+    resp = client.post(
+        f"/api/booking/{mine['booking_id']}/cancel",
+        json={"member_booking_ids": [mine["booking_id"]]},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    db.commit()
+    b1 = db.get(Booking, mine["booking_id"])
+    assert b1.status == "cancelled"
+    msgs = db.query(Message).filter(Message.type == "booking_cancelled").all()
+    assert len(msgs) == 1
 
 
 def test_modify_endpoint_accepts_optional_fields(client, world, db):
