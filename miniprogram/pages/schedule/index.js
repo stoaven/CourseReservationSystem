@@ -115,6 +115,7 @@ Page({
       .then((data) => {
         const tgroups = [];
         const map = {};
+        var halfSeen = { am: false, pm: false };
         (data.groups || []).forEach((g) => {
           var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
           // 课表弹窗只展示名字（含我*/昵称*），不带座位编号
@@ -123,7 +124,15 @@ Page({
           var t = g.slot_text || '-';
           if (map[t] === undefined) {
             map[t] = tgroups.length;
-            tgroups.push({ start: parts[0] || '', end: parts[1] || '', boats: [] });
+            // 上午/下午分段：只在每个半日的第一个时段标注
+            var hour = parseInt(parts[0], 10) || 0;
+            var half = hour < 12 ? 'am' : 'pm';
+            var halfLabel = '';
+            if (!halfSeen[half]) {
+              halfSeen[half] = true;
+              halfLabel = half === 'am' ? '上午' : '下午';
+            }
+            tgroups.push({ start: parts[0] || '', end: parts[1] || '', halfLabel: halfLabel, boats: [] });
           }
           tgroups[map[t]].boats.push({
             header: boatHeader,
