@@ -279,9 +279,9 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 180rpx;
+  width: 220rpx;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   border-radius: 16rpx;
   overflow: hidden;
 }
@@ -301,5 +301,5 @@
   transition: transform 0.2s ease;
 }
 .swipe-item.swiped {
-  transform: translateX(-190rpx);
+  transform: translateX(-220rpx);
 }
