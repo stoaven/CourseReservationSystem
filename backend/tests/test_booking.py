@@ -1083,3 +1083,40 @@ def test_boat_ledger_change_refreshes_future_usage(db, world):
     sched.update_boat(db, boat4.id, code=boat4.code, boat_type_id=bt4.id, status="in_service")
     db.refresh(u4)
     assert u4.capacity == bt4.seat_count * 2
+
+
+def test_move_to_smaller_boat_type_rejected(db, world):
+    """迁移规则：座位多的艇不能往座位数更少的艇型改（4x→2x 拒绝）。"""
+    import pytest
+    from app.errors import Conflict
+    from app.services import booking as booking_service
+
+    boat4 = world["boats"][("4x", 1)]
+    boat2 = world["boats"][("2x", 1)]
+    m = world["member"]
+    m.safety_confirmed_at = dt.datetime.now()
+    # make_usage 的容量是艇条数口径，测试需要 3 个座位，先放宽 4x 容量
+    u4 = db.scalars(
+        select(SlotBoatUsage).where(
+            SlotBoatUsage.time_slot_id == world["slot"].id,
+            SlotBoatUsage.boat_type_id == world["types"]["4x"].id,
+        )
+    ).first()
+    u4.capacity = 12
+    r1 = _book(db, world, m, boat_type_id=world["types"]["4x"].id,
+               boat_id=boat4.id, seat_no=1)
+    friend = make_member(db, name="队友", phone="13800000005")
+    friend.safety_confirmed_at = dt.datetime.now()
+    mate = make_member(db, name="队友乙", phone="13800000006")
+    mate.safety_confirmed_at = dt.datetime.now()
+    _book(db, world, friend, boat_type_id=world["types"]["4x"].id,
+          boat_id=boat4.id, seat_no=2)
+    _book(db, world, mate, boat_type_id=world["types"]["4x"].id,
+          boat_id=boat4.id, seat_no=3)
+    booking = db.get(Booking, r1["booking_id"])
+    with pytest.raises(Conflict) as exc:
+        booking_service.modify_booking(
+            db, booking, actor=m,
+            boat_type_id=world["types"]["2x"].id, boat_id=boat2.id,
+        )
+    assert "超出目标艇型" in str(exc.value)
