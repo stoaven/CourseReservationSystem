@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import ok
-from app.models import Boat, BoatType, Booking, Member, TimeSlot
+from app.models import Boat, BoatType, Booking, Member, SlotBoatState, TimeSlot
 from app.security.auth import current_member
+from app.services import boat_group
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
 
@@ -22,7 +23,12 @@ def schedule_daily(
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """某日的全部预约（课表，对所有登录用户可见）。"""
+    """某日的全部预约（课表，对所有登录用户可见）。
+
+    groups 为按（时段×艇）分组的成品展示视图：名字按查看者上下文渲染
+    （自己=我、自己兼艇长=我*、他人=昵称、他人兼艇长=昵称*、艇长置首），
+    私教组组头带教练名，教练上船时进名单，跟船不进。
+    """
     slots = scheduling_service.list_slots(db, date)
     items = []
     groups = []
@@ -45,24 +51,60 @@ def schedule_daily(
             boat = db.get(Boat, b.boat_id)
             bt = db.get(BoatType, b.boat_type_id)
             coach = db.get(Member, b.coach_id) if b.coach_id else None
+            state = db.scalars(
+                select(SlotBoatState).where(
+                    SlotBoatState.time_slot_id == slot.id,
+                    SlotBoatState.boat_id == b.boat_id,
+                )
+            ).first()
+            cap = boat_group.captain_booking(db, slot.id, b.boat_id)
             g = by_boat.setdefault(
                 b.boat_id,
                 {
                     "slot_id": slot.id,
-                    "start_text": slot.start_time.strftime("%H:%M"),
-                    "end_text": slot.end_time.strftime("%H:%M"),
+                    "slot_text": slot.start_time.strftime("%H:%M")
+                    + "-"
+                    + slot.end_time.strftime("%H:%M"),
                     "boat_id": b.boat_id,
                     "boat_code": boat.code if boat else None,
                     "boat_type_code": bt.code if bt else None,
                     "kind_text": "私教课" if b.coach_id else "自由训练",
                     "coach_name": (coach.nickname or coach.name) if coach else None,
+                    "coach_is_me": bool(
+                        state is not None and state.coach_id == member.id
+                    ),
+                    "coach_position": state.coach_position if state else "follow",
+                    "names": [],
                     "members": [],
                 },
             )
+            # 名字按查看者上下文渲染
+            who = b.actual_name
+            nickname = who
+            if b.actual_user_id is not None:
+                mm = db.get(Member, b.actual_user_id)
+                if mm is not None:
+                    nickname = mm.nickname or mm.name
+                    who = nickname
+            is_cap = bool(cap is not None and cap.id == b.id)
+            if b.actual_user_id == member.id:
+                text = "我*" if is_cap else "我"
+            else:
+                text = nickname + "*" if is_cap else nickname
+            g["names"].append({"text": text, "seat_no": b.seat_no})
             view = dict(_booking_view(db, b, slot))
             view["seat_no"] = b.seat_no
             g["members"].append(view)
-        groups.extend(by_boat.values())
+        # 艇长置首；私教组教练上船（位号为座位编号）时名单末尾加教练名
+        for g in by_boat.values():
+            g["names"].sort(key=lambda n: not n["text"].endswith("*"))
+            if (
+                g["kind_text"] == "私教课"
+                and g["coach_name"]
+                and g["coach_position"] not in (None, "follow")
+            ):
+                g["names"].append({"text": g["coach_name"], "seat_no": None})
+            groups.append(g)
     return ok(
         {
             "items": items,
