@@ -9,7 +9,7 @@
       <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
         <view class="bk-head">
           <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
-          <text class="status-pill {{b.status}}">{{b.status_text}}</text>
+          <text wx:if="{{b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>
         </view>
         <view class="bk-meta-row">
           <view class="bk-meta">学员 {{b.student_name}} · 私教课 · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}<block wx:if="{{b.seat_no}}"> · #{{b.seat_no}}</block></text><text wx:else class="muted"> 未分配</text></view>
