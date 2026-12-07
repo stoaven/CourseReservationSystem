@@ -52,12 +52,6 @@ Page({
     okShow: false,
     okMsg: '',
     // 同场伙伴弹窗（选择时段时预览）
-    matesShow: false,
-    matesText: '',
-    matesList: [],
-    mateGroups: [],
-    pendingSlotIndex: -1,
-    pendingSelectable: false
   },
 
   onLoad() {
@@ -210,41 +204,6 @@ Page({
     this.refreshBoatTypes();
   },
 
-  closeMates() {
-    const { pendingSlotIndex: index, pendingSelectable } = this.data;
-    this.setData({ matesShow: false });
-    if (pendingSelectable && index >= 0) this.selectSlot(index);
-  },
-
-
-  /** 同场伙伴：按艇分组的行数据（每行最多 3 个名字，教练附后） */
-  buildMateGroups(data) {
-    const groups = data.groups || [];
-    return groups.map((g) => {
-      // 私教组：组头带教练名（自己是教练时显示「我」）；
-      // 教练位为座位编号（上船）时成员名单含教练
-      var coachLabel = g.coach_is_me ? "我" : g.coach_name;
-      var header = g.boat_type_code + " · " + g.kind_text;
-      var boards = false;
-      if (g.kind_text === "私教课" && coachLabel) {
-        header += " · " + coachLabel;
-        boards = g.coach_position !== "follow";
-      }
-      const names = (g.names || []).map((n) => {
-        var text;
-        if (n.is_me) {
-          text = n.is_captain ? "我*" : "我";
-        } else {
-          var nick = n.nickname || n.name;
-          text = n.is_captain ? nick + "*" : nick;
-        }
-        return { text: text };
-      });
-      if (boards) { names.push({ text: coachLabel }); }
-      // 名字不分行：单行流式排布，放不下自然换行
-      return { header: header, names: names };
-    });
-  },
 
   noop() {},
 
@@ -252,37 +211,17 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const slot = this.data.slots[index];
     if (!slot) return;
-    // 点时段先展示同场伙伴；无冲突的时段在关闭弹窗后正式选中，
-    // 冲突时段（已有自己的预约）仅查看，不选中
-    const selectable = !slot.conflict;
-    this.setData({ pendingSlotIndex: index, pendingSelectable: selectable });
-    api
-      .slotMates(slot.id)
-      .then((data) => {
-        const dl = this.data.dates[this.data.dateIndex];
-        const dateLabel = dl ? dl.label : '';
-        this.setData({
-          matesShow: true,
-          matesText: `${dateLabel} ${slot.start_text} - ${slot.end_text}`.trim(),
-          mateGroups: this.buildMateGroups(data)
-        });
-      })
-      .catch((e) => {
-        console.error('[booking] 同场伙伴加载失败:', e);
-        // 接口失败不阻塞约课流程：可选中时直接选中
-        if (selectable) this.selectSlot(index);
-      });
+    // 冲突时段（已有自己的预约）不可选
+    if (slot.conflict) {
+      wx.showToast({ title: '该时段已有您的预约', icon: 'none' });
+      return;
+    }
+    this.selectSlot(index);
   },
 
   selectSlot(index) {
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
-  },
-
-  closeMates() {
-    const { pendingSlotIndex: index, pendingSelectable } = this.data;
-    this.setData({ matesShow: false });
-    if (pendingSelectable && index >= 0) this.selectSlot(index);
   },
 
   noop() {},

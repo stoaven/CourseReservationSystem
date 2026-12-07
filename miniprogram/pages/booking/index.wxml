@@ -120,21 +120,4 @@
     </view>
   </view>
 
-  <!-- 同场伙伴弹窗：选择时段时预览该时段其他人的预约 -->
-  <view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
-    <view class="err-card" catchtap="noop">
-      <view class="err-title">同场伙伴</view>
-      <view class="err-sub">{{matesText}}</view>
-            <view wx:if="{{mateGroups.length === 0}}" class="muted mates-empty">暂无其他人的预约</view>
-      <view wx:for="{{mateGroups}}" wx:for-item="g" wx:key="header" class="mate-group">
-        <view class="mate-group-header">
-          <text class="mate-header-name">{{g.header}}</text>
-        </view>
-        <view class="mate-names">
-          <text wx:for="{{g.names}}" wx:for-item="n" wx:key="text" class="mate-name">{{n.text}}</text>
-        </view>
-      </view>
-      <view class="err-btn" bindtap="closeMates">知道了</view>
-    </view>
-  </view>
 </view>
