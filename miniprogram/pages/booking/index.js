@@ -11,6 +11,8 @@ const DEFAULT_COACH_NAME = '张野';
 
 Page({
   data: {
+    conflictShow: false,
+    conflictText: '',
     step: 0,
     steps: FREE_STEPS,
     dates: [],
@@ -211,12 +213,19 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const slot = this.data.slots[index];
     if (!slot) return;
-    // 冲突时段（已有自己的预约）不可选
+    // 冲突时段（已有自己的预约）不可选：家族弹窗提示
     if (slot.conflict) {
-      wx.showToast({ title: '该时段已有您的预约', icon: 'none' });
+      this.setData({
+        conflictShow: true,
+        conflictText: '该时段已有您的预约，可在「我的约课」中查看或先取消后再改约'
+      });
       return;
     }
     this.selectSlot(index);
+  },
+
+  closeConflict() {
+    this.setData({ conflictShow: false });
   },
 
   selectSlot(index) {

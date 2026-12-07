@@ -102,6 +102,15 @@
     </view>
   </view>
 
+  <!-- 时段冲突弹窗：家族样式 -->
+  <view wx:if="{{conflictShow}}" class="err-mask" catchtap="closeConflict">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">无法预约</view>
+      <view class="err-msg">{{conflictText}}</view>
+      <view class="err-btn" bindtap="closeConflict">知道了</view>
+    </view>
+  </view>
+
   <!-- 预约失败弹窗：与确认弹窗同一家族样式 -->
   <view wx:if="{{errorShow}}" class="err-mask" catchtap="closeError">
     <view class="err-card" catchtap="noop">
