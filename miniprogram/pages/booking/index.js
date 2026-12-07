@@ -58,8 +58,9 @@ Page({
 
   onLoad() {
     this.buildDates();
-    // 携带编辑任务进入时，由 enterEditMode 按任务日期拉取，避免两次并发拉取竞态
-    if (!getApp().globalData.bookingEdit) {
+    // 携带编辑任务或课表预选进入时，由 enterEditMode/applyPrefill
+    // 按目标日期拉取，避免两次并发拉取竞态
+    if (!getApp().globalData.bookingEdit && !getApp().globalData.bookingPrefill) {
       this.fetchDateAvailability();
     }
   },
