@@ -132,7 +132,7 @@ Page({
               halfSeen[half] = true;
               halfLabel = half === 'am' ? '上午' : '下午';
             }
-            tgroups.push({ start: parts[0] || '', end: parts[1] || '', halfLabel: halfLabel, boats: [] });
+            tgroups.push({ start: parts[0] || '', end: parts[1] || '', halfLabel: halfLabel, slotId: g.slot_id, boats: [] });
           }
           tgroups[map[t]].boats.push({
             header: boatHeader,
@@ -154,6 +154,17 @@ Page({
       });
   },
 
+  /** 点选时间段：选中后可只带日期+时间去约课；再点取消 */
+  onTimeTap(e) {
+    var ti = Number(e.currentTarget.dataset.ti);
+    var sel = this.data.dlgSel;
+    if (sel && sel.ti === ti && sel.bi === undefined) {
+      this.setData({ dlgSel: null });
+    } else {
+      this.setData({ dlgSel: { ti: ti } });   // 选时间（覆盖已选的艇）
+    }
+  },
+
   /** 点选艇分组：再次点击取消选中 */
   onBoatTap(e) {
     var ti = Number(e.currentTarget.dataset.ti);
@@ -168,19 +179,18 @@ Page({
     this.setData({ dlgShow: false });
   },
 
-  /** 去约课：选中过艇分组时带入其预约信息；未选时至少把当前查看的日期带入 */
+  /** 去约课：带入选中内容——艇分组>时间段>仅日期 */
   goBooking() {
     var sel = this.data.dlgSel;
-    if (sel) {
-      var tg = this.data.dlgTimeGroups[sel.ti];
-      var boat = tg && tg.boats ? tg.boats[sel.bi] : null;
-      if (boat && boat.prefill) {
-        getApp().globalData.bookingPrefill = boat.prefill;
-      } else {
-        getApp().globalData.bookingPrefill = { date: this.data.dlgDate };
-      }
+    var tg = sel ? this.data.dlgTimeGroups[sel.ti] : null;
+    var boat = sel && sel.bi !== undefined && tg && tg.boats ? tg.boats[sel.bi] : null;
+    if (boat && boat.prefill) {
+      getApp().globalData.bookingPrefill = boat.prefill;
+    } else if (tg && tg.slotId) {
+      // 只选了时间：带入日期+时间
+      getApp().globalData.bookingPrefill = { date: this.data.dlgDate, time_slot_id: tg.slotId };
     } else {
-      // 未选艇分组：日期带入约课流程步骤1的日期选择
+      // 未选：至少把当前查看的日期带入
       getApp().globalData.bookingPrefill = { date: this.data.dlgDate };
     }
     this.setData({ dlgShow: false });

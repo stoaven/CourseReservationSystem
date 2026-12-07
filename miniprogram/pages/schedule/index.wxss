@@ -183,7 +183,13 @@
 .dlg-time-side {
   width: 110rpx;
   flex-shrink: 0;
-  padding-top: 4rpx;
+  /* 常驻内边距：点选只变色不改变行高 */
+  padding: 8rpx 10rpx;
+}
+/* 选中态：将被带入约课流程的时间段 */
+.dlg-time-sel {
+  background: #e8f0f6;
+  border-radius: 10rpx;
 }
 .dlg-time-start {
   font-size: 28rpx;
@@ -246,7 +252,13 @@
 .dlg-time-side {
   width: 110rpx;
   flex-shrink: 0;
-  padding-top: 4rpx;
+  /* 常驻内边距：点选只变色不改变行高 */
+  padding: 8rpx 10rpx;
+}
+/* 选中态：将被带入约课流程的时间段 */
+.dlg-time-sel {
+  background: #e8f0f6;
+  border-radius: 10rpx;
 }
 .dlg-time-start {
   font-size: 28rpx;

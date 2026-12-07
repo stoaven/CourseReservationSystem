@@ -31,7 +31,7 @@
         <block wx:for="{{dlgTimeGroups}}" wx:for-item="tg" wx:for-index="ti" wx:key="start">
           <view wx:if="{{tg.halfLabel}}" class="dlg-half">{{tg.halfLabel}}</view>
           <view class="dlg-time-group">
-          <view class="dlg-time-side">
+          <view class="dlg-time-side {{dlgSel.ti === ti ? 'dlg-time-sel' : ''}}" data-ti="{{ti}}" bindtap="onTimeTap">
             <view class="dlg-time-start">{{tg.start}}</view>
             <view class="dlg-time-end">{{tg.end}}</view>
           </view>
