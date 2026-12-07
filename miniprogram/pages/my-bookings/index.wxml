@@ -14,7 +14,7 @@
         </view>
         <view class="bk-meta-row">
           <view class="bk-meta">{{b.kind_text}} · {{b.boat_type_name}}<text wx:if="{{b.boat_code}}" class="muted"> {{b.boat_code}}<block wx:if="{{b.seat_no}}"> · #{{b.seat_no}}</block></text><text wx:if="{{b.is_captain}}" class="muted"> · 艇长</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
-          <text wx:if="{{b.can_cancel}}" class="cancel-link" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}" data-position="{{b.coach_position}}">修改预约</text>
+          <text wx:if="{{b.can_cancel && b.is_captain}}" class="cancel-link" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}" data-position="{{b.coach_position}}">修改预约</text>
           <text wx:elif="{{b.lock_hint}}" class="lock-hint">{{b.lock_hint}}</text>
         </view>
       </view>
