@@ -401,6 +401,11 @@ Page({
         if (etS2 && etS2.seat_no) {
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
           if (si >= 0) { seatIndex = si; }
+        } else {
+          // 默认选中最大可选座位（从后往前找第一个空座）
+          for (var i = seats.length - 1; i >= 0; i--) {
+            if (!seats[i].occupied) { seatIndex = i; break; }
+          }
         }
         // 待生效教练位（本轮刚选、尚未落库）：本地标记占用，避免成员选到教练座
         var pending = this._pendingCoachSeat;
