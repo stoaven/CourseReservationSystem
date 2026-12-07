@@ -13,7 +13,7 @@
 </view>
 
 <!-- 修改预约/约课进行中确认弹窗：家族样式 -->
-<view wx:if="{{modifyShow}}" class="modify-mask" catchtap="noop">
+<view wx:if="{{modifyShow}}" class="modify-mask" catchtap="tapModifyNo">
   <view class="modify-card" catchtap="noop">
     <view class="modify-title">提示</view>
     <view class="modify-msg">{{modifyText}}</view>
