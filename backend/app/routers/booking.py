@@ -187,8 +187,8 @@ def slot_mates(
                 )
             ).first()
             g["coach_position"] = state.coach_position if state else "follow"
-        # 艇长排第一，其余按座位顺序（稳定排序）
-        g["names"].sort(key=lambda n: not n["is_captain"])
+        # 按位次从大到小展示（无座位号的排最后）；前端附教练行后会再排一次
+        g["names"].sort(key=lambda n: -(n["seat_no"] or 0))
     return ok({"items": items, "groups": list(groups.values())})
 
 

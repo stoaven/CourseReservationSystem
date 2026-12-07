@@ -95,15 +95,15 @@ def schedule_daily(
             view = dict(_booking_view(db, b, slot))
             view["seat_no"] = b.seat_no
             g["members"].append(view)
-        # 艇长置首；私教组教练上船（位号为座位编号）时名单末尾加教练名
+        # 私教组教练上船（位号为座位编号）时进名单；全组按位次从大到小展示
         for g in by_boat.values():
-            g["names"].sort(key=lambda n: not n["text"].endswith("*"))
             if (
                 g["kind_text"] == "私教课"
                 and g["coach_name"]
                 and g["coach_position"] not in (None, "follow")
             ):
                 g["names"].append({"text": g["coach_name"], "seat_no": g["coach_position"]})
+            g["names"].sort(key=lambda n: -(int(n["seat_no"]) if n["seat_no"] else 0))
             groups.append(g)
     return ok(
         {
