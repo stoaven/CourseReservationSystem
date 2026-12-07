@@ -68,7 +68,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin: 4rpx 0 0;
+  margin: 12rpx 0 0;
   padding: 2rpx 6rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
