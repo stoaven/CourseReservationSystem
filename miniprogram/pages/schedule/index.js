@@ -21,6 +21,13 @@ Page({
     if (!this.data.year) {
       const today = new Date();
       this.buildMonth(today.getFullYear(), today.getMonth() + 1);
+    } else {
+      // 已有月历：静默刷新当月摘要（新预约/取消后统计保持最新），不动格子选中态
+      var y = this.data.year;
+      var m = this.data.month;
+      var mm = m < 10 ? '0' + m : '' + m;
+      var days = new Date(y, m, 0).getDate();
+      this.fetchSummary(y + '-' + mm + '-01', y + '-' + mm + '-' + days);
     }
   },
 
