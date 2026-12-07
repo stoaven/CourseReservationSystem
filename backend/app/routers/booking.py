@@ -149,6 +149,7 @@ def slot_mates(
                 "boat_id": key,
                 "boat_type_code": bt.code if bt else None,
                 "kind_text": "私教课" if b.coach_id else "自由训练",
+                "coach_id": None,
                 "coach_name": None,
                 "coach_position": None,
                 "names": [],
@@ -169,12 +170,15 @@ def slot_mates(
                 "is_captain": bool(cap is not None and cap.id == b.id),
             }
         )
+        if b.coach_id and not g["coach_id"]:
+            g["coach_id"] = b.coach_id
         if b.coach_id and not g["coach_name"]:
             c = db.get(Member, b.coach_id)
             g["coach_name"] = (c.nickname or c.name) if c else None
     for g in groups.values():
         # 教练位号：有状态取状态；存量派生私教组默认跟船
         if g["coach_name"]:
+            g["coach_is_me"] = g["coach_id"] == member.id
             state = db.scalars(
                 select(SlotBoatState).where(
                     SlotBoatState.time_slot_id == time_slot_id,
