@@ -112,6 +112,15 @@
     </view>
   </view>
 
+  <!-- 流程提示弹窗：家族样式（关闭后停留在当前步骤） -->
+  <view wx:if="{{hintShow}}" class="err-mask" catchtap="closeHint">
+    <view class="err-card" catchtap="noop">
+      <view class="err-title">提示</view>
+      <view class="err-msg">{{hintMsg}}</view>
+      <view class="err-btn" bindtap="closeHint">知道了</view>
+    </view>
+  </view>
+
   <!-- 预约失败弹窗：与确认弹窗同一家族样式 -->
   <view wx:if="{{errorShow}}" class="err-mask" catchtap="closeError">
     <view class="err-card" catchtap="noop">

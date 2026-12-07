@@ -52,6 +52,9 @@ Page({
     // 错误弹窗
     errorShow: false,
     errorMsg: '',
+    // 流程提示弹窗（家族样式）：替代 toast，关闭不打断当前步骤
+    hintShow: false,
+    hintMsg: '',
     // 预约成功弹窗
     okShow: false,
     okMsg: '',
@@ -352,12 +355,12 @@ Page({
     const type = this.data.types[index];
     // 私教课用艇：形式整体锁定（两个选项都不可选）
     if (this.data.boatNature === 'private') {
-      wx.showToast({ title: '私教课用艇，形式为私教课', icon: 'none' });
+      this.showHint('私教课用艇，形式为私教课');
       return;
     }
     // 自由艇转私教仅艇长可发起
     if (type.key === 'private' && this.data.boatNature === 'free' && !this.data.isMeCaptain) {
-      wx.showToast({ title: '转私教课需由艇长操作', icon: 'none' });
+      this.showHint('转私教课需由艇长操作');
       return;
     }
     const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
@@ -370,12 +373,12 @@ Page({
     if (this.data.coachLocked) {
       // 绑定教练已自动选中：点本人静默通过，点其他教练才提示不可改
       if (index !== this.data.coachIndex) {
-        wx.showToast({ title: '本艇已绑定教练', icon: 'none' });
+        this.showHint('本艇已绑定教练');
       }
       return;
     }
     if (item && item.available === false) {
-      wx.showToast({ title: item.subtitle || '该教练该时段不可选', icon: 'none' });
+      this.showHint(item.subtitle || '该教练该时段不可选');
       return;
     }
     this.setData({ coachIndex: index });
@@ -385,11 +388,11 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.boatTypes[index];
     if (item._locked) {
-      wx.showToast({ title: '您是该时段所带艇的教练，只能预约该艇', icon: 'none' });
+      this.showHint('您是该时段所带艇的教练，只能预约该艇');
       return;
     }
     if (item.sold_out) {
-      wx.showToast({ title: '该艇型已约满', icon: 'none' });
+      this.showHint('该艇型已约满');
       return;
     }
     this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false });
@@ -401,12 +404,12 @@ Page({
     const item = this.data.boats[index];
     if (!item) return;
     if (item._locked) {
-      wx.showToast({ title: '您是该时段所带艇的教练，只能预约该艇', icon: 'none' });
+      this.showHint('您是该时段所带艇的教练，只能预约该艇');
       return;
     }
     // 编辑模式下自己所在的艇即使余 0 座也可选（自己的座位仍留给自己）
     if (item.remaining_seats === 0 && !item._own) {
-      wx.showToast({ title: '该艇已满', icon: 'none' });
+      this.showHint('该艇已满');
       return;
     }
     this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {} });
@@ -417,11 +420,11 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.seats[index];
     if (this.data.seatLocked) {
-      wx.showToast({ title: '教练兼学员，座位与教练位置一致', icon: 'none' });
+      this.showHint('教练兼学员，座位与教练位置一致');
       return;
     }
     if (!item || item.occupied) {
-      wx.showToast({ title: '该座位已被占用', icon: 'none' });
+      this.showHint('该座位已被占用');
       return;
     }
     this.setData({ seatIndex: index });
@@ -432,7 +435,7 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.positions[index];
     if (item && item.disabled) {
-      wx.showToast({ title: '该座位已被占用', icon: 'none' });
+      this.showHint('该座位已被占用');
       return;
     }
     this.setData({ positionIndex: index });
@@ -712,7 +715,7 @@ Page({
     const { step, slotIndex, typeIndex, coachIndex, boatTypeIndex, boatIndex, seatIndex, positionIndex } = this.data;
     if (step === 0) {
       if (slotIndex < 0) {
-        wx.showToast({ title: '请选择时段', icon: 'none' });
+        this.showHint('请选择时段');
         return;
       }
       this.refreshBoatTypes();
@@ -721,7 +724,7 @@ Page({
     }
     if (step === 1) {
       if (boatTypeIndex < 0) {
-        wx.showToast({ title: '请选择艇型', icon: 'none' });
+        this.showHint('请选择艇型');
         return;
       }
       // 数据到位后再切步骤，避免新页面先用旧数据渲染闪一帧
@@ -732,7 +735,7 @@ Page({
     }
     if (step === 2) {
       if (boatIndex < 0) {
-        wx.showToast({ title: '请选择艇号', icon: 'none' });
+        this.showHint('请选择艇号');
         return;
       }
       // 拉到艇属性后动态裁剪步骤：已认领的艇形式随艇长，跳过「选择形式」
@@ -765,7 +768,7 @@ Page({
     if (stepName === '选择形式') {
       const type = this.data.types[typeIndex];
       if (!type) {
-        wx.showToast({ title: '请选择训练形式', icon: 'none' });
+        this.showHint('请选择训练形式');
         return;
       }
       if (type.key === 'private') {
@@ -781,7 +784,7 @@ Page({
     }
     if (stepName === '选择教练') {
       if (coachIndex < 0) {
-        wx.showToast({ title: '请选择教练', icon: 'none' });
+        this.showHint('请选择教练');
         return;
       }
       this.fetchSeatMap()
@@ -815,7 +818,7 @@ Page({
     }
     if (stepName === '教练位置') {
       if (positionIndex < 0) {
-        wx.showToast({ title: '请选择教练位置', icon: 'none' });
+        this.showHint('请选择教练位置');
         return;
       }
       // 座位步骤：重新拉座位图，并把已选教练位号标记为占用
@@ -846,11 +849,11 @@ Page({
     const position = this.data.positions[this.data.positionIndex];
     const isPrivate = type && type.key === 'private';
     if (!slot || !type || !boatType || !boat || !seat) {
-      wx.showToast({ title: '请先完成选择', icon: 'none' });
+      this.showHint('请先完成选择');
       return;
     }
     if (isPrivate && this.data.steps.length > 5 && (!coach || !position)) {
-      wx.showToast({ title: '请完成教练与位置选择', icon: 'none' });
+      this.showHint('请完成教练与位置选择');
       return;
     }
 
@@ -935,7 +938,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
             this.fetchSeatMap();
             this.setData({ step: 3, confirmShow: false });
-            wx.showToast({ title: e.message, icon: 'none' });
+            this.showHint(e.message);
             return;
           }
           this.setData({
@@ -978,7 +981,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
         if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
           this.fetchSeatMap();
           this.setData({ step: 3, confirmShow: false });
-          wx.showToast({ title: e.message, icon: 'none' });
+          this.showHint(e.message);
           return;
         }
         this.setData({
@@ -992,6 +995,15 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     // 关弹窗并回到步骤1（选择时段），刷新余量方便重新选
     this.setData({ errorShow: false, step: 0, slotIndex: -1 });
     this.fetchSlots();
+  },
+
+  /** 流程提示（家族弹窗）：仅告知，关闭后停留在当前步骤 */
+  showHint(msg) {
+    this.setData({ hintShow: true, hintMsg: msg });
+  },
+
+  closeHint() {
+    this.setData({ hintShow: false });
   },
 
   /** 预约成功弹窗确认：回步骤1并刷新时段余量 */
