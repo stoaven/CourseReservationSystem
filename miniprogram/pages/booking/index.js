@@ -438,6 +438,17 @@ Page({
           var bk = boats.findIndex((b) => b.code === pfK.boat_code);
           if (bk >= 0 && boats[bk].remaining_seats > 0) { boatIndex = bk; }
           this._prefill = null;   // 链路末端：用完即清，不影响后续手动选择
+        } else if (this.data.boatIndex >= 0 && this.data.boats[this.data.boatIndex]) {
+          // 已有选中：按艇号在新列表中保持（next() 重进该步会再次拉取）
+          var curBoat = this.data.boats[this.data.boatIndex].code;
+          var b2 = boats.findIndex((b) => b.code === curBoat && b.remaining_seats > 0);
+          if (b2 >= 0) {
+            boatIndex = b2;
+          } else {
+            for (var j = 0; j < boats.length; j++) {
+              if (boats[j].remaining_seats > 0) { boatIndex = j; break; }
+            }
+          }
         } else {
           // 默认选中第一个有余座的艇
           for (var i = 0; i < boats.length; i++) {
@@ -605,6 +616,12 @@ Page({
           // 课表带入：按艇型代码默认选中
           var pi = items.findIndex((t) => t.code === pfB.boat_type_code && !t.sold_out);
           if (pi >= 0) { boatTypeIndex = pi; }
+        } else if (this.data.boatTypeIndex >= 0 && this.data.boatTypes[this.data.boatTypeIndex]) {
+          // 已有选中（课表预选/用户手选）：仅刷新余量数据，不覆盖选中项。
+          // next() 进入艇型步骤会再次调用本方法，若无此守卫预选会被默认值冲掉
+          var curCode = this.data.boatTypes[this.data.boatTypeIndex].code;
+          var ck = items.findIndex((t) => t.code === curCode && !t.sold_out);
+          boatTypeIndex = ck >= 0 ? ck : this.data.boatTypeIndex;
         } else {
           const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
           if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
