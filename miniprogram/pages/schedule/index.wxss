@@ -133,3 +133,29 @@
   font-weight: 600;
   margin-top: 20rpx;
 }
+
+/* ── 弹窗：按时间分组，组内逐艇 ── */
+.dlg-time-group {
+  border-bottom: 1rpx solid #eef1f3;
+  padding: 12rpx 0 16rpx;
+}
+.dlg-time-group:last-child {
+  border-bottom: 0;
+}
+.dlg-time-header {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  margin-bottom: 10rpx;
+}
+.dlg-boat {
+  margin-bottom: 12rpx;
+}
+.dlg-boat:last-child {
+  margin-bottom: 0;
+}
+.dlg-boat-header {
+  font-size: 24rpx;
+  color: #5a6b7d;
+  margin-bottom: 4rpx;
+}

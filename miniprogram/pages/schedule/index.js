@@ -95,24 +95,31 @@ Page({
   onDayTap(e) {
     const cell = this.data.cells[Number(e.currentTarget.dataset.index)];
     if (!cell || !cell.inMonth) return;
-    this.setData({ dlgShow: true, dlgDate: cell.date, dlgGroups: [] });
-    // 服务端直接返回按查看者渲染好的成品分组（单次请求，无二次失败面）
+    this.setData({ dlgShow: true, dlgDate: cell.date, dlgTimeGroups: [] });
+    // 服务端返回按（时段×艇）的分组；前端按时间归组：时间标题下逐艇展示
     api
       .scheduleDaily({ date: cell.date })
       .then((data) => {
-        const groups = (data.groups || []).map((g) => {
-          var header = (g.slot_text ? g.slot_text + ' · ' : '') +
-            (g.boat_type_code || '-') + ' · ' + g.kind_text;
+        const tgroups = [];
+        const map = {};
+        (data.groups || []).forEach((g) => {
+          var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
           var coachLabel = g.coach_is_me ? '我' : g.coach_name;
           if (g.kind_text === '私教课' && coachLabel) {
-            header += ' · ' + coachLabel;
+            boatHeader += ' · ' + coachLabel;
           }
-          return { header: header, names: g.names || [] };
+          const names = (g.names || []).map((n) => n.text);
+          var t = g.slot_text || '';
+          if (map[t] === undefined) {
+            map[t] = tgroups.length;
+            tgroups.push({ time: t, boats: [] });
+          }
+          tgroups[map[t]].boats.push({ header: boatHeader, names: names });
         });
-        this.setData({ dlgGroups: groups });
+        this.setData({ dlgTimeGroups: tgroups });
       })
       .catch(() => {
-        this.setData({ dlgGroups: [] });
+        this.setData({ dlgTimeGroups: [] });
       });
   },
 
