@@ -223,12 +223,11 @@ Page({
     return groups.map((g) => {
       const names = (g.names || []).map((n) => {
         var text;
-        if (n.is_captain && n.is_me) {
-          text = "（我）";
-        } else if (n.is_me) {
-          text = "我";
+        if (n.is_me) {
+          text = n.is_captain ? "我*" : "我";
         } else {
-          text = n.nickname || n.name;
+          var nick = n.nickname || n.name;
+          text = n.is_captain ? nick + "*" : nick;
         }
         return { text: text, bold: false };
       });
