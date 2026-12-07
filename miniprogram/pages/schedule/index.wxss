@@ -111,6 +111,9 @@
   background: #ffffff;
   border-radius: 24rpx;
   padding: 40rpx 36rpx 32rpx;
+  max-height: 66vh;      /* 弹窗最高占屏 2/3，超出在卡片内滚动 */
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 .err-title {
   text-align: center;
