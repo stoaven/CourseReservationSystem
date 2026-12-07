@@ -104,10 +104,6 @@ Page({
         const map = {};
         (data.groups || []).forEach((g) => {
           var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
-          var coachLabel = g.coach_is_me ? '我' : g.coach_name;
-          if (g.kind_text === '私教课' && coachLabel) {
-            boatHeader += ' · ' + coachLabel;
-          }
           const names = (g.names || []).map((n) => ({ text: n.text }));
           var parts = (g.slot_text || '-').split('-');
           var t = g.slot_text || '-';
