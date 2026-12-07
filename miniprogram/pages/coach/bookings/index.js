@@ -102,8 +102,15 @@ Page({
   buildMateGroups(data) {
     const groups = data.groups || [];
     return groups.map((g) => {
+      // 私教组：组头带教练名（自己是教练时显示「我」）；
+      // 教练位为座位编号（上船）时成员名单含教练
+      var coachLabel = g.coach_is_me ? "我" : g.coach_name;
       var header = g.boat_type_code + " · " + g.kind_text;
-      if (g.coach_name) { header += " · " + g.coach_name; }
+      var boards = false;
+      if (g.kind_text === "私教课" && coachLabel) {
+        header += " · " + coachLabel;
+        boards = g.coach_position !== "follow";
+      }
       const names = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
@@ -114,6 +121,7 @@ Page({
         }
         return { text: text };
       });
+      if (boards) { names.push({ text: coachLabel }); }
       return { header: header, names: names };
     });
   },
