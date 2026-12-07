@@ -9,6 +9,8 @@ Page({
     cfmTitle: '',
     matesShow: false,
     matesText: '',
+    mateDateText: '',
+    mateTimeText: '',
     mateGroups: [],
     mateCoachText: '',
     mateCrewText: ''
@@ -128,7 +130,8 @@ Page({
 
     viewMates(e) {
     const slotId = e.currentTarget.dataset.slot;
-    const text = e.currentTarget.dataset.text;
+    const dateText = e.currentTarget.dataset.date;
+    const timeText = e.currentTarget.dataset.time;
     const boatId = e.currentTarget.dataset.boat;
     api
       .slotMates(slotId)
@@ -136,14 +139,22 @@ Page({
         var info = this.buildMateGroups(data, boatId ? Number(boatId) : null);
         this.setData({
           matesShow: true,
-          matesText: text,
+          mateDateText: dateText,
+          mateTimeText: timeText,
           mateGroups: info.groups,
           mateCoachText: info.coachText,
           mateCrewText: info.crewText
         });
       })
       .catch(() => {
-        this.setData({ matesShow: true, matesText: text, mateGroups: [], mateCoachText: '无', mateCrewText: '' });
+        this.setData({
+          matesShow: true,
+          mateDateText: dateText,
+          mateTimeText: timeText,
+          mateGroups: [],
+          mateCoachText: '无',
+          mateCrewText: ''
+        });
       });
   },
 

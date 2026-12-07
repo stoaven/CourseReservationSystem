@@ -6,7 +6,7 @@
     <view class="group-title">{{grp.label}}<text class="group-count">{{grp.count}}</text></view>
     <block wx:for="{{grp.days}}" wx:key="date" wx:for-item="day">
       <view class="date-chip">{{day.label}}</view>
-      <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
+      <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
         <view class="bk-head">
           <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
           <text wx:if="{{b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>
@@ -35,8 +35,11 @@
 <!-- 同时段其他人弹窗：家族样式 -->
 <view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
   <view class="err-card" catchtap="noop">
-    <view class="err-title">同船伙伴</view>
-    <view class="err-sub">{{matesText}}</view>
+    <view class="err-title">训练详情</view>
+    <view class="mate-hero">
+      <view class="mate-hero-date">{{mateDateText}}</view>
+      <view class="mate-hero-time">{{mateTimeText}}</view>
+    </view>
     <view wx:if="{{mateGroups.length === 0}}" class="muted mates-empty">暂无其他人的预约</view>
     <block wx:else>
       <view class="mate-row">

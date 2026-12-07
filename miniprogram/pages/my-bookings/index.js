@@ -13,6 +13,8 @@ Page({
     cfmTitle: '',
     matesShow: false,
     matesText: '',
+    mateDateText: '',
+    mateTimeText: '',
     matesList: [],
     mateGroups: [],
     mateCoachText: '',
@@ -292,7 +294,8 @@ Page({
       return;
     }
     const slotId = e.currentTarget.dataset.slot;
-    const text = e.currentTarget.dataset.text;
+    const dateText = e.currentTarget.dataset.date;
+    const timeText = e.currentTarget.dataset.time;
     const boatId = e.currentTarget.dataset.boat;
     api
       .slotMates(slotId)
@@ -300,7 +303,8 @@ Page({
         var info = this.buildMateGroups(data, boatId ? Number(boatId) : null);
         this.setData({
           matesShow: true,
-          matesText: text,
+          mateDateText: dateText,
+          mateTimeText: timeText,
           mateGroups: info.groups,
           mateCoachText: info.coachText,
           mateCrewText: info.crewText
@@ -308,7 +312,14 @@ Page({
       })
       .catch(() => {
         // 接口失败也一次性展示（空列表态）
-        this.setData({ matesShow: true, matesText: text, mateGroups: [], mateCoachText: '无', mateCrewText: '' });
+        this.setData({
+          matesShow: true,
+          mateDateText: dateText,
+          mateTimeText: timeText,
+          mateGroups: [],
+          mateCoachText: '无',
+          mateCrewText: ''
+        });
       });
   },
 
