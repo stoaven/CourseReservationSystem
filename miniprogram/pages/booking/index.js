@@ -33,6 +33,7 @@ Page({
     boatIndex: -1,
     seats: [],
     seatIndex: -1,
+    seatLocked: false,
     seatMap: {},
     positions: [],
     positionIndex: -1,
@@ -188,6 +189,7 @@ Page({
       boatNature: null,
       isMeCaptain: false,
       coachLocked: false,
+      seatLocked: false,
       confirmShow: false,
       pendingPayload: null
     });
@@ -405,6 +407,10 @@ Page({
   onSeatTap(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.seats[index];
+    if (this.data.seatLocked) {
+      wx.showToast({ title: '教练兼学员，座位与教练位置一致', icon: 'none' });
+      return;
+    }
     if (!item || item.occupied) {
       wx.showToast({ title: '该座位已被占用', icon: 'none' });
       return;
@@ -493,26 +499,36 @@ Page({
         }
         // 待生效教练位（本轮刚选、尚未落库）：本地标记占用，避免成员选到教练座
         var pending = this._pendingCoachSeat;
+        var seatLocked = false;
         if (pending && pending !== 'follow') {
           var pno = Number(pending);
-          seats.forEach(function (x) {
-            if (x.seat_no === pno) { x.occupied = true; x.occupant = '教练位'; }
-          });
-          if (!this.editTask()) {
-            // 选了教练位置：我的座位默认改为编号最小的可用座位
-            seatIndex = -1;
+          if (this._coachIsSelf) {
+            // 教练是自己：我的位置=教练位置，同一座位且不可变更
             for (var k = 0; k < seats.length; k++) {
-              if (!seats[k].occupied) { seatIndex = k; break; }
+              if (seats[k].seat_no === pno) { seatIndex = k; break; }
             }
-          } else if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
-            // 编辑模式保留原座位；恰好与教练位冲突时清空需手选
-            seatIndex = -1;
+            seatLocked = true;
+          } else {
+            seats.forEach(function (x) {
+              if (x.seat_no === pno) { x.occupied = true; x.occupant = '教练位'; }
+            });
+            if (!this.editTask()) {
+              // 选了教练位置：我的座位默认改为编号最小的可用座位
+              seatIndex = -1;
+              for (var k2 = 0; k2 < seats.length; k2++) {
+                if (!seats[k2].occupied) { seatIndex = k2; break; }
+              }
+            } else if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
+              // 编辑模式保留原座位；恰好与教练位冲突时清空需手选
+              seatIndex = -1;
+            }
           }
         }
         this.setData({
           seatMap,
           seats,
           seatIndex,
+          seatLocked: seatLocked,
           boatNature: seatMap.nature,
           isMeCaptain: !!seatMap.is_me_captain,
           // 私教艇锁定教练——仅对非艇长；艇长可整组更换教练
@@ -770,6 +786,9 @@ Page({
         return;
       }
       // 座位步骤：重新拉座位图，并把已选教练位号标记为占用
+      var pickedCoach = this.data.coaches[this.data.coachIndex];
+      var me = getApp().globalData.member;
+      this._coachIsSelf = !!(pickedCoach && me && pickedCoach.id === me.id);
       this._pendingCoachSeat = this.data.positions[positionIndex].key;
       this.fetchSeatMap()
         .then(() => this.setData({ step: step + 1 }))

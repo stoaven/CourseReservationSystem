@@ -69,7 +69,8 @@
 
   <view class="card" wx:if="{{step === steps.length - 1}}">
     <view class="card-title">选择我的位置</view>
-    <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
+    <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex {{index === seatIndex ? 'sel' : ''}} {{item.occupied || (seatLocked && index !== seatIndex) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onSeatTap">
+      <text class="muted" wx:if="{{seatLocked && index === seatIndex}}">兼教练位</text>
       <view class="type-label">#{{item.seat_no}}</view>
       <text class="muted" wx:if="{{item.occupied}}">{{item.occupant}}</text>
     </view>

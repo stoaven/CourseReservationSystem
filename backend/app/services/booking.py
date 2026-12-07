@@ -381,7 +381,9 @@ def submit_booking(
         and boat_id is not None
         and nature_scope == "private"
         and coach_position_effective not in (None, "follow")
+        and coach_id != (actual.id if actual is not None else None)
     ):
+        # 教练另占一个座位单位；教练是本条预约的学员本人时同一座位，不加
         needed += 1
 
     # 自动挑座路径（未指定艇）：座位/艇被抢时自动换下一个重试
