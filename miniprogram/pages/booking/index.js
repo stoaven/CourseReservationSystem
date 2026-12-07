@@ -909,8 +909,13 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
             this.fetchSeatMap();
             this.setData({ step: 3, confirmShow: false });
+            wx.showToast({ title: e.message, icon: 'none' });
+            return;
           }
-          wx.showToast({ title: (e && e.message) || '修改失败', icon: 'none' });
+          this.setData({
+            errorShow: true,
+            errorMsg: (e && e.message) || '修改失败，请稍后重试'
+          });
         });
       return;
     }

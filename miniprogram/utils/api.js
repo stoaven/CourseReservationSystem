@@ -68,7 +68,8 @@ const api = {
   boats: (slotId, boatTypeId) => get('/api/booking/boats', { slot_id: slotId, boat_type_id: boatTypeId }),
   boatSeats: (slotId, boatId) => get('/api/booking/boat-seats', { slot_id: slotId, boat_id: boatId }),
   crew: (bookingId) => get(`/api/booking/${bookingId}/crew`),
-  modifyBooking: (id, data) => post(`/api/booking/${id}/modify`, data),
+  modifyBooking: (id, data) =>
+    post(`/api/booking/${id}/modify`, data, { silent: true }),
   myBookings: (params) => get('/api/booking/mine', params),
   cancelBooking: (id, reason, memberBookingIds) =>
     post(`/api/booking/${id}/cancel`, {
