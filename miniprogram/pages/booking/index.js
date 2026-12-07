@@ -164,6 +164,35 @@ Page({
     return this._editMode ? this._editTask : null;
   },
 
+  /** 约课流程是否进行中（非编辑模式且已越过第一步）：切 tab 拦截用 */
+  bookingFlowActive() {
+    return !this._editMode && this.data.step > 0;
+  },
+
+  /** 中断本次约课：回到第一步并清空已选（切 tab 确认后调用） */
+  resetBookingFlow() {
+    this._prefill = null;
+    this.setData({
+      step: 0,
+      slotIndex: -1,
+      boatTypeIndex: -1,
+      boatIndex: -1,
+      seatIndex: -1,
+      positionIndex: -1,
+      coachIndex: -1,
+      typeIndex: 0,
+      steps: FREE_STEPS,
+      seats: [],
+      seatMap: {},
+      boatNature: null,
+      isMeCaptain: false,
+      coachLocked: false,
+      confirmShow: false,
+      pendingPayload: null
+    });
+    this.fetchSlots();
+  },
+
   buildDates(fromDate) {
     const dates = [];
     const today = fromDate ? new Date(`${fromDate}T00:00:00`) : new Date();
@@ -234,10 +263,27 @@ Page({
           var at = slots.findIndex((s) => s.id === etS.time_slot_id);
           this.setData({ slots, slotIndex: at });
         } else {
-          // 课表带入：按带入时段默认选中（该时段已有自己的预约即冲突，退回默认）
+          // 课表带入：按带入时段默认选中；该时段已有自己的预约时
+          // 弹窗提示不可预约，退回默认选择
           var pfS = this._prefill;
           if (pfS && pfS.time_slot_id) {
-            var atP = slots.findIndex((s) => s.id === pfS.time_slot_id && !s.conflict);
+            var conflictHit = false;
+            slots.forEach((s) => {
+              if (s.id === pfS.time_slot_id && s.conflict) { conflictHit = true; }
+            });
+            if (conflictHit) {
+              this._prefill = null;   // 用完即清，不影响后续手动选择
+              var firstFree = slots.findIndex((s) => !s.conflict);
+              this.setData({
+                slots,
+                slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1,
+                conflictShow: true,
+                conflictText: '该时段已有您的预约，不可重复预约；可在「我的约课」中查看或先取消后再改约'
+              });
+              this.refreshBoatTypes();
+              return;
+            }
+            var atP = slots.findIndex((s) => s.id === pfS.time_slot_id);
             if (atP >= 0) {
               this.setData({ slots, slotIndex: atP });
               this.refreshBoatTypes();
