@@ -107,14 +107,25 @@
   justify-content: center;
   padding-bottom: 120rpx;   /* 整体上移 60px */
 }
+/* 弹窗：标题与按钮固定，中间内容滚动（最高占屏 2/3） */
 .err-card {
   width: 620rpx;
   background: #ffffff;
   border-radius: 24rpx;
   padding: 40rpx 36rpx 32rpx;
-  max-height: 66vh;      /* 弹窗最高占屏 2/3，超出在卡片内滚动 */
-  overflow-y: auto;
+  max-height: 66vh;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dlg-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: calc(66vh - 180rpx);   /* 减去标题与按钮的固定高度 */
+}
+.dlg-scroll-pad {
+  height: 12rpx;
 }
 .err-title {
   text-align: center;

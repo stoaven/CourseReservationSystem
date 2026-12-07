@@ -23,18 +23,21 @@
 
   <!-- 当日预约弹窗：按艇分组 -->
   <view wx:if="{{dlgShow}}" class="err-mask" catchtap="closeDlg">
-    <view class="err-card" catchtap="noop">
+    <view class="err-card dlg-card" catchtap="noop">
       <view class="err-title">{{dlgDate}}</view>
-      <view wx:if="{{dlgTimeGroups.length === 0}}" class="muted mates-empty">当日暂无预约</view>
-      <view wx:for="{{dlgTimeGroups}}" wx:for-item="tg" wx:key="time" class="dlg-time-group">
-        <view class="dlg-time-header">{{tg.time}}</view>
-        <view wx:for="{{tg.boats}}" wx:for-item="b" wx:key="header" class="dlg-boat">
-          <view class="dlg-boat-header">{{b.header}}</view>
-          <view class="mate-names">
-            <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name">{{n.text}}</text>
+      <scroll-view scroll-y class="dlg-scroll">
+        <view wx:if="{{dlgTimeGroups.length === 0}}" class="muted mates-empty">当日暂无预约</view>
+        <view wx:for="{{dlgTimeGroups}}" wx:for-item="tg" wx:key="time" class="dlg-time-group">
+          <view class="dlg-time-header">{{tg.time}}</view>
+          <view wx:for="{{tg.boats}}" wx:for-item="b" wx:key="header" class="dlg-boat">
+            <view class="dlg-boat-header">{{b.header}}</view>
+            <view class="mate-names">
+              <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name">{{n.text}}</text>
+            </view>
           </view>
         </view>
-      </view>
+        <view class="dlg-scroll-pad"></view>
+      </scroll-view>
       <view class="err-btn" bindtap="closeDlg">知道了</view>
     </view>
   </view>
