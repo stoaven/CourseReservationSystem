@@ -43,7 +43,7 @@
           </view>
         </view>
       </scroll-view>
-      <view class="err-btn" bindtap="closeDlg">知道了</view>
+      <view class="err-btn" bindtap="goBooking">去约课</view>
     </view>
   </view>
 </view>

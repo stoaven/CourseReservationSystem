@@ -124,5 +124,11 @@ Page({
     this.setData({ dlgShow: false });
   },
 
+  /** 去约课：关闭弹窗并切换到约课页 */
+  goBooking() {
+    this.setData({ dlgShow: false });
+    wx.switchTab({ url: '/pages/booking/index' });
+  },
+
   noop() {}
 });
