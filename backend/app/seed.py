@@ -14,14 +14,14 @@ from app.models import Boat, BoatType, ClubHours, Water
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
 
-# 现有艇池：1x×8  2x×5  2-×1  4x×2  4-×1  8+×2  = 19 条
+# 现有艇池：1x×8  2x×5  2-×1  4x×2  4-×1  8+×2（各 9 位：#1~#8+cox） = 19 条
 FLEET = [
     ("1x", "单人双桨", 1, 2, 8),
     ("2x", "双人双桨", 2, 4, 5),
     ("2-", "双人单桨", 2, 2, 1),
     ("4x", "四人双桨", 4, 8, 2),
     ("4-", "四人单桨", 4, 4, 1),
-    ("8+", "八人单桨", 8, 8, 2),
+    ("8+", "八人单桨", 9, 8, 2),  # 9 = #1~#8 + 舵手位 cox
 ]
 
 DEFAULT_WATER = "A 河道"

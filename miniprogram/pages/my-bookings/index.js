@@ -1,4 +1,5 @@
 const api = require('../../utils/api.js');
+const seatLabel = require('../../utils/seat.js').seatLabel;
 
 Page({
   data: {
@@ -57,7 +58,7 @@ Page({
           var nick = n.nickname || n.name;
           text = n.is_captain ? nick + '*' : nick;
         }
-        if (n.seat_no) { text = text + ' · #' + n.seat_no; }
+        if (n.seat_no) { text = text + ' · ' + seatLabel(n.seat_no, g.boat_type_code); }
         return { seat: Number(n.seat_no) || 0, text: text };
       });
       // 按位次从大到小展示（无座位号的排最后），一行一个
@@ -86,6 +87,9 @@ Page({
         var swipeable = {};
         items.forEach((b) => {
           if (b.can_cancel) { swipeable[b.id] = true; }
+        });
+        items.forEach((b) => {
+          b.seat_label = b.seat_no ? seatLabel(b.seat_no, b.boat_type_code) : '';
         });
         this._swipeable = swipeable;
 

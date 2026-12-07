@@ -76,6 +76,7 @@ def my_private_bookings(
                 "start_text": s.start_time.strftime("%H:%M"),
                 "end_text": s.end_time.strftime("%H:%M"),
                 "boat_type_name": bt.name if bt else "",
+                "boat_type_code": bt.code if bt else None,
                 "boat_code": boat.code if boat else None,
                 "student_name": b.actual_name,
                 "status": b.status,

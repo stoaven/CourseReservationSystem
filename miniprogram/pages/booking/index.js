@@ -1,4 +1,5 @@
 const api = require('../../utils/api.js');
+const seatLabel = require('../../utils/seat.js').seatLabel;
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
 const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
@@ -486,6 +487,10 @@ Page({
       .then((data) => {
         const seatMap = data || {};
         const seats = seatMap.seats || [];
+        var btCode = (this.data.boatTypes[this.data.boatTypeIndex] || {}).code;
+        seats.forEach(function (x) {
+          x.label = seatLabel(x.seat_no, btCode);
+        });
         let seatIndex = -1;
         var etS2 = this.editTask();
         if (etS2 && etS2.seat_no) {
@@ -551,7 +556,7 @@ Page({
     if (privateNow && seats0.length === 1) {
       this.setData({
         positions: [
-          { key: String(seats0[0].seat_no), label: '#' + seats0[0].seat_no, disabled: true, occupant: '' },
+          { key: String(seats0[0].seat_no), label: seatLabel(seats0[0].seat_no, (this.data.boatTypes[this.data.boatTypeIndex] || {}).code), disabled: true, occupant: '' },
           { key: 'follow', label: '跟船（教练乘保障船，不占座位）', disabled: true, occupant: '' }
         ],
         positionIndex: 1
@@ -561,10 +566,11 @@ Page({
     // 全部座位可见：已占的置灰不可选；空座在前、跟船垫底；默认第一个空座
     var opts = [];
     var seats = this.data.seats;
+    var btCode = (this.data.boatTypes[this.data.boatTypeIndex] || {}).code;
     for (var i = 0; i < seats.length; i++) {
       opts.push({
         key: String(seats[i].seat_no),
-        label: '#' + seats[i].seat_no,
+        label: seatLabel(seats[i].seat_no, btCode),
         disabled: !!seats[i].occupied,
         occupant: seats[i].occupant || ''
       });
@@ -842,7 +848,10 @@ Page({
     // 星期由日期算出，用于确认层的大字展示
     const week = '日一二三四五六'[new Date(`${slot.date}T00:00:00`).getDay()];
     var rows2 = [
-      { label: '艇号·座位', value: `${boat.code} · #${seat.seat_no}` },
+      {
+        label: '艇号·座位',
+        value: `${boat.code} · ${seatLabel(seat.seat_no, boatType.code)}`
+      },
       { label: '形式', value: type.label }
     ];
 if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
