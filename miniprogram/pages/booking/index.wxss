@@ -240,7 +240,6 @@
   color: #9aa7b0;             /* 灰字 */
   border-color: #d5dde3;
 }
-.slot.disabled text { text-decoration: line-through; }
 
 /* ── 日期选择弹窗 ── */
 .err-mask {
