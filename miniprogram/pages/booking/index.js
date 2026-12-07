@@ -365,7 +365,10 @@ Page({
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.coaches[index];
     if (this.data.coachLocked) {
-      wx.showToast({ title: '本艇已绑定教练', icon: 'none' });
+      // 绑定教练已自动选中：点本人静默通过，点其他教练才提示不可改
+      if (index !== this.data.coachIndex) {
+        wx.showToast({ title: '本艇已绑定教练', icon: 'none' });
+      }
       return;
     }
     if (item && item.available === false) {
