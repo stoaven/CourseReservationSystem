@@ -201,9 +201,27 @@
 .crew-off {
   color: #9aa7b2;
 }
-.crew-check {
+/* 固定尺寸勾选框：勾选前后大小一致 */
+.crew-box {
+  width: 34rpx;
+  height: 34rpx;
+  border: 2rpx solid #8a949c;
+  border-radius: 6rpx;
   margin-right: 12rpx;
-  font-size: 30rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.crew-box.on {
+  background: #0f3d5c;
+  border-color: #0f3d5c;
+}
+.crew-mark {
+  color: #ffffff;
+  font-size: 24rpx;
+  line-height: 1;
 }
 .crew-name {
   flex: 1;
