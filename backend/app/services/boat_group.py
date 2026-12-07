@@ -291,6 +291,23 @@ def _notify_members(
 # ---------------------------------------------------------------------------
 # 形式转化（仅艇长；双向整组生效）
 # ---------------------------------------------------------------------------
+def coach_is_boat_member(
+    db: Session, slot_id: int, coach_id: int, boat_id: int | None
+) -> bool:
+    """候选教练是否已是该艇该时段的成员（同一人不能兼任本艇成员与教练）。"""
+    if boat_id is None:
+        return False
+    row = db.scalars(
+        select(Booking.id).where(
+            Booking.time_slot_id == slot_id,
+            Booking.boat_id == boat_id,
+            Booking.actual_user_id == coach_id,
+            Booking.status.in_(_ACTIVE),
+        )
+    ).first()
+    return row is not None
+
+
 def change_coach(db: Session, booking: Booking, coach_id: int) -> None:
     """艇长更换本艇教练（私教组；整组生效：状态行 + 全组预约）。
 
@@ -303,6 +320,8 @@ def change_coach(db: Session, booking: Booking, coach_id: int) -> None:
         db, booking.time_slot_id, coach_id, exclude_boat_id=booking.boat_id
     ):
         raise Conflict("该教练在此时段已带另一条艇，请选择其他教练或时段")
+    if coach_is_boat_member(db, booking.time_slot_id, coach_id, booking.boat_id):
+        raise Conflict("教练不能选择本艇的成员")
     state = get_state(db, booking.time_slot_id, booking.boat_id)
     if state is None or state.nature != NATURE_PRIVATE:
         raise Conflict("该艇不是私教课用艇，无需更换教练")

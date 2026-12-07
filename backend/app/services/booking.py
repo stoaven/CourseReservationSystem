@@ -335,6 +335,9 @@ def submit_booking(
             db, time_slot_id, coach_id, exclude_boat_id=boat_id
         ):
             raise Conflict("该教练在此时段已带另一条艇，请选择其他教练或时段")
+        # 教练不能是本艇成员：同一人不能既是本艇成员又是本艇教练
+        if boat_group.coach_is_boat_member(db, time_slot_id, coach_id, boat_id):
+            raise Conflict("教练不能选择本艇的成员")
     member_service.assert_booking_allowed(actor, slot.date)
 
     # 同一时段一人只能有一条预约：先给友好提示（唯一索引 uq_booking_slot_user 兜底并发）
