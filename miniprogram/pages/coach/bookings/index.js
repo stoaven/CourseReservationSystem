@@ -14,6 +14,9 @@ Page({
     mateGroups: [],
     // 左滑抽屉：当前滑开的预约 id（同页只开一个）
     swipeId: null,
+    mateBoatText: '',
+    mateKindText: '',
+    mateTypeText: '',
     mateCoachText: '',
     mateCrewList: []
   },
@@ -111,12 +114,17 @@ Page({
   /** 查看同时段的其他人预约：数据到位后一次性弹出 */
 
   /** 同船伙伴：教练行 + 船员行文案（只取所点预约那条艇） */
-  buildMateGroups(data, boatId) {
+  buildMateGroups(data, boatId, boatCode, typeName) {
     const groups = (data.groups || []).filter((g) => !boatId || g.boat_id === boatId);
+    var boatText = boatCode || '未分配';
+    var kindText = '';
+    var typeText = '';
     var coachText = '无';
     var crewList = [];
     if (groups.length) {
       var g = groups[0];
+      kindText = g.kind_text;
+      typeText = typeName ? typeName + ' · ' + g.boat_type_code : g.boat_type_code;
       coachText = g.coach_name ? (g.coach_is_me ? '我' : g.coach_name) : '无';
       const crew = (g.names || []).map((n) => {
         var text;
@@ -133,7 +141,7 @@ Page({
       crew.sort((a, b) => b.seat - a.seat);
       crewList = crew;
     }
-    return { groups: groups, coachText: coachText, crewList: crewList };
+    return { groups: groups, boatText: boatText, kindText: kindText, typeText: typeText, coachText: coachText, crewList: crewList };
   },
 
     viewMates(e) {
@@ -151,12 +159,20 @@ Page({
     api
       .slotMates(slotId)
       .then((data) => {
-        var info = this.buildMateGroups(data, boatId ? Number(boatId) : null);
+        var info = this.buildMateGroups(
+          data,
+          boatId ? Number(boatId) : null,
+          e.currentTarget.dataset.boatcode,
+          e.currentTarget.dataset.typename
+        );
         this.setData({
           matesShow: true,
           mateDateText: dateText,
           mateTimeText: timeText,
           mateGroups: info.groups,
+          mateBoatText: info.boatText,
+          mateKindText: info.kindText,
+          mateTypeText: info.typeText,
           mateCoachText: info.coachText,
           mateCrewList: info.crewList
         });
@@ -167,7 +183,7 @@ Page({
           mateDateText: dateText,
           mateTimeText: timeText,
           mateGroups: [],
-          mateCoachText: '无',
+          mateBoatText: boatCode || '未分配', mateKindText: '', mateTypeText: '', mateCoachText: '无',
           mateCrewList: []
         });
       });

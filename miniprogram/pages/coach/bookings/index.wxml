@@ -10,7 +10,7 @@
         <view class="swipe-actions">
           <text wx:if="{{b.status === 'booked'}}" class="swipe-btn act-cancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}}" catchtap="onCancel">取消预约</text>
         </view>
-        <view class="card bk swipe-item {{swipeId === b.id ? 'swiped' : ''}}" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" data-id="{{b.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtap="viewMates">
+        <view class="card bk swipe-item {{swipeId === b.id ? 'swiped' : ''}}" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" data-boatcode="{{b.boat_code}}" data-typename="{{b.boat_type_name}}" data-id="{{b.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtap="viewMates">
           <view class="bk-head">
             <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
             <text wx:if="{{b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>
@@ -46,6 +46,18 @@
     </view>
     <view wx:if="{{mateGroups.length === 0}}" class="muted mates-empty">暂无其他人的预约</view>
     <block wx:else>
+      <view class="mate-row">
+        <text class="mate-label">艇号</text>
+        <text class="mate-value">{{mateBoatText}}</text>
+      </view>
+      <view class="mate-row">
+        <text class="mate-label">形式</text>
+        <text class="mate-value">{{mateKindText}}</text>
+      </view>
+      <view class="mate-row">
+        <text class="mate-label">艇型</text>
+        <text class="mate-value">{{mateTypeText}}</text>
+      </view>
       <view class="mate-row">
         <text class="mate-label">教练</text>
         <text class="mate-value">{{mateCoachText}}</text>
