@@ -221,6 +221,13 @@ Page({
   buildMateGroups(data) {
     const groups = data.groups || [];
     return groups.map((g) => {
+      // 私教组：组头带教练名；教练位为座位编号（上船）时成员名单含教练
+      var header = g.boat_type_code + " · " + g.kind_text;
+      var boards = false;
+      if (g.kind_text === "私教课" && g.coach_name) {
+        header += " · " + g.coach_name;
+        boards = g.coach_position !== "follow";
+      }
       const names = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
@@ -229,14 +236,14 @@ Page({
           var nick = n.nickname || n.name;
           text = n.is_captain ? nick + "*" : nick;
         }
-        return { text: text, bold: false };
+        return { text: text };
       });
-      if (g.coach_name) { names.push({ text: g.coach_name, bold: false }); }
+      if (boards) { names.push({ text: g.coach_name }); }
       const lines = [];
       for (var i = 0; i < names.length; i += 4) {
         lines.push({ names: names.slice(i, i + 4) });
       }
-      return { header: g.boat_type_code + " · " + g.kind_text, lines: lines };
+      return { header: header, lines: lines };
     });
   },
 
