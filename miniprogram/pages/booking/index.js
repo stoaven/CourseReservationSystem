@@ -259,14 +259,16 @@ Page({
     api
       .slotMates(slot.id)
       .then((data) => {
-        const dateLabel = this.data.dates[this.data.dateIndex].label;
+        const dl = this.data.dates[this.data.dateIndex];
+        const dateLabel = dl ? dl.label : '';
         this.setData({
           matesShow: true,
-          matesText: `${dateLabel} ${slot.start_text} - ${slot.end_text}`,
+          matesText: `${dateLabel} ${slot.start_text} - ${slot.end_text}`.trim(),
           mateGroups: this.buildMateGroups(data)
         });
       })
-      .catch(() => {
+      .catch((e) => {
+        console.error('[booking] 同场伙伴加载失败:', e);
         // 接口失败不阻塞约课流程：可选中时直接选中
         if (selectable) this.selectSlot(index);
       });
