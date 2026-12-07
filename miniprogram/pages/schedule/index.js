@@ -109,10 +109,11 @@ Page({
             boatHeader += ' · ' + coachLabel;
           }
           const names = (g.names || []).map((n) => ({ text: n.text }));
-          var t = g.slot_text || '';
+          var parts = (g.slot_text || '-').split('-');
+          var t = g.slot_text || '-';
           if (map[t] === undefined) {
             map[t] = tgroups.length;
-            tgroups.push({ time: t, boats: [] });
+            tgroups.push({ start: parts[0] || '', end: parts[1] || '', boats: [] });
           }
           tgroups[map[t]].boats.push({ header: boatHeader, names: names });
         });

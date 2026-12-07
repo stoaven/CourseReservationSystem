@@ -150,11 +150,34 @@
 .dlg-time-group:last-child {
   border-bottom: 0;
 }
-.dlg-time-header {
-  font-size: 30rpx;
+.dlg-time-group {
+  display: flex;
+  align-items: stretch;
+}
+.dlg-time-side {
+  width: 110rpx;
+  flex-shrink: 0;
+  padding-top: 4rpx;
+}
+.dlg-time-start {
+  font-size: 28rpx;
   font-weight: 600;
   color: #0f3d5c;
-  margin-bottom: 10rpx;
+}
+.dlg-time-end {
+  font-size: 24rpx;
+  color: #5a6b7d;
+  margin-top: 8rpx;
+}
+.dlg-time-divider {
+  width: 1rpx;
+  background: #e3e9ee;
+  margin: 4rpx 20rpx 4rpx 0;
+  flex-shrink: 0;
+}
+.dlg-time-body {
+  flex: 1;
+  min-width: 0;
 }
 .dlg-boat {
   margin-bottom: 12rpx;
@@ -176,11 +199,34 @@
 .dlg-time-group:last-child {
   border-bottom: 0;
 }
-.dlg-time-header {
-  font-size: 30rpx;
+.dlg-time-group {
+  display: flex;
+  align-items: stretch;
+}
+.dlg-time-side {
+  width: 110rpx;
+  flex-shrink: 0;
+  padding-top: 4rpx;
+}
+.dlg-time-start {
+  font-size: 28rpx;
   font-weight: 600;
   color: #0f3d5c;
-  margin-bottom: 10rpx;
+}
+.dlg-time-end {
+  font-size: 24rpx;
+  color: #5a6b7d;
+  margin-top: 8rpx;
+}
+.dlg-time-divider {
+  width: 1rpx;
+  background: #e3e9ee;
+  margin: 4rpx 20rpx 4rpx 0;
+  flex-shrink: 0;
+}
+.dlg-time-body {
+  flex: 1;
+  min-width: 0;
 }
 .dlg-boat {
   margin-bottom: 12rpx;
