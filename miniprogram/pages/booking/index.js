@@ -690,15 +690,18 @@ Page({
       this.fetchSeatMap()
         .then(() => {
           var nature = this.data.boatNature;
+          var etM = this.editTask();
           var kindIdx = this.data.typeIndex;
           var steps2 = this.data.steps;
-          if (nature === 'private') {
+          if (!etM && nature === 'private') {
+            // 非编辑模式加入已认领艇：形式/教练随艇长已定，裁剪步骤
             kindIdx = 1;
             steps2 = JOIN_PRIVATE_STEPS;
-          } else if (nature === 'free') {
+          } else if (!etM && nature === 'free') {
             kindIdx = 0;
             steps2 = JOIN_FREE_STEPS;
           } else {
+            // 编辑模式不裁剪：艇长可改形式/教练/教练位置
             steps2 = kindIdx === 1 ? PRIVATE_STEPS : FREE_STEPS;
           }
           this.setData({ step: 3, typeIndex: kindIdx, steps: steps2 });
