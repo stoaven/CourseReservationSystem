@@ -168,6 +168,7 @@ def slot_mates(
                 "name": real_name or b.actual_name,
                 "is_me": is_me,
                 "is_captain": bool(cap is not None and cap.id == b.id),
+                "seat_no": b.seat_no,
             }
         )
         if b.coach_id and not g["coach_id"]:

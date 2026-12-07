@@ -26,8 +26,8 @@
   flex-direction: column;
 }
 .alert-title {
-  font-size: 34rpx;
-  font-weight: 700;
+  font-size: 32rpx;
+  font-weight: 600;
   color: #0f3d5c;
   text-align: center;
   margin-bottom: 24rpx;
@@ -61,7 +61,7 @@
 }
 .ann-title {
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f3d5c;
   flex: 1;
 }

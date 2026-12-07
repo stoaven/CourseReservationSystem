@@ -4,8 +4,8 @@
   z-index: 5;
   background: #f5f7f8;
   padding: 28rpx 32rpx 14rpx;
-  font-size: 30rpx;
-  font-weight: 700;
+  font-size: 32rpx;
+  font-weight: 600;
   color: #0f3d5c;
 }
 .group-count {
@@ -84,9 +84,9 @@
 }
 .err-title {
   text-align: center;
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 600;
-  color: #8a949c;
+  color: #0f3d5c;
   letter-spacing: 2rpx;
   margin-bottom: 20rpx;
 }
@@ -203,8 +203,8 @@
 }
 /* 固定尺寸勾选框：勾选前后大小一致 */
 .crew-box {
-  width: 34rpx;
-  height: 34rpx;
+  width: 24rpx;
+  height: 24rpx;
   border: 2rpx solid #8a949c;
   border-radius: 6rpx;
   margin-right: 12rpx;
@@ -220,7 +220,7 @@
 }
 .crew-mark {
   color: #ffffff;
-  font-size: 24rpx;
+  font-size: 20rpx;
   line-height: 1;
 }
 .crew-name {

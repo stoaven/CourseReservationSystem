@@ -27,8 +27,9 @@ Page({
 
 
   /** 同场伙伴：按艇分组的行数据（每行最多 3 个名字，教练附后） */
-  buildMateGroups(data) {
-    const groups = data.groups || [];
+  buildMateGroups(data, boatId) {
+    // 只展示所点预约那条艇的分组
+    const groups = (data.groups || []).filter((g) => !boatId || g.boat_id === boatId);
     return groups.map((g) => {
       // 私教组：组头带教练名（自己是教练时显示「我」）；
       // 教练位为座位编号（上船）时成员名单含教练
@@ -47,6 +48,7 @@ Page({
           var nick = n.nickname || n.name;
           text = n.is_captain ? nick + "*" : nick;
         }
+        if (n.seat_no) { text += "（#" + n.seat_no + "）"; }
         return { text: text };
       });
       if (boards) { names.push({ text: coachLabel }); }
@@ -276,13 +278,14 @@ Page({
   viewMates(e) {
     const slotId = e.currentTarget.dataset.slot;
     const text = e.currentTarget.dataset.text;
+    const boatId = e.currentTarget.dataset.boat;
     api
       .slotMates(slotId)
       .then((data) => {
         this.setData({
           matesShow: true,
           matesText: text,
-          mateGroups: this.buildMateGroups(data)
+          mateGroups: this.buildMateGroups(data, boatId ? Number(boatId) : null)
         });
       })
       .catch(() => {

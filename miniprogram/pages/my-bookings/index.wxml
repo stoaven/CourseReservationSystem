@@ -6,7 +6,7 @@
     <view class="group-title">{{grp.label}}<text class="group-count">{{grp.count}}</text></view>
     <block wx:for="{{grp.days}}" wx:key="date" wx:for-item="day">
       <view class="date-chip">{{day.label}}</view>
-      <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
+      <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="card bk" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" bindtap="viewMates">
         <view class="bk-head">
           <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
           <text wx:if="{{b.can_cancel}}" class="pill-cancel" catchtap="onCardCancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-captain="{{b.is_captain ? 1 : 0}}">取消预约</text>
@@ -24,20 +24,20 @@
   <!-- 艇长勾选取消弹窗：船员名单复选 -->
   <view wx:if="{{crewShow}}" class="err-mask" catchtap="noop">
     <view class="err-card" catchtap="noop">
-      <view class="err-title">取消预约（艇长）</view>
+      <view class="err-title">取消预约</view>
       <view class="err-sub">{{crewTitle}}</view>
       <view class="crew-list">
         <view wx:for="{{crewItems}}" wx:key="booking_id" class="crew-row {{item.cancellable ? '' : 'crew-off'}}" data-index="{{index}}" bindtap="toggleCrew">
           <view class="crew-box {{item.checked ? 'on' : ''}}">
             <text wx:if="{{item.checked}}" class="crew-mark">✓</text>
           </view>
-          <text class="crew-name">{{item.nickname}}（#{{item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}{{item.is_me ? ' · 我' : ''}}</text>
+          <text class="crew-name">{{item.nickname}}（#{{item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}</text>
           <text wx:if="{{!item.cancellable}}" class="crew-reason">{{item.reason}}</text>
         </view>
       </view>
       <view class="cfm-row">
         <view class="cfm-btn cfm-no" bindtap="crewCancel">再想想</view>
-        <view class="cfm-btn cfm-yes" bindtap="crewConfirm">取消勾选成员</view>
+        <view class="cfm-btn cfm-yes" bindtap="crewConfirm">取消成员</view>
       </view>
     </view>
   </view>
@@ -57,7 +57,7 @@
   <!-- 同时段其他人弹窗：家族样式 -->
   <view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
     <view class="err-card" catchtap="noop">
-      <view class="err-title">同场伙伴</view>
+      <view class="err-title">同船伙伴</view>
       <view class="err-sub">{{matesText}}</view>
             <view wx:if="{{mateGroups.length === 0}}" class="muted mates-empty">暂无其他人的预约</view>
       <view wx:for="{{mateGroups}}" wx:for-item="g" wx:key="header" class="mate-group">

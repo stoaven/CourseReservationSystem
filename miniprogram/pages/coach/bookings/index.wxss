@@ -5,8 +5,8 @@
   z-index: 5;
   background: #f5f7f8;
   padding: 28rpx 32rpx 14rpx;
-  font-size: 30rpx;
-  font-weight: 700;
+  font-size: 32rpx;
+  font-weight: 600;
   color: #0f3d5c;
 }
 .group-count {
@@ -84,9 +84,9 @@
 }
 .err-title {
   text-align: center;
-  font-size: 26rpx;
+  font-size: 32rpx;
   font-weight: 600;
-  color: #8a949c;
+  color: #0f3d5c;
   letter-spacing: 2rpx;
   margin-bottom: 20rpx;
 }

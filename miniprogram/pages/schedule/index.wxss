@@ -123,7 +123,7 @@
 }
 .err-title {
   text-align: center;
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 600;
   color: #0f3d5c;
   margin-bottom: 20rpx;

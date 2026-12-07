@@ -71,6 +71,7 @@ def my_private_bookings(
             {
                 "id": b.id,
                 "time_slot_id": b.time_slot_id,
+                "boat_id": b.boat_id,
                 "date": s.date.isoformat(),
                 "start_text": s.start_time.strftime("%H:%M"),
                 "end_text": s.end_time.strftime("%H:%M"),
