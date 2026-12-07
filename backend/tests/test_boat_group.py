@@ -375,3 +375,42 @@ def test_move_group_rejects_member_conflict_in_target_slot(db):
     cap = boat_group.captain_booking(db, slot1.id, boats[("2x", 1)].id)
     with pytest.raises(Conflict):
         boat_group.move_group(db, cap, to_slot_id=slot2.id, to_boat_id=boats[("2x", 2)].id)
+
+
+def test_move_group_preserves_seats(db):
+    """整组迁移：成员座位号保持不变（不重排为 1..N）。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot1 = make_slot(db, date=FUTURE)
+    slot2 = make_slot(db, date=FUTURE + dt.timedelta(days=1))
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot1, types)
+    make_usage(db, slot2, types)
+
+    # 4x 艇上占 #1 与 #3（跳过 #2），整组迁到另一条 4x
+    from app.models import BoatType
+
+    bt4 = types["4x"]
+    make_booking(
+        db, time_slot_id=slot1.id, boat_type_id=bt4.id,
+        boat_id=boats[("4x", 1)].id, seat_no=1,
+        actual_user_id=a.id, actual_name=a.name, actual_is_member=True,
+        booked_by_user_id=a.id, status="booked",
+    )
+    make_booking(
+        db, time_slot_id=slot1.id, boat_type_id=bt4.id,
+        boat_id=boats[("4x", 1)].id, seat_no=3,
+        actual_user_id=b.id, actual_name=b.name, actual_is_member=True,
+        booked_by_user_id=b.id, status="booked",
+    )
+    db.commit()
+    cap = boat_group.captain_booking(db, slot1.id, boats[("4x", 1)].id)
+    boat_group.move_group(
+        db, cap, to_slot_id=slot2.id, to_boat_id=boats[("4x", 2)].id
+    )
+    db.commit()
+
+    info = boat_group.group_info(db, slot2.id, boats[("4x", 2)].id)
+    seats = sorted(m.seat_no for m in info["members"])
+    assert seats == [1, 3]   # 座位号保持原样

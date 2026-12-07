@@ -498,8 +498,8 @@ def move_group(
 ) -> dict:
     """把整条艇的成员（含教练位）迁移到目标时段与目标艇。
 
-    座位重排规则：成员按原座位顺序重排为 1..N；教练位号为数字且能容纳时
-    尽量保留，否则取目标艇最大座位号；放不下时退化为跟船。
+    座位保持规则：成员沿用原座位号（不重排）；教练位号与成员保留座位
+    冲突或超出目标艇座位数时，教练退化为跟船。
     """
     if not is_captain(db, actor):
         raise Conflict("只有艇长可以移动本艇预约")
@@ -567,19 +567,20 @@ def move_group(
     if unavailable is not None:
         raise Conflict("目标艇在目标日期不可用")
 
-    # 教练位号映射与教练档期
+    # 成员座位保持不变：沿用原座位号
+    member_seats = {m.seat_no for m in members if m.seat_no is not None}
+    if any((m.seat_no or 0) > to_type.seat_count for m in members):
+        raise Conflict("成员座位号超出目标艇座位数，无法整组迁移")
+
+    # 教练位号映射：与成员保留座位冲突或超出目标艇座位数时改跟船
     new_position = old_position
     if old_position not in (None, POSITION_FOLLOW):
         try:
             p = int(old_position)
         except (TypeError, ValueError):
             p = None
-        if p is not None and p <= len(members):
-            # 原位号与重排后的成员座位冲突：退到最大座位号或跟船
-            new_position = (
-                str(to_type.seat_count) if to_type.seat_count > len(members)
-                else POSITION_FOLLOW
-            )
+        if p is not None and (p in member_seats or p > to_type.seat_count):
+            new_position = POSITION_FOLLOW
     if nature == NATURE_PRIVATE and coach_id is not None:
         if coach_boat_conflict(db, to_slot_id, coach_id, to_boat_id):
             raise Conflict("该教练在目标时段已带另一条艇")
@@ -604,13 +605,11 @@ def move_group(
     if result.rowcount != 1:
         raise Conflict("目标艇余位不足，请取消后重新预约")
 
-    # 迁移成员：座位按原顺序重排 1..N
-    ordered = sorted(members, key=lambda m: m.seat_no or 0)
-    for idx, m in enumerate(ordered, start=1):
+    # 迁移成员：座位号保持不变（各成员默认沿用原座位）
+    for m in members:
         m.time_slot_id = to_slot_id
         m.boat_id = to_boat_id
         m.boat_type_id = to_type.id
-        m.seat_no = idx
     # 释放原时段占用（座位数 = 成员数 + 原教练占座）
     from app.services.booking import release_boat_slot_by_type
 
