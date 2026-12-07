@@ -11,3 +11,15 @@
     <view wx:if="{{(item.pagePath === '/pages/board/index' && boardDot) || (item.pagePath === '/pages/messages/index' && msgDot)}}" class="tab-dot"></view>
   </view>
 </view>
+
+<!-- 修改预约确认弹窗：家族样式 -->
+<view wx:if="{{modifyShow}}" class="modify-mask" catchtap="noop">
+  <view class="modify-card" catchtap="noop">
+    <view class="modify-title">提示</view>
+    <view class="modify-msg">你正在修改预约中，切换 tab 会退出修改</view>
+    <view class="modify-row">
+      <view class="modify-btn modify-btn-no" bindtap="tapModifyNo">继续修改</view>
+      <view class="modify-btn modify-btn-yes" bindtap="tapModifyYes">退出修改</view>
+    </view>
+  </view>
+</view>

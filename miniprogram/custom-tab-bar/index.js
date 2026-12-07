@@ -3,6 +3,9 @@ const { getToken } = require('../utils/request.js');
 
 Component({
   data: {
+    modifyShow: false,
+    modifyTarget: '',
+    modifyIndex: 0,
     selected: 0,
     boardDot: false,
     msgDot: false,
@@ -25,26 +28,34 @@ Component({
         cur && cur.route === 'pages/booking/index' && cur._editMode &&
         path !== '/pages/booking/index'
       ) {
-        wx.showModal({
-          title: '提示',
-          content: '你正在修改预约中，切换 tab 会退出修改',
-          confirmText: '退出修改',
-          cancelText: '继续修改',
-          success: (r) => {
-            if (r.confirm) {
-              cur._editMode = false;
-              cur._editTask = null;
-              cur._needResync = true;   // 回到约课页时完整重同步日期与时段
-              getApp().exitBookingEdit();
-              wx.switchTab({ url: path });
-              this.setData({ selected: index });
-            }
-          }
-        });
+        // 家族弹窗（组件内渲染）：确认后退出修改并切换
+        this.setData({ modifyShow: true, modifyTarget: path, modifyIndex: index });
         return;
       }
       wx.switchTab({ url: path });
       this.setData({ selected: index });
+    },
+
+    noop() {},
+
+    /** 继续修改：关闭弹窗，留在约课页 */
+    tapModifyNo() {
+      this.setData({ modifyShow: false });
+    },
+
+    /** 退出修改：清修改态并切到目标 tab */
+    tapModifyYes() {
+      const pages = getCurrentPages();
+      const cur = pages[pages.length - 1];
+      if (cur) {
+        cur._editMode = false;
+        cur._editTask = null;
+        cur._needResync = true;   // 回到约课页时完整重同步日期与时段
+      }
+      getApp().exitBookingEdit();
+      this.setData({ modifyShow: false });
+      wx.switchTab({ url: this.data.modifyTarget });
+      this.setData({ selected: this.data.modifyIndex });
     },
 
     /** 公告板/消息有未读时亮小红点（每个 tab 页 onShow 及已读动作后调用） */

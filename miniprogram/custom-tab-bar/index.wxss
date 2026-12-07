@@ -31,3 +31,58 @@
   border-radius: 50%;
   background: #e74c3c;
 }
+
+/* ── 修改预约确认弹窗（家族样式，组件内渲染） ── */
+.modify-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.5);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modify-card {
+  width: 620rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+.modify-title {
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  margin-bottom: 20rpx;
+}
+.modify-msg {
+  text-align: center;
+  font-size: 30rpx;
+  color: #1f2d3d;
+  line-height: 1.7;
+}
+.modify-row {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+.modify-btn {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+}
+.modify-btn-no {
+  border: 2rpx solid #d5dee6;
+  background: #ffffff;
+  color: #1f2d3d;
+}
+.modify-btn-yes {
+  background: #c0392b;
+  color: #ffffff;
+}
