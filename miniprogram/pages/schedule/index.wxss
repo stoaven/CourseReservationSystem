@@ -35,7 +35,7 @@
 }
 .cal-cell {
   width: 14.28%;
-  min-height: 96rpx;
+  min-height: 150rpx;
   box-sizing: border-box;
   border: 1rpx solid #eef1f3;
   padding: 8rpx 4rpx;
@@ -62,6 +62,25 @@
   font-size: 20rpx;
   color: #c0392b;
   margin-top: 4rpx;
+}
+/* 上午/下午统计胶囊：蓝色系=上午，橙色系=下午 */
+.cal-pill {
+  display: block;
+  width: fit-content;
+  margin: 4rpx auto 0;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.cal-am {
+  background: #e3edf5;
+  color: #0f3d5c;
+}
+.cal-pm {
+  background: #fdeedd;
+  color: #b26a00;
 }
 
 /* ── 当日预约弹窗：按艇分组（家族样式复用 err-*） ── */

@@ -76,7 +76,11 @@ Page({
           if (c.inMonth && map[c.date]) {
             return Object.assign({}, c, {
               people: map[c.date].people,
-              boats: map[c.date].boats
+              boats: map[c.date].boats,
+              amPeople: map[c.date].am_people || 0,
+              amBoats: map[c.date].am_boats || 0,
+              pmPeople: map[c.date].pm_people || 0,
+              pmBoats: map[c.date].pm_boats || 0
             });
           }
           return c;

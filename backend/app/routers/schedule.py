@@ -155,7 +155,7 @@ def daily_summary(
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """课表月历：区间内每日预约人数与用艇数（对所有登录用户可见）。"""
+    """课表月历：区间内每日预约人数与用艇数，按上午/下午拆分（12:00 前开始为上午）。"""
     slots = scheduling_service.list_slots_between(db, start, end)
     items: dict[str, dict] = {}
     for s in slots:
@@ -167,7 +167,23 @@ def daily_summary(
             )
         ).all()
         key = s.date.isoformat()
-        d = items.setdefault(key, {"date": key, "people": 0, "boats": set()})
+        d = items.setdefault(
+            key,
+            {
+                "date": key,
+                "people": 0,
+                "boats": set(),
+                "am_people": 0,
+                "am_boats": set(),
+                "pm_people": 0,
+                "pm_boats": set(),
+            },
+        )
+        half = "am" if s.start_time.hour < 12 else "pm"
+        d[f"{half}_people"] += len(rows)
+        for b in rows:
+            if b.boat_id:
+                d[f"{half}_boats"].add(b.boat_id)
         d["people"] += len(rows)
         for b in rows:
             if b.boat_id:
@@ -175,7 +191,15 @@ def daily_summary(
     return ok(
         {
             "items": [
-                {"date": k, "people": v["people"], "boats": len(v["boats"])}
+                {
+                    "date": k,
+                    "people": v["people"],
+                    "boats": len(v["boats"]),
+                    "am_people": v["am_people"],
+                    "am_boats": len(v["am_boats"]),
+                    "pm_people": v["pm_people"],
+                    "pm_boats": len(v["pm_boats"]),
+                }
                 for k, v in sorted(items.items())
             ]
         }
