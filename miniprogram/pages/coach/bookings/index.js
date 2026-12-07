@@ -130,6 +130,7 @@ Page({
   viewMates(e) {
     const slotId = e.currentTarget.dataset.slot;
     const text = e.currentTarget.dataset.text;
+    const boatId = e.currentTarget.dataset.boat;
     api
       .slotMates(slotId)
       .then((data) => {
