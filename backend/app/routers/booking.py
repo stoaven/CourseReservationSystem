@@ -155,9 +155,14 @@ def slot_mates(
         from app.services import boat_group
 
         cap = boat_group.captain_booking(db, time_slot_id, b.boat_id) if b.boat_id else None
+        real_name = None
+        if b.actual_user_id is not None:
+            _m = db.get(Member, b.actual_user_id)
+            real_name = _m.name if _m else None
         g["names"].append(
             {
                 "nickname": who,
+                "name": real_name or b.actual_name,
                 "is_me": is_me,
                 "is_captain": bool(cap is not None and cap.id == b.id),
             }

@@ -63,7 +63,7 @@
           <text class="mate-header-name">{{g.header}}</text>
         </view>
         <view wx:for="{{g.lines}}" wx:for-item="line" wx:key="index" class="mate-line">
-          <text wx:for="{{line.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.bold ? 'mate-name-bold' : ''}}">{{n.text}}</text>
+          <text wx:for="{{line.names}}" wx:for-item="n" wx:key="text" class="mate-name">{{n.text}}</text>
         </view>
       </view>
       <view class="err-btn" bindtap="closeMates">知道了</view>

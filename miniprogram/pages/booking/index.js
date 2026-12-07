@@ -221,10 +221,14 @@ Page({
   buildMateGroups(data) {
     const groups = data.groups || [];
     return groups.map((g) => {
-      const names = (g.names || []).map((n) => ({
-        text: n.is_me ? "我" : n.nickname,
-        bold: !!n.is_captain
-      }));
+      const names = (g.names || []).map((n) => {
+        var text = n.is_me ? "我" : (n.nickname || n.name);
+        // 艇长：姓名（昵称）标注，不加粗
+        if (n.is_captain && n.nickname && n.nickname !== n.name) {
+          text = (n.is_me ? "我" : n.name) + "（" + n.nickname + "）";
+        }
+        return { text: text, bold: false };
+      });
       if (g.coach_name) { names.push({ text: g.coach_name, bold: false }); }
       const lines = [];
       for (var i = 0; i < names.length; i += 4) {
