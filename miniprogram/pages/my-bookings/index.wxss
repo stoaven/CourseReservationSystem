@@ -237,3 +237,11 @@
   color: #1f2d3d;
   padding: 4rpx 0;
 }
+
+/* 同场伙伴：名字间距与艇长加粗 */
+.mate-name {
+  margin-right: 20rpx;
+}
+.mate-name-bold {
+  font-weight: 600;
+}

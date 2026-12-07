@@ -119,9 +119,10 @@ def slot_mates(
             Booking.time_slot_id == time_slot_id,
             Booking.status.in_(["booked", "attended", "absent", "adjusted"]),
         )
-        .order_by(Booking.id)
+        .order_by(Booking.boat_id, Booking.seat_no, Booking.id)
     ).all()
     items = []
+    groups: dict[int, dict] = {}
     for b in rows:
         bt = db.get(BoatType, b.boat_type_id)
         if b.actual_user_id is not None:
@@ -140,7 +141,34 @@ def slot_mates(
                 "is_me": is_me,
             }
         )
-    return ok({"items": items})
+        # 按艇分组的展示视图：组头「艇型 · 形式」，成员名单（教练附后）
+        key = b.boat_id or 0
+        g = groups.setdefault(
+            key,
+            {
+                "boat_type_code": bt.code if bt else None,
+                "kind_text": "私教课" if b.coach_id else "自由训练",
+                "coach_name": None,
+                "names": [],
+            },
+        )
+        from app.services import boat_group
+
+        cap = boat_group.captain_booking(db, time_slot_id, b.boat_id) if b.boat_id else None
+        g["names"].append(
+            {
+                "nickname": who,
+                "is_me": is_me,
+                "is_captain": bool(cap is not None and cap.id == b.id),
+            }
+        )
+        if b.coach_id and not g["coach_name"]:
+            c = db.get(Member, b.coach_id)
+            g["coach_name"] = (c.nickname or c.name) if c else None
+    for g in groups.values():
+        # 艇长排第一，其余按座位顺序（稳定排序）
+        g["names"].sort(key=lambda n: not n["is_captain"])
+    return ok({"items": items, "groups": list(groups.values())})
 
 
 def _cancel_before_text(db: Session, slot: TimeSlot, scope: str) -> str:

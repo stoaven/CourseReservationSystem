@@ -221,11 +221,14 @@ Page({
   buildMateGroups(data) {
     const groups = data.groups || [];
     return groups.map((g) => {
-      const names = (g.names || []).map((n) => n.nickname + (n.is_me ? "（我）" : ""));
-      if (g.coach_name) { names.push(g.coach_name); }
+      const names = (g.names || []).map((n) => ({
+        text: n.is_me ? "我" : n.nickname,
+        bold: !!n.is_captain
+      }));
+      if (g.coach_name) { names.push({ text: g.coach_name, bold: false }); }
       const lines = [];
-      for (var i = 0; i < names.length; i += 3) {
-        lines.push(names.slice(i, i + 3).join(" "));
+      for (var i = 0; i < names.length; i += 4) {
+        lines.push({ names: names.slice(i, i + 4) });
       }
       return { header: g.boat_type_code + " · " + g.kind_text, lines: lines };
     });
