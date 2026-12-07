@@ -174,13 +174,11 @@
   margin: -8rpx 0 18rpx;
 }
 
-/* ── 取消预约胶囊（替代已预约状态胶囊） ── */
+/* ── 取消预约（红字，替代已预约状态胶囊） ── */
 .pill-cancel {
-  font-size: 22rpx;
-  color: #fff;
-  background: #c0392b;
-  padding: 6rpx 18rpx;
-  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #c0392b;
+  padding: 8rpx 4rpx;
   flex-shrink: 0;
 }
 
