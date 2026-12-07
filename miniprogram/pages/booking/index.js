@@ -683,6 +683,8 @@ Page({
           var curType = null;
           items.forEach((t) => {
             if (t.id === etB.boat_type_id) { curType = t; }
+          });
+          items.forEach((t) => {
             t._down = !!(curType && t.seat_count < curType.seat_count);
           });
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
