@@ -384,8 +384,7 @@ Page({
   onBoatTap(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.boatTypes[index];
-    // 编辑模式下自己的艇型即使售罄也可选（自己的座位仍留在本型）
-    if (item.sold_out && !item._own) {
+    if (item.sold_out) {
       wx.showToast({ title: '该艇型已约满', icon: 'none' });
       return;
     }
@@ -651,10 +650,7 @@ Page({
         var pfB = this._prefill;
         if (etB && etB.boat_type_id) {
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
-          if (bi >= 0) {
-            items[bi]._own = true;   // 编辑模式：自己的艇型不按售罄置灰（自己的座位留在本型）
-            boatTypeIndex = bi;
-          }
+          if (bi >= 0) { boatTypeIndex = bi; }
         } else if (pfB && pfB.boat_type_code) {
           // 课表带入：按艇型代码默认选中
           var pi = items.findIndex((t) => t.code === pfB.boat_type_code && !t.sold_out);
