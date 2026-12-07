@@ -31,7 +31,7 @@
       },
       {
         "pagePath": "pages/coach/daily/index",
-        "text": "今日预约"
+        "text": "课表"
       },
       {
         "pagePath": "pages/booking/index",
