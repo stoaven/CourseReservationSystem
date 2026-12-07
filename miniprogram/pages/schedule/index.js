@@ -39,7 +39,7 @@ Page({
       cells.push({
         key: 'd' + d,
         day: d,
-        date: year + '-' + mm + (d < 10 ? '0' + d : '' + d),
+        date: year + '-' + mm + '-' + (d < 10 ? '0' + d : '' + d),
         inMonth: true,
         isToday: this.fmtDate(new Date(year, month - 1, d)) === todayStr,
         people: 0,
