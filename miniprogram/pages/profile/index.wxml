@@ -94,7 +94,7 @@
               <view class="session-main">{{bk.boat_type_name}} · {{bk.kind_text}}</view>
               <view wx:if="{{bk.coach_name}}" class="session-sub">教练 {{bk.coach_name}}</view>
             </view>
-            <view class="status-badge {{bk.status}}">{{bk.status_text}}</view>
+            <view wx:if="{{bk.status !== 'booked'}}" class="status-badge {{bk.status}}">{{bk.status_text}}</view>
           </view>
         </view>
       </block>
