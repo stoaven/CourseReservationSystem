@@ -362,3 +362,11 @@
   display: flex;
   flex-wrap: wrap;
 }
+
+/* ── 教练兼学员锁定行：座位号与标注一并置灰 ── */
+.type.locked .type-label {
+  color: #9aa7b0;
+}
+.type.locked .muted {
+  color: #9aa7b0;
+}
