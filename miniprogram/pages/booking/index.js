@@ -384,6 +384,18 @@ Page({
 
   // 教练位号选项：本艇空座（除我选的座）+ 跟船
   buildPositions() {
+    // 1x 私教：唯一座位留给学员，教练只能跟船——两个选项都展示但锁定，默认跟船
+    var seats0 = this.data.seats;
+    if (this.data.boatNature === 'private' && seats0.length === 1) {
+      this.setData({
+        positions: [
+          { key: String(seats0[0].seat_no), label: '#' + seats0[0].seat_no, disabled: true, occupant: '' },
+          { key: 'follow', label: '跟船（教练乘保障船，不占座位）', disabled: true, occupant: '' }
+        ],
+        positionIndex: 1
+      });
+      return;
+    }
     // 全部座位可见：已占的置灰不可选；空座在前、跟船垫底；默认第一个空座
     var opts = [];
     var seats = this.data.seats;
