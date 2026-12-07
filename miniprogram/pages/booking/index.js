@@ -490,7 +490,14 @@ Page({
           seats.forEach(function (x) {
             if (x.seat_no === pno) { x.occupied = true; x.occupant = '教练位'; }
           });
-          if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
+          if (!this.editTask()) {
+            // 选了教练位置：我的座位默认改为编号最小的可用座位
+            seatIndex = -1;
+            for (var k = 0; k < seats.length; k++) {
+              if (!seats[k].occupied) { seatIndex = k; break; }
+            }
+          } else if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
+            // 编辑模式保留原座位；恰好与教练位冲突时清空需手选
             seatIndex = -1;
           }
         }
