@@ -59,7 +59,8 @@ const api = {
   slotDates: (params) => get('/api/booking/slots/dates', params),
   slotMates: (slotId) => get('/api/booking/slot-mates', { time_slot_id: slotId }),
   boatTypes: (slotId) => get('/api/booking/boat-types', { slot_id: slotId }),
-  coaches: (slotId) => get('/api/booking/coaches', { slot_id: slotId }),
+  coaches: (slotId, boatId) =>
+    get('/api/booking/coaches', { slot_id: slotId, boat_id: boatId }),
   // 静默模式：错误由预约页用自定义弹窗展示
   submitBooking: (payload) => post('/api/booking', payload, { silent: true }),
 

@@ -109,8 +109,15 @@ def slot_availability(db: Session, slot: TimeSlot) -> dict:
     return {"slot_id": slot.id, "items": items}
 
 
-def coaches_for_slot(db: Session, slot: TimeSlot) -> list[dict]:
-    """某时段的全部教练（含不在场的）：available=是否可选。"""
+def coaches_for_slot(
+    db: Session, slot: TimeSlot, exclude_boat_id: int | None = None
+) -> list[dict]:
+    """某时段的全部教练（含不在场的）：available=是否可选。
+
+    exclude_boat_id：当前正在预约的艇——教练已带该艇时仍可选（沿用绑定），
+    已带同时段其他艇则不可选（置灰）。
+    """
+    from app.services import boat_group
     from app.services.scheduling import (
         STATE_ABSENT,
         STATE_AVAILABLE,
@@ -138,6 +145,11 @@ def coaches_for_slot(db: Session, slot: TimeSlot) -> list[dict]:
             )
             subtitle = f"本时段已接 {lessons} 单"
             available = True
+            # 一教练一时段只带一条艇：已带其他艇则置灰不可选
+            if boat_group.coach_boat_conflict(
+                db, slot.id, c.id, exclude_boat_id=exclude_boat_id
+            ):
+                subtitle, available = "本时段已带另一条艇，不可选", False
         items.append(
             {
                 "id": c.id,

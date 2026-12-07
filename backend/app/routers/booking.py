@@ -274,12 +274,13 @@ def boat_types(
 @router.get("/coaches")
 def coaches(
     slot_id: int = Query(...),
+    boat_id: int | None = Query(None),
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """某时间片可约的教练。"""
+    """某时间片可约的教练；boat_id=当前所选艇，已带该艇的教练仍可选。"""
     slot = scheduling_service.get_slot(db, slot_id)
-    return ok({"items": booking_service.coaches_for_slot(db, slot)})
+    return ok({"items": booking_service.coaches_for_slot(db, slot, boat_id)})
 
 
 @router.post("")

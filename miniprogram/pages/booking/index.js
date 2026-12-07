@@ -586,9 +586,10 @@ Page({
 
   fetchCoaches() {
     const slot = this.currentSlot();
+    const boat = this.data.boats[this.data.boatIndex];
     if (!slot) return Promise.resolve();
     return api
-      .coaches(slot.id)
+      .coaches(slot.id, boat ? boat.boat_id : null)
       .then((data) => {
         const coaches = data.items || [];
         let coachIndex = -1;
