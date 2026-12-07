@@ -811,6 +811,7 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
             "id": b.id,
             "time_slot_id": b.time_slot_id,
             "boat_type_id": b.boat_type_id,
+            "boat_id": b.boat_id,
             "coach_id": b.coach_id,
             "date": slot.date.isoformat(),
             "date_text": slot.date.isoformat(),
