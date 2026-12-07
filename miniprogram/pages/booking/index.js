@@ -11,10 +11,6 @@ const DEFAULT_COACH_NAME = '张野';
 
 Page({
   data: {
-    statusBarHeight: 20,
-    navTotalHeight: 64,
-    menuShow: false,
-    isCoach: false,
     step: 0,
     steps: FREE_STEPS,
     dates: [],
@@ -65,18 +61,6 @@ Page({
   },
 
   onLoad() {
-    // 自定义导航：状态栏高度 + 44px 导航栏
-    try {
-      var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-      var statusBarHeight = win.statusBarHeight || 20;
-      this.setData({
-        statusBarHeight: statusBarHeight,
-        navTotalHeight: statusBarHeight + 44,
-        isCoach: !!(getApp().globalData && getApp().globalData.isCoach)
-      });
-    } catch (e) {
-      // ignore
-    }
     this.buildDates();
     // 携带编辑任务进入时，由 enterEditMode 按任务日期拉取，避免两次并发拉取竞态
     if (!getApp().globalData.bookingEdit) {
@@ -262,19 +246,6 @@ Page({
     });
   },
 
-  openMenu() {
-    this.setData({ menuShow: true });
-  },
-
-  closeMenu() {
-    this.setData({ menuShow: false });
-  },
-
-  goDaily() {
-    this.setData({ menuShow: false });
-    wx.navigateTo({ url: '/pages/coach/daily/index' });
-  },
-
   noop() {},
 
   onSlotChange(e) {
@@ -310,19 +281,6 @@ Page({
     const { pendingSlotIndex: index, pendingSelectable } = this.data;
     this.setData({ matesShow: false });
     if (pendingSelectable && index >= 0) this.selectSlot(index);
-  },
-
-  openMenu() {
-    this.setData({ menuShow: true });
-  },
-
-  closeMenu() {
-    this.setData({ menuShow: false });
-  },
-
-  goDaily() {
-    this.setData({ menuShow: false });
-    wx.navigateTo({ url: '/pages/coach/daily/index' });
   },
 
   noop() {},
@@ -573,19 +531,6 @@ Page({
   currentSlot() {
     const { slots, slotIndex } = this.data;
     return slotIndex >= 0 ? slots[slotIndex] : null;
-  },
-
-  openMenu() {
-    this.setData({ menuShow: true });
-  },
-
-  closeMenu() {
-    this.setData({ menuShow: false });
-  },
-
-  goDaily() {
-    this.setData({ menuShow: false });
-    wx.navigateTo({ url: '/pages/coach/daily/index' });
   },
 
   noop() {},

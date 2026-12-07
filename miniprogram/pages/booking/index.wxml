@@ -1,25 +1,4 @@
-<view class="custom-nav" style="padding-top:{{statusBarHeight}}px;">
-  <view class="custom-nav-bar">
-    <view wx:if="{{isCoach}}" class="nav-burger" bindtap="openMenu">
-      <view class="burger-line"></view>
-      <view class="burger-line"></view>
-      <view class="burger-line"></view>
-    </view>
-    <view wx:else class="nav-burger"></view>
-    <view class="nav-title">约课</view>
-    <view class="nav-right"></view>
-  </view>
-</view>
-
-<!-- 抽屉菜单（教练）：今日预约 -->
-<view wx:if="{{menuShow}}" class="drawer-mask" bindtap="closeMenu">
-  <view class="drawer-panel" catchtap="noop">
-    <view class="drawer-title">菜单</view>
-    <view class="drawer-item" bindtap="goDaily">今日预约</view>
-  </view>
-</view>
-
-<view class="booking" style="padding-top:{{navTotalHeight}}px;">
+<view class="booking">
   <view class="steps">
     <view wx:for="{{steps}}" wx:key="*this" class="step {{index <= step ? 'on' : ''}}">
       <text class="step-no">{{index + 1}}</text>
