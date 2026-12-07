@@ -9,7 +9,7 @@ Page({
     cfmTitle: '',
     matesShow: false,
     matesText: '',
-    matesList: []
+    mateGroups: []
   },
 
   onShow() {
@@ -97,6 +97,27 @@ Page({
   },
 
   /** 查看同时段的其他人预约：数据到位后一次性弹出 */
+
+  /** 同场伙伴：按艇分组的行数据（教练附后，名字流式换行） */
+  buildMateGroups(data) {
+    const groups = data.groups || [];
+    return groups.map((g) => {
+      var header = g.boat_type_code + " · " + g.kind_text;
+      if (g.coach_name) { header += " · " + g.coach_name; }
+      const names = (g.names || []).map((n) => {
+        var text;
+        if (n.is_me) {
+          text = n.is_captain ? "我*" : "我";
+        } else {
+          var nick = n.nickname || n.name;
+          text = n.is_captain ? nick + "*" : nick;
+        }
+        return { text: text };
+      });
+      return { header: header, names: names };
+    });
+  },
+
   viewMates(e) {
     const slotId = e.currentTarget.dataset.slot;
     const text = e.currentTarget.dataset.text;
@@ -106,11 +127,11 @@ Page({
         this.setData({
           matesShow: true,
           matesText: text,
-          matesList: data.items || []
+          mateGroups: this.buildMateGroups(data)
         });
       })
       .catch(() => {
-        this.setData({ matesShow: true, matesText: text, matesList: [] });
+        this.setData({ matesShow: true, matesText: text, mateGroups: [] });
       });
   },
 
