@@ -6,9 +6,6 @@ Component({
     modifyShow: false,
     modifyTarget: '',
     modifyIndex: 0,
-    modifyText: '',
-    modifyNoText: '',
-    modifyYesText: '',
     selected: 0,
     boardDot: false,
     msgDot: false,
@@ -24,32 +21,15 @@ Component({
   methods: {
     switchTab(e) {
       const { path, index } = e.currentTarget.dataset;
+      // 约课页处于修改预约状态：确认后退出修改并切换
       const pages = getCurrentPages();
       const cur = pages[pages.length - 1];
-      // 约课页处于修改预约状态：确认后退出修改并切换
       if (
         cur && cur.route === 'pages/booking/index' && cur._editMode &&
         path !== '/pages/booking/index'
       ) {
         // 家族弹窗（组件内渲染）：确认后退出修改并切换
-        this.setData({
-          modifyShow: true, modifyTarget: path, modifyIndex: index,
-          modifyText: '你正在修改预约中，切换 tab 会退出修改',
-          modifyNoText: '继续修改', modifyYesText: '退出修改'
-        });
-        return;
-      }
-      // 约课流程进行中：确认后中断（回到第一步）并切换
-      if (
-        cur && cur.route === 'pages/booking/index' &&
-        typeof cur.bookingFlowActive === 'function' && cur.bookingFlowActive() &&
-        path !== '/pages/booking/index'
-      ) {
-        this.setData({
-          modifyShow: true, modifyTarget: path, modifyIndex: index,
-          modifyText: '你正在约课中，切换 tab 会中断本次约课',
-          modifyNoText: '继续约课', modifyYesText: '中断约课'
-        });
+        this.setData({ modifyShow: true, modifyTarget: path, modifyIndex: index });
         return;
       }
       wx.switchTab({ url: path });
@@ -58,25 +38,21 @@ Component({
 
     noop() {},
 
-    /** 继续修改/约课：关闭弹窗，留在约课页 */
+    /** 继续修改：关闭弹窗，留在约课页 */
     tapModifyNo() {
       this.setData({ modifyShow: false });
     },
 
-    /** 退出修改/中断约课：清对应状态并切到目标 tab */
+    /** 退出修改：清修改态并切到目标 tab */
     tapModifyYes() {
       const pages = getCurrentPages();
       const cur = pages[pages.length - 1];
-      if (cur && cur.route === 'pages/booking/index') {
-        if (cur._editMode) {
-          cur._editMode = false;
-          cur._editTask = null;
-          cur._needResync = true;   // 回到约课页时完整重同步日期与时段
-          getApp().exitBookingEdit();
-        } else if (typeof cur.resetBookingFlow === 'function') {
-          cur.resetBookingFlow();   // 中断后从第一步重新约课
-        }
+      if (cur) {
+        cur._editMode = false;
+        cur._editTask = null;
+        cur._needResync = true;   // 回到约课页时完整重同步日期与时段
       }
+      getApp().exitBookingEdit();
       this.setData({ modifyShow: false });
       wx.switchTab({ url: this.data.modifyTarget });
       this.setData({ selected: this.data.modifyIndex });

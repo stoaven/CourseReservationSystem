@@ -164,35 +164,6 @@ Page({
     return this._editMode ? this._editTask : null;
   },
 
-  /** 约课流程是否进行中（非编辑模式且已越过第一步）：切 tab 拦截用 */
-  bookingFlowActive() {
-    return !this._editMode && this.data.step > 0;
-  },
-
-  /** 中断本次约课：回到第一步并清空已选（切 tab 确认后调用） */
-  resetBookingFlow() {
-    this._prefill = null;
-    this.setData({
-      step: 0,
-      slotIndex: -1,
-      boatTypeIndex: -1,
-      boatIndex: -1,
-      seatIndex: -1,
-      positionIndex: -1,
-      coachIndex: -1,
-      typeIndex: 0,
-      steps: FREE_STEPS,
-      seats: [],
-      seatMap: {},
-      boatNature: null,
-      isMeCaptain: false,
-      coachLocked: false,
-      confirmShow: false,
-      pendingPayload: null
-    });
-    this.fetchSlots();
-  },
-
   buildDates(fromDate) {
     const dates = [];
     const today = fromDate ? new Date(`${fromDate}T00:00:00`) : new Date();
@@ -263,14 +234,10 @@ Page({
           var at = slots.findIndex((s) => s.id === etS.time_slot_id);
           this.setData({ slots, slotIndex: at });
         } else {
-          // 课表带入：按带入时段默认选中；该时段若已有自己的预约也照常选中
-          // （与编辑模式一致解除置灰，重复预约在提交时由后端友好拦截）
+          // 课表带入：按带入时段默认选中（该时段已有自己的预约即冲突，退回默认）
           var pfS = this._prefill;
           if (pfS && pfS.time_slot_id) {
-            slots.forEach((s) => {
-              if (s.id === pfS.time_slot_id) { s.conflict = false; }
-            });
-            var atP = slots.findIndex((s) => s.id === pfS.time_slot_id);
+            var atP = slots.findIndex((s) => s.id === pfS.time_slot_id && !s.conflict);
             if (atP >= 0) {
               this.setData({ slots, slotIndex: atP });
               this.refreshBoatTypes();
