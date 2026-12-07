@@ -460,7 +460,8 @@ Page({
         let boatIndex = -1;
         var etS = this.editTask();
         var pfK = this._prefill;
-        var bind = this.currentCoachBinding();
+        // 同上：编辑模式豁免教练绑定锁定
+        var bind = this.editTask() ? null : this.currentCoachBinding();
         if (bind) {
           // 只能约自己带的艇：其余置灰
           var bk2 = boats.findIndex((b) => b.boat_id === bind.boat_id);
@@ -672,7 +673,8 @@ Page({
         let boatTypeIndex = -1;
         var etB = this.editTask();
         var pfB = this._prefill;
-        var bind = this.currentCoachBinding();
+        // 教练绑定锁定仅用于新建预约；编辑已有预约不受此限
+        var bind = this.editTask() ? null : this.currentCoachBinding();
         if (bind) {
           // 该时段本人是教练：只能约自己带的艇型，其余置灰
           var bi2 = items.findIndex((t) => t.id === bind.boat_type_id);
