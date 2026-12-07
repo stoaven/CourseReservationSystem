@@ -119,12 +119,12 @@ Page({
           var nick = n.nickname || n.name;
           text = n.is_captain ? nick + "*" : nick;
         }
-        if (n.seat_no) { text += "（#" + n.seat_no + "）"; }
+        if (n.seat_no) { text = "#" + n.seat_no + "·" + text; }
         return { text: text };
       });
       if (boards) {
         // 教练上船：名单附教练并带其座位号（coach_position 即座位编号）
-        names.push({ text: coachLabel + "（#" + g.coach_position + "）" });
+        names.push({ text: "#" + g.coach_position + "·" + coachLabel });
       }
       return { header: header, names: names };
     });
