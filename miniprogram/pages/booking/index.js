@@ -384,6 +384,10 @@ Page({
   onBoatTap(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.boatTypes[index];
+    if (item._locked) {
+      wx.showToast({ title: '您是该时段所带艇的教练，只能预约该艇', icon: 'none' });
+      return;
+    }
     if (item.sold_out) {
       wx.showToast({ title: '该艇型已约满', icon: 'none' });
       return;

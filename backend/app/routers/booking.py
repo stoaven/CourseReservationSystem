@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import NotFound, ok
-from app.models import BoatType, Booking, Member, SlotBoatState, TimeSlot
+from app.models import Boat, BoatType, Booking, Member, SlotBoatState, TimeSlot
 from app.security.auth import current_member
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
@@ -67,6 +67,18 @@ def list_slots(
             )
         ).all()
     )
+    # 该用户担任教练的（时段×艇）：一时段一身份，预约只能落在这条艇上
+    bindings = {}
+    for st in db.scalars(select(SlotBoatState)).all():
+        if st.coach_id == member.id:
+            boat = db.get(Boat, st.boat_id)
+            bt = db.get(BoatType, boat.boat_type_id) if boat else None
+            bindings[st.time_slot_id] = {
+                "boat_id": st.boat_id,
+                "boat_code": boat.code if boat else None,
+                "boat_type_id": bt.id if bt else None,
+                "boat_type_code": bt.code if bt else None,
+            }
     items = []
     for s in slots:
         items.append(
@@ -79,6 +91,7 @@ def list_slots(
                 "cancel_before_free": _cancel_before_text(db, s, "free"),
                 "cancel_before_private": _cancel_before_text(db, s, "private"),
                 "conflict": s.id in mine,
+                "coach_binding": bindings.get(s.id),
             }
         )
     return ok({"items": items})

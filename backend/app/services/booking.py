@@ -19,6 +19,7 @@ from app.models import (
     Booking,
     BookingPolicy,
     Member,
+    SlotBoatState,
     SlotBoatUsage,
     TimeSlot,
 )
@@ -296,6 +297,22 @@ def submit_booking(
             raise Conflict("该艇当日不可用")
         if seat_no is None or not (1 <= seat_no <= boat_type.seat_count):
             raise Conflict("座位号不合法")
+
+    # 一时段一身份：本人在该时段担任教练时，预约只能落在自己带的艇上
+    if actor is not None:
+        bound = db.scalars(
+            select(SlotBoatState).where(
+                SlotBoatState.time_slot_id == time_slot_id,
+                SlotBoatState.coach_id == actor.id,
+            )
+        ).first()
+        if bound is not None:
+            bound_boat = db.get(Boat, bound.boat_id)
+            bound_code = bound_boat.code if bound_boat else str(bound.boat_id)
+            if boat_id is None or boat_id != bound.boat_id:
+                raise Conflict(
+                    f"您是该时段 {bound_code} 的教练，只能预约该艇"
+                )
 
     # 组属性：加入已有艇沿用其形式与绑定教练；空艇按本次选择确立
     state = (
