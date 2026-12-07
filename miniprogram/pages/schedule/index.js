@@ -99,13 +99,24 @@ Page({
     api
       .scheduleDaily({ date: cell.date })
       .then((data) => {
-        // 当日预约按艇分组：组头 艇型·形式·教练（有则显示），名单成员+教练
-        const groups = (data.groups || []).map((g) => {
-          var header = (g.boat_type_code || '-') + ' · ' + g.kind_text;
-          if (g.coach_name) { header += ' · ' + g.coach_name; }
-          const names = (g.members || []).map((m) => m.actual_name || '');
-          if (g.coach_name) { names.push(g.coach_name); }
-          return { header: header, names: names, boatId: g.boat_id };
+        // 当日可能多个时段：逐时段取同场伙伴分组后合并（样式与规则完全一致）
+        const slots = data.slots || [];
+        return Promise.all(
+          slots.map((s) =>
+            api.slotMates(s.id).then((d) => ({ slot: s, groups: this.buildMateGroups(d) }))
+          )
+        );
+      })
+      .then((results) => {
+        var groups = [];
+        (results || []).forEach(function (r) {
+          r.groups.forEach(function (g) {
+            var g2 = { header: g.header, names: g.names };
+            if (results.length > 1) {
+              g2.header = r.slot.start_text + '-' + r.slot.end_text + ' · ' + g.header;
+            }
+            groups.push(g2);
+          });
         });
         this.setData({ dlgGroups: groups });
       })
