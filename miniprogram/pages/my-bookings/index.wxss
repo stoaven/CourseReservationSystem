@@ -215,3 +215,25 @@
   color: #9aa7b2;
   margin-left: 8rpx;
 }
+
+/* ── 同场伙伴：按艇分组 ── */
+.mate-group {
+  border-bottom: 1rpx solid #eef1f3;
+  padding: 12rpx 4rpx;
+}
+.mate-group:last-child {
+  border-bottom: 0;
+}
+.mate-group-header {
+  margin-bottom: 6rpx;
+}
+.mate-header-name {
+  font-size: 24rpx;
+  color: #5a6b7d;
+  font-weight: 600;
+}
+.mate-line {
+  font-size: 28rpx;
+  color: #1f2d3d;
+  padding: 4rpx 0;
+}

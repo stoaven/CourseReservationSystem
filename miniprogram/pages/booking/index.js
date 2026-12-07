@@ -55,6 +55,7 @@ Page({
     matesShow: false,
     matesText: '',
     matesList: [],
+    mateGroups: [],
     pendingSlotIndex: -1,
     pendingSelectable: false
   },
@@ -215,6 +216,21 @@ Page({
     if (pendingSelectable && index >= 0) this.selectSlot(index);
   },
 
+
+  /** 同场伙伴：按艇分组的行数据（每行最多 3 个名字，教练附后） */
+  buildMateGroups(data) {
+    const groups = data.groups || [];
+    return groups.map((g) => {
+      const names = (g.names || []).map((n) => n.nickname + (n.is_me ? "（我）" : ""));
+      if (g.coach_name) { names.push(g.coach_name); }
+      const lines = [];
+      for (var i = 0; i < names.length; i += 3) {
+        lines.push(names.slice(i, i + 3).join(" "));
+      }
+      return { header: g.boat_type_code + " · " + g.kind_text, lines: lines };
+    });
+  },
+
   noop() {},
 
   onSlotChange(e) {
@@ -232,7 +248,7 @@ Page({
         this.setData({
           matesShow: true,
           matesText: `${dateLabel} ${slot.start_text} - ${slot.end_text}`,
-          matesList: data.items || []
+          mateGroups: this.buildMateGroups(data)
         });
       })
       .catch(() => {
