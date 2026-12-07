@@ -13,7 +13,7 @@ Page({
     mateTimeText: '',
     mateGroups: [],
     mateCoachText: '',
-    mateCrewText: ''
+    mateCrewList: []
   },
 
   onShow() {
@@ -106,11 +106,11 @@ Page({
   buildMateGroups(data, boatId) {
     const groups = (data.groups || []).filter((g) => !boatId || g.boat_id === boatId);
     var coachText = '无';
-    var crewText = '';
+    var crewList = [];
     if (groups.length) {
       var g = groups[0];
       coachText = g.coach_name ? (g.coach_is_me ? '我' : g.coach_name) : '无';
-      const names = (g.names || []).map((n) => {
+      const crew = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
           text = n.is_captain ? '我*' : '我';
@@ -118,14 +118,14 @@ Page({
           var nick = n.nickname || n.name;
           text = n.is_captain ? nick + '*' : nick;
         }
-        if (n.seat_no) { text = '#' + n.seat_no + '·' + text; }
+        if (n.seat_no) { text = text + ' · #' + n.seat_no; }
         return { seat: Number(n.seat_no) || 0, text: text };
       });
-      // 按位次从大到小展示（无座位号的排最后）
-      names.sort((a, b) => b.seat - a.seat);
-      crewText = names.map((n) => n.text).join('  ');
+      // 按位次从大到小展示（无座位号的排最后），一行一个
+      crew.sort((a, b) => b.seat - a.seat);
+      crewList = crew;
     }
-    return { groups: groups, coachText: coachText, crewText: crewText };
+    return { groups: groups, coachText: coachText, crewList: crewList };
   },
 
     viewMates(e) {
@@ -143,7 +143,7 @@ Page({
           mateTimeText: timeText,
           mateGroups: info.groups,
           mateCoachText: info.coachText,
-          mateCrewText: info.crewText
+          mateCrewList: info.crewList
         });
       })
       .catch(() => {
@@ -153,7 +153,7 @@ Page({
           mateTimeText: timeText,
           mateGroups: [],
           mateCoachText: '无',
-          mateCrewText: ''
+          mateCrewList: []
         });
       });
   },

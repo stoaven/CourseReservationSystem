@@ -350,3 +350,16 @@
   margin-top: 10rpx;
   letter-spacing: 6rpx;
 }
+
+/* 船员行：一行一个（昵称 · #位次） */
+.mate-crew {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.mate-crew-line {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  line-height: 1.6;
+}

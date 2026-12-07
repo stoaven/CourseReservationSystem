@@ -48,7 +48,9 @@
       </view>
       <view class="mate-row">
         <text class="mate-label">船员</text>
-        <text class="mate-value">{{mateCrewText}}</text>
+        <view class="mate-crew">
+          <view wx:for="{{mateCrewList}}" wx:key="text" class="mate-crew-line">{{item.text}}</view>
+        </view>
       </view>
     </block>
     <view class="err-btn" bindtap="closeMates">知道了</view>
