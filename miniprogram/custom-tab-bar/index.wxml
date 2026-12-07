@@ -2,7 +2,7 @@
   <view
     wx:for="{{list}}"
     wx:key="pagePath"
-    class="tab-item {{selected === index ? 'on' : ''}}"
+    class="tab-item {{selected === index ? 'on' : ''}} {{noBook && item.pagePath === '/pages/booking/index' ? 'off' : ''}}"
     data-path="{{item.pagePath}}"
     data-index="{{index}}"
     bindtap="switchTab"

@@ -19,6 +19,13 @@ Page({
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 1 });
+      this.getTabBar().refreshRole();
+    }
+    // 无会员角色：去约课按钮置灰不可用
+    var m = getApp().globalData.member;
+    var canBook = !m || (m.role_bits & 1) !== 0;
+    if (this.data.canBook !== canBook) {
+      this.setData({ canBook: canBook });
     }
     if (!this.data.year) {
       const today = new Date();
@@ -183,6 +190,10 @@ Page({
 
   /** 去约课：带入选中内容——艇分组>时间段>仅日期（时间块与艇分组互斥） */
   goBooking() {
+    if (!this.data.canBook) {
+      wx.showToast({ title: '当前账号无会员权限，无法约课', icon: 'none' });
+      return;
+    }
     var sel = this.data.dlgSel;
     var tg = sel ? this.data.dlgTimeGroups[sel.ti] : null;
     var boat = sel && sel.type === 'boat' && tg && tg.boats ? tg.boats[sel.bi] : null;

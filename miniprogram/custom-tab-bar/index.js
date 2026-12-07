@@ -3,6 +3,7 @@ const { getToken } = require('../utils/request.js');
 
 Component({
   data: {
+    noBook: false,   // 当前账号无会员角色：约课 tab 置灰不可用
     modifyShow: false,
     modifyTarget: '',
     modifyIndex: 0,
@@ -24,6 +25,11 @@ Component({
   methods: {
     switchTab(e) {
       const { path, index } = e.currentTarget.dataset;
+      // 无会员角色：约课 tab 置灰不可用
+      if (path === '/pages/booking/index' && this.data.noBook) {
+        wx.showToast({ title: '当前账号无会员权限，无法约课', icon: 'none' });
+        return;
+      }
       const pages = getCurrentPages();
       const cur = pages[pages.length - 1];
       // 约课页处于修改预约状态：确认后退出修改并切换
@@ -82,8 +88,18 @@ Component({
       this.setData({ selected: this.data.modifyIndex });
     },
 
+    /** 同步角色状态：无会员角色时约课 tab 置灰（随各页 onShow 刷新） */
+    refreshRole() {
+      var m = getApp().globalData.member;
+      var noBook = !!(m && (m.role_bits & 1) === 0);
+      if (this.data.noBook !== noBook) {
+        this.setData({ noBook: noBook });
+      }
+    },
+
     /** 公告板/消息有未读时亮小红点（每个 tab 页 onShow 及已读动作后调用） */
     refreshBadge() {
+      this.refreshRole();
       if (!getToken()) {
         if (this.data.boardDot || this.data.msgDot) {
           this.setData({ boardDot: false, msgDot: false });

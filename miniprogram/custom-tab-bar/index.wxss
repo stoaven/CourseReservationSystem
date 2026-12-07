@@ -87,3 +87,8 @@
   background: #c0392b;
   color: #ffffff;
 }
+
+/* 无会员角色：约课 tab 置灰 */
+.tab-item.off {
+  opacity: 0.35;
+}

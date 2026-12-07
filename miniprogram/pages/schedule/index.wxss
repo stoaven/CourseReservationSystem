@@ -303,3 +303,8 @@
   background: #e8f0f6;
   border-radius: 10rpx;
 }
+
+/* 无会员角色：去约课按钮置灰 */
+.err-btn.btn-off {
+  opacity: 0.45;
+}
