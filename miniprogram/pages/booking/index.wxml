@@ -33,7 +33,7 @@
   <view class="card" wx:if="{{step === 2}}">
     <view class="card-title">选择艇号</view>
     <view wx:if="{{boats.length === 0}}" class="muted">该艇型暂无可约艇</view>
-    <view wx:for="{{boats}}" wx:key="boat_id" class="type type-flex {{index === boatIndex ? 'sel' : ''}} {{item.remaining_seats === 0 ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onShipTap">
+    <view wx:for="{{boats}}" wx:key="boat_id" class="type type-flex {{index === boatIndex ? 'sel' : ''}} {{item.remaining_seats === 0 && !item._own ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onShipTap">
       <view class="type-label">{{item.code}}</view>
       <text class="muted">{{item.remaining_seats === 0 ? '已满' : '余 ' + item.remaining_seats + ' 座'}}<text wx:if="{{item.nature === 'private'}}"> · 私教课用艇</text><text wx:if="{{item.is_me_captain}}"> · 我是艇长</text></text>
     </view>

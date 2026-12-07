@@ -389,7 +389,9 @@ Page({
   onShipTap(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.boats[index];
-    if (!item || item.remaining_seats === 0) {
+    if (!item) return;
+    // 编辑模式下自己所在的艇即使余 0 座也可选（自己的座位仍留给自己）
+    if (item.remaining_seats === 0 && !item._own) {
       wx.showToast({ title: '该艇已满', icon: 'none' });
       return;
     }
@@ -432,7 +434,10 @@ Page({
         var pfK = this._prefill;
         if (etS && etS.boat_id) {
           var bi = boats.findIndex((b) => b.boat_id === etS.boat_id);
-          if (bi >= 0) { boatIndex = bi; }
+          if (bi >= 0) {
+            boats[bi]._own = true;   // 编辑模式：自己所在的艇不按余座置灰（自己的座位留给自己）
+            boatIndex = bi;
+          }
         } else if (pfK && pfK.boat_code) {
           // 课表带入：按艇号默认选中（已满则退回默认规则）
           var bk = boats.findIndex((b) => b.code === pfK.boat_code);
