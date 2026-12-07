@@ -15,6 +15,8 @@ Page({
     matesText: '',
     matesList: [],
     mateGroups: [],
+    mateCoachText: '',
+    mateCrewText: '',
     // 左滑抽屉：当前滑开的预约 id（同页只开一个）
     swipeId: null
   },
@@ -29,42 +31,30 @@ Page({
 
 
   /** 同场伙伴：按艇分组的行数据（每行最多 3 个名字，教练附后） */
+  /** 同船伙伴：教练行 + 船员行文案（只取所点预约那条艇） */
   buildMateGroups(data, boatId) {
-    // 只展示所点预约那条艇的分组
     const groups = (data.groups || []).filter((g) => !boatId || g.boat_id === boatId);
-    return groups.map((g) => {
-      // 私教组：组头带教练名（自己是教练时显示「我」）；
-      // 教练位为座位编号（上船）时成员名单含教练
-      var coachLabel = g.coach_is_me ? "我" : g.coach_name;
-      var header = g.boat_type_code + " · " + g.kind_text;
-      var boards = false;
-      if (g.kind_text === "私教课" && coachLabel) {
-        header += " · " + coachLabel;
-        boards = g.coach_position !== "follow";
-      }
+    var coachText = '无';
+    var crewText = '';
+    if (groups.length) {
+      var g = groups[0];
+      coachText = g.coach_name ? (g.coach_is_me ? '我' : g.coach_name) : '无';
       const names = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
-          text = n.is_captain ? "我*" : "我";
+          text = n.is_captain ? '我*' : '我';
         } else {
           var nick = n.nickname || n.name;
-          text = n.is_captain ? nick + "*" : nick;
+          text = n.is_captain ? nick + '*' : nick;
         }
-        if (n.seat_no) { text = "#" + n.seat_no + "·" + text; }
+        if (n.seat_no) { text = '#' + n.seat_no + '·' + text; }
         return { seat: Number(n.seat_no) || 0, text: text };
       });
-      if (boards) {
-        // 教练上船：名单附教练并带其座位号（coach_position 即座位编号）
-        names.push({
-          seat: Number(g.coach_position) || 0,
-          text: "#" + g.coach_position + "·" + coachLabel
-        });
-      }
       // 按位次从大到小展示（无座位号的排最后）
       names.sort((a, b) => b.seat - a.seat);
-      // 名字不分行：单行流式排布，放不下自然换行
-      return { header: header, names: names };
-    });
+      crewText = names.map((n) => n.text).join('  ');
+    }
+    return { groups: groups, coachText: coachText, crewText: crewText };
   },
 
   fetchList() {
@@ -307,15 +297,18 @@ Page({
     api
       .slotMates(slotId)
       .then((data) => {
+        var info = this.buildMateGroups(data, boatId ? Number(boatId) : null);
         this.setData({
           matesShow: true,
           matesText: text,
-          mateGroups: this.buildMateGroups(data, boatId ? Number(boatId) : null)
+          mateGroups: info.groups,
+          mateCoachText: info.coachText,
+          mateCrewText: info.crewText
         });
       })
       .catch(() => {
         // 接口失败也一次性展示（空列表态）
-        this.setData({ matesShow: true, matesText: text, mateGroups: [] });
+        this.setData({ matesShow: true, matesText: text, mateGroups: [], mateCoachText: '无', mateCrewText: '' });
       });
   },
 

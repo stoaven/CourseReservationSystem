@@ -306,3 +306,26 @@
   /* 滑开时右缘直角，与抽屉左缘拼成一体 */
   border-radius: 16rpx 0 0 16rpx;
 }
+
+/* ── 同船伙伴：教练/船员 行样式（参考预约信息弹窗） ── */
+.mate-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #eef1f3;
+}
+.mate-label {
+  font-size: 27rpx;
+  color: #8a949c;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+.mate-value {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  text-align: right;
+  line-height: 1.5;
+  word-break: break-all;
+}
