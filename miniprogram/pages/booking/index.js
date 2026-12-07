@@ -70,7 +70,7 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 });
+      this.getTabBar().setData({ selected: 2 });
       this.getTabBar().refreshBadge();
     }
     // 我的约课「修改预约」跳转而来：进入编辑模式（回填预约内容）

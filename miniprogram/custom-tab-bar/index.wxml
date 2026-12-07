@@ -8,6 +8,6 @@
     bindtap="switchTab"
   >
     <text>{{item.text}}</text>
-    <view wx:if="{{(index === 0 && boardDot) || (index === 2 && msgDot)}}" class="tab-dot"></view>
+    <view wx:if="{{(item.pagePath === '/pages/board/index' && boardDot) || (item.pagePath === '/pages/messages/index' && msgDot)}}" class="tab-dot"></view>
   </view>
 </view>
