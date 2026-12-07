@@ -1,11 +1,11 @@
 const api = require('../../utils/api.js');
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位号'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位号', '我的位号'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位置', '我的位置'];
 // 加入已被认领的艇：形式/教练/教练位随艇长已定，跳过形式与教练位号步骤
-const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '我的位号'];
-const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择教练', '我的位号'];
+const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '我的位置'];
+const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择教练', '我的位置'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
@@ -720,9 +720,9 @@ Page({
       this.setData({ step: step + 1 });
       return;
     }
-    if (stepName === '教练位号') {
+    if (stepName === '教练位置') {
       if (positionIndex < 0) {
-        wx.showToast({ title: '请选择教练位号', icon: 'none' });
+        wx.showToast({ title: '请选择教练位置', icon: 'none' });
         return;
       }
       // 座位步骤：重新拉座位图，并把已选教练位号标记为占用
@@ -754,7 +754,7 @@ Page({
       return;
     }
     if (isPrivate && this.data.steps.length > 5 && (!coach || !position)) {
-      wx.showToast({ title: '请完成教练与位号选择', icon: 'none' });
+      wx.showToast({ title: '请完成教练与位置选择', icon: 'none' });
       return;
     }
 
