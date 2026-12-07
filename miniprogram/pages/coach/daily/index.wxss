@@ -1,102 +1,94 @@
-.picker {
-  background: #f2f5f7;
-  border-radius: 12rpx;
+/* ── 课表月历 ── */
+.cal-page {
   padding: 24rpx;
 }
-.row {
-  display: flex;
-  gap: 20rpx;
-  margin-top: 24rpx;
-}
-.half {
-  flex: 1;
-}
-.bk-head {
+.cal-header {
   display: flex;
   align-items: center;
-  margin-bottom: 12rpx;
+  justify-content: center;
+  gap: 40rpx;
+  margin-bottom: 20rpx;
 }
-.chk {
-  display: inline-block;
-  vertical-align: -1rpx;   /* 与姓名文字垂直居中对齐 */
-  width: 22rpx;
-  height: 22rpx;
-  text-align: center;
-  border: 3rpx solid #0f3d5c;
-  border-radius: 8rpx;
-  color: transparent;
-  font-size: 20rpx;
-  font-weight: 700;
-  margin-right: 10rpx;
-}
-.chk.on {
-  background: #0f3d5c;
-  color: #ffffff;
-}
-.bk-date {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #0f3d5c;
-  margin-right: 12rpx;
-}
-.status {
-  margin-left: auto;
-  font-size: 24rpx;
-  color: #8a949c;
-}
-.bk-line {
-  font-size: 26rpx;
-  color: #33475b;
-  margin-top: 8rpx;
-}
-.mt {
-  margin-top: 20rpx;
-}
-
-/* ── 按时段分块的预约列表 ── */
-.slot { margin-bottom: 20rpx; }
-.slot-head {
-  display: flex;
-  align-items: center;
-  padding-bottom: 14rpx;
-  border-bottom: 2rpx solid #f2f5f7;
-}
-.slot-time {
+.cal-month {
   font-size: 32rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f3d5c;
 }
-.slot-count {
-  font-size: 24rpx;
-  color: #8a949c;
-  margin-left: 14rpx;
+.cal-arrow {
+  font-size: 44rpx;
+  color: #0f3d5c;
+  padding: 0 20rpx;
+}
+.cal-week {
+  display: flex;
+}
+.cal-week-cell {
   flex: 1;
-}
-.mini-roll {
+  text-align: center;
   font-size: 24rpx;
-  color: #0f3d5c;
-  border: 2rpx solid #0f3d5c;
-  border-radius: 999rpx;
-  padding: 6rpx 22rpx;
+  color: #5a6b7d;
+  padding: 8rpx 0;
+}
+.cal-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cal-cell {
+  width: 14.28%;
+  min-height: 96rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #eef1f3;
+  padding: 8rpx 4rpx;
+  text-align: center;
+}
+.cal-out {
+  background: #fafbfc;
+}
+.cal-today {
+  background: #eaf3f8;
+}
+.cal-sel {
+  background: #0f3d5c;
+}
+.cal-sel .cal-day,
+.cal-sel .cal-info {
+  color: #fff;
+}
+.cal-day {
+  font-size: 28rpx;
+  color: #1f2d3d;
+}
+.cal-info {
+  font-size: 20rpx;
+  color: #c0392b;
+  margin-top: 4rpx;
+}
+
+/* ── 当日预约弹窗：按艇分组（家族样式复用 err-*） ── */
+.mate-group {
+  border-bottom: 1rpx solid #eef1f3;
+  padding: 12rpx 4rpx;
+}
+.mate-group:last-child {
+  border-bottom: 0;
+}
+.mate-group-header {
+  margin-bottom: 6rpx;
+}
+.mate-header-name {
+  font-size: 24rpx;
+  color: #5a6b7d;
   font-weight: 600;
 }
-.slot-empty {
-  padding: 26rpx 0 10rpx;
-  text-align: center;
-  color: #8a949c;
-  font-size: 26rpx;
-}
-.brow {
+.mate-names {
   display: flex;
-  align-items: center;
-  padding: 20rpx 0;
-  border-bottom: 2rpx solid #f7f9fa;
+  flex-wrap: wrap;
 }
-.brow:last-child { border-bottom: 0; padding-bottom: 6rpx; }
-.bmain { flex: 1; margin-left: 4rpx; }
-.bname { font-size: 29rpx; color: #1f2d3d; font-weight: 600; }
-.bmeta { font-size: 24rpx; color: #8a949c; margin-top: 6rpx; }
-
-.slot-head-active { opacity: 0.55; }
-
-.brow-active { background: #f2f7fa; }
+.mate-name {
+  margin-right: 20rpx;
+  font-size: 28rpx;
+  color: #1f2d3d;
+}
+.mates-empty {
+  padding: 20rpx 0;
+}
