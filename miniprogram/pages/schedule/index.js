@@ -11,7 +11,9 @@ Page({
     // 弹窗：当日预约（按艇分组）
     dlgShow: false,
     dlgDate: '',
-    dlgGroups: []
+    dlgGroups: [],
+    // 弹窗内选中的艇分组 {ti, bi}：去约课时带入其预约信息
+    dlgSel: null
   },
 
   onShow() {
@@ -102,7 +104,7 @@ Page({
   onDayTap(e) {
     const cell = this.data.cells[Number(e.currentTarget.dataset.index)];
     if (!cell || !cell.inMonth) return;
-    this.setData({ dlgShow: true, dlgDate: cell.date, dlgTimeGroups: [] });
+    this.setData({ dlgShow: true, dlgDate: cell.date, dlgTimeGroups: [], dlgSel: null });
     // 服务端返回按（时段×艇）的分组；前端按时间归组：时间标题下逐艇展示
     api
       .scheduleDaily({ date: cell.date })
@@ -119,7 +121,18 @@ Page({
             map[t] = tgroups.length;
             tgroups.push({ start: parts[0] || '', end: parts[1] || '', boats: [] });
           }
-          tgroups[map[t]].boats.push({ header: boatHeader, names: names });
+          tgroups[map[t]].boats.push({
+            header: boatHeader,
+            names: names,
+            // 选中后「去约课」带入：日期/时段/艇型/艇号/形式
+            prefill: {
+              date: cell.date,
+              time_slot_id: g.slot_id,
+              boat_type_code: g.boat_type_code,
+              boat_code: g.boat_code,
+              nature: g.kind_text === '私教课' ? 'private' : 'free'
+            }
+          });
         });
         this.setData({ dlgTimeGroups: tgroups });
       })
@@ -128,12 +141,30 @@ Page({
       });
   },
 
+  /** 点选艇分组：再次点击取消选中 */
+  onBoatTap(e) {
+    var ti = Number(e.currentTarget.dataset.ti);
+    var bi = Number(e.currentTarget.dataset.bi);
+    var sel = this.data.dlgSel;
+    this.setData({
+      dlgSel: sel && sel.ti === ti && sel.bi === bi ? null : { ti: ti, bi: bi }
+    });
+  },
+
   closeDlg() {
     this.setData({ dlgShow: false });
   },
 
-  /** 去约课：关闭弹窗并切换到约课页 */
+  /** 去约课：选中过艇分组时把其预约信息带入约课流程做默认选择 */
   goBooking() {
+    var sel = this.data.dlgSel;
+    if (sel) {
+      var tg = this.data.dlgTimeGroups[sel.ti];
+      var boat = tg && tg.boats ? tg.boats[sel.bi] : null;
+      if (boat && boat.prefill) {
+        getApp().globalData.bookingPrefill = boat.prefill;
+      }
+    }
     this.setData({ dlgShow: false });
     wx.switchTab({ url: '/pages/booking/index' });
   },

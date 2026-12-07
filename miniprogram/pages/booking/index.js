@@ -76,6 +76,13 @@ Page({
       this.enterEditMode(editTask);
       return;
     }
+    // 课表弹窗「去约课」带入：按选中艇分组预选时段/艇型/艇号/形式
+    var prefill = getApp().globalData.bookingPrefill;
+    if (prefill) {
+      getApp().globalData.bookingPrefill = null;
+      this.applyPrefill(prefill);
+      return;
+    }
     // 编辑模式保持不变（退出仅在修改成功后），避免 onShow 二次触发误清编辑任务
     // 从其他页（我的约课取消、后台改动等）切回时刷新时段的冲突与余量状态
     if (!this._editMode && this._slotsInited) {
@@ -129,6 +136,29 @@ Page({
     this.buildDates();
   },
 
+  /** 课表带入预选（非编辑模式）：日期/时段/艇型/艇号/形式按带入信息默认选择 */
+  applyPrefill(p) {
+    this._editMode = false;
+    this._editTask = null;
+    this._prefill = p;
+    const steps = p.nature === 'private' ? PRIVATE_STEPS : FREE_STEPS;
+    this.setData({
+      editBookingId: null,
+      step: 0,
+      slotIndex: -1,
+      boatTypeIndex: -1,
+      boatIndex: -1,
+      seatIndex: -1,
+      positionIndex: -1,
+      coachIndex: -1,
+      typeIndex: p.nature === 'private' ? 1 : 0,
+      steps
+    });
+    this.buildDates(p.date);
+    // 按带入日期拉时段，后续链路（fetchSlots/refreshBoatTypes/fetchBoats）逐级回填
+    this.fetchDateAvailability();
+  },
+
   /** 当前编辑任务：非编辑模式返回 null（回调里安全判空） */
   editTask() {
     return this._editMode ? this._editTask : null;
@@ -168,6 +198,11 @@ Page({
           var want = openDays.findIndex((d) => d.value === etD.date);
           if (want >= 0) { dateIdx = want; }
         }
+        var pfD = this._prefill;
+        if (!etD && pfD && pfD.date) {
+          var wantP = openDays.findIndex((d) => d.value === pfD.date);
+          if (wantP >= 0) { dateIdx = wantP; }
+        }
         this.setData({ dates: openDays, dateIndex: dateIdx });
         this._slotsInited = true;   // 首次初始化完成后，onShow 才接管刷新
         this.fetchSlots();
@@ -199,6 +234,16 @@ Page({
           var at = slots.findIndex((s) => s.id === etS.time_slot_id);
           this.setData({ slots, slotIndex: at });
         } else {
+          // 课表带入：按带入时段默认选中（该时段已有自己的预约即冲突，退回默认）
+          var pfS = this._prefill;
+          if (pfS && pfS.time_slot_id) {
+            var atP = slots.findIndex((s) => s.id === pfS.time_slot_id && !s.conflict);
+            if (atP >= 0) {
+              this.setData({ slots, slotIndex: atP });
+              this.refreshBoatTypes();
+              return;
+            }
+          }
           // 静默刷新：保留当前选中（时段仍存在且无冲突），避免 tab 切换闪帧
           var keep = -1;
           if (preserve && this.data.slotIndex >= 0 && this.data.slots[this.data.slotIndex]) {
@@ -337,9 +382,15 @@ Page({
         const boats = data.items || [];
         let boatIndex = -1;
         var etS = this.editTask();
+        var pfK = this._prefill;
         if (etS && etS.boat_id) {
           var bi = boats.findIndex((b) => b.boat_id === etS.boat_id);
           if (bi >= 0) { boatIndex = bi; }
+        } else if (pfK && pfK.boat_code) {
+          // 课表带入：按艇号默认选中（已满则退回默认规则）
+          var bk = boats.findIndex((b) => b.code === pfK.boat_code);
+          if (bk >= 0 && boats[bk].remaining_seats > 0) { boatIndex = bk; }
+          this._prefill = null;   // 链路末端：用完即清，不影响后续手动选择
         } else {
           // 默认选中第一个有余座的艇
           for (var i = 0; i < boats.length; i++) {
@@ -499,17 +550,22 @@ Page({
         items.forEach((t) => { t.sold_out = t.remaining <= 0; });
         let boatTypeIndex = -1;
         var etB = this.editTask();
+        var pfB = this._prefill;
         if (etB && etB.boat_type_id) {
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
           if (bi >= 0) { boatTypeIndex = bi; }
+        } else if (pfB && pfB.boat_type_code) {
+          // 课表带入：按艇型代码默认选中
+          var pi = items.findIndex((t) => t.code === pfB.boat_type_code && !t.sold_out);
+          if (pi >= 0) { boatTypeIndex = pi; }
         } else {
           const idx = items.findIndex((t) => t.code === DEFAULT_BOAT_TYPE_CODE);
           if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
         }
         this.setData({ boatTypes: items, boatTypeIndex });
-        // 编辑模式：选中预约的艇型后链到艇号回填
+        // 编辑模式/课表带入：选中艇型后链到艇号回填
         var etC = this.editTask();
-        if (etC && etC.boat_type_id && boatTypeIndex >= 0) {
+        if (boatTypeIndex >= 0 && ((etC && etC.boat_type_id) || (pfB && pfB.boat_type_code))) {
           this.fetchBoats();
         }
       })

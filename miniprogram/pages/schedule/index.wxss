@@ -187,6 +187,13 @@
   color: #5a6b7d;
   margin-bottom: 4rpx;
 }
+/* 选中态：将被带入约课流程的艇分组 */
+.dlg-boat-sel {
+  background: #e8f0f6;
+  border-radius: 10rpx;
+  padding: 8rpx 12rpx;
+  margin: -8rpx -12rpx -4rpx;
+}
 
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 .dlg-time-group {
@@ -235,4 +242,11 @@
   font-size: 24rpx;
   color: #5a6b7d;
   margin-bottom: 4rpx;
+}
+/* 选中态：将被带入约课流程的艇分组 */
+.dlg-boat-sel {
+  background: #e8f0f6;
+  border-radius: 10rpx;
+  padding: 8rpx 12rpx;
+  margin: -8rpx -12rpx -4rpx;
 }

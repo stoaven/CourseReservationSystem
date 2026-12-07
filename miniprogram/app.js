@@ -7,7 +7,10 @@ App({
 
   globalData: {
     member: null,
-    isCoach: false
+    isCoach: false,
+    // 课表弹窗「去约课」带入的预选信息：
+    // {date, time_slot_id, boat_type_code, boat_code, nature}
+    bookingPrefill: null
   },
 
   onLaunch() {
