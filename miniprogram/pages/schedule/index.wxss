@@ -105,6 +105,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-bottom: 60rpx;   /* 整体上移 30px */
 }
 .err-card {
   width: 620rpx;
