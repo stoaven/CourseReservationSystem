@@ -662,7 +662,7 @@ Page({
       { label: '形式', value: type.label }
     ];
 if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
-    rows2.push({ label: '艇型', value: `${boatType.name}（${boatType.code}）` });
+    rows2.push({ label: '艇型', value: `${boatType.name} · ${boatType.code}` });
     const detail = {
       dateText: `${slot.date} 周${week}`,
       timeText: `${slot.start_text} - ${slot.end_text}`,
