@@ -222,10 +222,13 @@ Page({
     const groups = data.groups || [];
     return groups.map((g) => {
       const names = (g.names || []).map((n) => {
-        var text = n.is_me ? "我" : (n.nickname || n.name);
-        // 艇长：姓名（昵称）标注，不加粗
-        if (n.is_captain && n.nickname && n.nickname !== n.name) {
-          text = (n.is_me ? "我" : n.name) + "（" + n.nickname + "）";
+        var text;
+        if (n.is_captain && n.is_me) {
+          text = "（我）";
+        } else if (n.is_me) {
+          text = "我";
+        } else {
+          text = n.nickname || n.name;
         }
         return { text: text, bold: false };
       });
