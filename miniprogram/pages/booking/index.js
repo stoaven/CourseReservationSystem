@@ -424,8 +424,8 @@ Page({
 
   fetchCoaches() {
     const slot = this.currentSlot();
-    if (!slot) return;
-    api
+    if (!slot) return Promise.resolve();
+    return api
       .coaches(slot.id)
       .then((data) => {
         const coaches = data.items || [];
@@ -560,8 +560,9 @@ Page({
         return;
       }
       if (type.key === 'private') {
-        this.fetchCoaches();
-        this.setData({ step: step + 1 });
+        this.fetchCoaches()
+          .then(() => this.setData({ step: step + 1 }))
+          .catch(() => this.setData({ step: step + 1 }));
       } else {
         this.fetchSeatMap()
           .then(() => this.setData({ step: step + 1 }))
