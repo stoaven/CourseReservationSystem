@@ -53,10 +53,10 @@ Page({
       const crew = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
-          text = n.is_captain ? '[*我]' : '我';
+          text = n.is_captain ? '*我' : '我';
         } else {
           var nick = n.nickname || n.name;
-          text = n.is_captain ? '[*' + nick + ']' : nick;
+          text = n.is_captain ? '*' + nick : nick;
         }
         if (n.seat_no) { text = text + ' · ' + seatLabel(n.seat_no, g.boat_type_code); }
         return { seat: Number(n.seat_no) || 0, text: text };

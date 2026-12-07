@@ -26,7 +26,7 @@ def schedule_daily(
     """某日的全部预约（课表，对所有登录用户可见）。
 
     groups 为按（时段×艇）分组的成品展示视图：名字按查看者上下文渲染
-    （自己=我、自己兼艇长=[*我]、他人=昵称、他人兼艇长=[*昵称]、按位次降序），
+    （自己=我、自己兼艇长=*我、他人=昵称、他人兼艇长=*昵称、按位次降序），
     私教组组头带教练名，教练上船时进名单，跟船不进。
     """
     slots = scheduling_service.list_slots(db, date)
@@ -90,9 +90,9 @@ def schedule_daily(
                     who = nickname
             is_cap = bool(cap is not None and cap.id == b.id)
             if b.actual_user_id == member.id:
-                text = "[*我]" if is_cap else "我"
+                text = "*我" if is_cap else "我"
             else:
-                text = ("[*" + nickname + "]") if is_cap else nickname
+                text = ("*" + nickname) if is_cap else nickname
             g["names"].append({"text": text, "seat_no": b.seat_no})
             if b.actual_user_id is not None:
                 g["member_ids"].add(b.actual_user_id)
