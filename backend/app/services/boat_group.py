@@ -110,7 +110,12 @@ def group_info(db: Session, slot_id: int, boat_id: int) -> dict:
     )
     position = state.coach_position if state else None
     seats = len(members)
-    if nature == NATURE_PRIVATE and position not in (None, POSITION_FOLLOW):
+    if (
+        nature == NATURE_PRIVATE
+        and position not in (None, POSITION_FOLLOW)
+        # 教练兼本艇成员时同一座位，不重复计数
+        and coach_id not in {m.actual_user_id for m in members}
+    ):
         seats += 1
     return {
         "nature": nature,
