@@ -107,7 +107,8 @@
   justify-content: center;
   padding-bottom: 120rpx;   /* 整体上移 60px */
 }
-/* 弹窗：标题与按钮固定，中间内容滚动（最高占屏 2/3） */
+/* 弹窗：标题与按钮固定，中间内容滚动（最高占屏 2/3）。
+   scroll-view 必须显式高度（不吃 flex 弹性），否则内容会穿到按钮底下 */
 .err-card {
   width: 620rpx;
   background: #ffffff;
@@ -115,14 +116,10 @@
   padding: 40rpx 36rpx 32rpx;
   max-height: 66vh;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
 }
 .dlg-scroll {
-  flex: 1;
-  min-height: 0;
-  max-height: calc(66vh - 180rpx);   /* 减去标题与按钮的固定高度 */
+  height: calc(66vh - 241rpx);   /* 66vh 减去上下内边距、标题、按钮 */
 }
 .dlg-scroll-pad {
   height: 12rpx;
