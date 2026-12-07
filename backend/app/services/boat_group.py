@@ -291,6 +291,27 @@ def _notify_members(
 # ---------------------------------------------------------------------------
 # 形式转化（仅艇长；双向整组生效）
 # ---------------------------------------------------------------------------
+def change_coach(db: Session, booking: Booking, coach_id: int) -> None:
+    """艇长更换本艇教练（私教组；整组生效：状态行 + 全组预约）。
+
+    教练位号保持不变：位号是座位编号时新教练占同一座位，跟船仍跟船。
+    """
+    coach = db.get(Member, coach_id)
+    if coach is None or not coach.is_coach:
+        raise NotFound("教练不存在")
+    if coach_boat_conflict(
+        db, booking.time_slot_id, coach_id, exclude_boat_id=booking.boat_id
+    ):
+        raise Conflict("该教练在此时段已带另一条艇，请选择其他教练或时段")
+    state = get_state(db, booking.time_slot_id, booking.boat_id)
+    if state is None or state.nature != NATURE_PRIVATE:
+        raise Conflict("该艇不是私教课用艇，无需更换教练")
+    state.coach_id = coach_id
+    for m in active_members(db, booking.time_slot_id, booking.boat_id):
+        m.coach_id = coach_id
+    db.flush()
+
+
 def convert_nature(
     db: Session,
     actor: Booking,

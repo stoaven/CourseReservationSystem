@@ -515,7 +515,8 @@ Page({
           seatIndex,
           boatNature: seatMap.nature,
           isMeCaptain: !!seatMap.is_me_captain,
-          coachLocked: seatMap.nature === 'private',
+          // 私教艇锁定教练——仅对非艇长；艇长可整组更换教练
+          coachLocked: seatMap.nature === 'private' && !seatMap.is_me_captain,
           // 私教课用艇：形式默认锁定为私教课
           typeIndex: seatMap.nature === 'private' ? 1 : this.data.typeIndex,
         });

@@ -581,6 +581,9 @@ def modify_booking(
         db.refresh(booking)
         if seat_no is not None and seat_no != booking.seat_no:
             _change_own_seat(db, booking, seat_no)
+        # 迁移随组携带教练；艇长同时指定了新教练则再整组更换
+        if coach_id is not None and coach_id != booking.coach_id:
+            boat_group.change_coach(db, booking, coach_id)
         booking.status = STATUS_BOOKED
         booking.checked_in_by = None
         booking.checked_in_at = None
@@ -590,6 +593,10 @@ def modify_booking(
     # ---- 4) 同艇内换座（艇长与非艇长都可；只动自己）----
     if seat_no is not None and seat_no != booking.seat_no:
         _change_own_seat(db, booking, seat_no)
+
+    # ---- 5) 教练更换（艇长；同艇同时段，整组生效）----
+    if coach_id is not None and coach_id != booking.coach_id:
+        boat_group.change_coach(db, booking, coach_id)
 
     # 教练调整/点名属于旧安排：修改后回到「已预约」，待新时段再次点名
     booking.status = STATUS_BOOKED
