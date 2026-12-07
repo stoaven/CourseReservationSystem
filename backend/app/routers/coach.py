@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import Conflict, NotFound, ok
 from app.models import Boat, BoatType, BoatUnavailability, Booking, Member, TimeSlot
-from app.security.auth import current_coach
+from app.security.auth import current_coach, current_member
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
 
@@ -43,9 +43,9 @@ class AvailabilityRequest(BaseModel):
 def daily_list(
     date: dt.date = Query(...),
     db: Session = Depends(get_db),
-    coach: Member = Depends(current_coach),
+    member: Member = Depends(current_member),
 ):
-    """某日的全部预约（自由训练与私教），可按类型与艇型筛选。"""
+    """某日的全部预约（课表，对所有登录用户可见）。"""
     slots = scheduling_service.list_slots(db, date)
     items = []
     groups = []

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
-from app.errors import Unauthorized
+from app.errors import Forbidden, Unauthorized
 from app.models import Member
 
 TOKEN_TTL_SECONDS = 30 * 24 * 3600
@@ -77,16 +77,16 @@ def current_member(
 
 
 def current_coach(member: Member = Depends(current_member)) -> Member:
-    """当前登录教练。"""
+    """当前登录教练。角色不符用 403（前端不清登录态，仅提示）。"""
     if not member.is_coach:
-        raise Unauthorized("当前账号不是教练")
+        raise Forbidden("当前账号不是教练")
     return member
 
 
 def current_staff(member: Member = Depends(current_member)) -> Member:
     """当前登录管理员（ROLE_ADMIN 位）。"""
     if not member.is_admin:
-        raise Unauthorized("没有管理端权限")
+        raise Forbidden("没有管理端权限")
     return member
 
 

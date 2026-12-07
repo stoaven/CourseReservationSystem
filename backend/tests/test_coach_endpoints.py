@@ -151,13 +151,14 @@ def test_daily_list_shows_coach_name_for_private_booking(client, club):
     assert items[free.id]["coach_name"] is None
 
 
-def test_daily_list_requires_coach_identity(client, club):
-    """普通会员不能进入教练端。"""
+def test_daily_list_visible_to_all_members(client, club):
+    """课表对所有人可见：普通会员也能查看每日预约。"""
     member = _member(club["db"], name="张三", phone="13800000001")
     resp = client.get(
         f"/api/coach/daily?date={YESTERDAY.isoformat()}", headers=_auth(member)
     )
-    assert resp.status_code == 401
+    assert resp.status_code == 200
+    assert "items" in resp.json()["data"]
 
 
 # ---------------------------------------------------------------- 7.2 点名页
@@ -285,7 +286,7 @@ def test_member_cannot_checkin(client, club):
         headers=_auth(member),
         json={"status": "attended"},
     )
-    assert resp.status_code in (401, 403)
+    assert resp.status_code == 403
 
     db.refresh(booking)
     assert booking.status == "booked"
