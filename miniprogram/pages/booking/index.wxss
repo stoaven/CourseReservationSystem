@@ -236,11 +236,11 @@
 /* ── 与自己已有预约冲突的时段：置灰不可选 ── */
 .slot.disabled {
   opacity: 1;                 /* 关掉整体淡化 */
-  background: #f2f5f7;        /* 灰底 */
+  background: #e3e9ee;        /* 与默认底色区分的灰底 */
   color: #9aa7b0;             /* 灰字 */
   border-color: #d5dde3;
 }
-.slot.disabled .slot-time { text-decoration: line-through; }
+.slot.disabled text { text-decoration: line-through; }
 
 /* ── 日期选择弹窗 ── */
 .err-mask {
