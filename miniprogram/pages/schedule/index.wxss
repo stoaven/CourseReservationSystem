@@ -162,12 +162,17 @@
 }
 
 /* ── 弹窗：按时间分组，组内逐艇 ── */
-/* 上午/下午分段标签 */
+/* 上午/下午分段标签：蓝色胶囊 */
 .dlg-half {
+  display: block;
+  width: fit-content;
+  background: #e3edf5;
+  color: #0f3d5c;
+  border-radius: 999rpx;
+  padding: 4rpx 20rpx;
   font-size: 24rpx;
   font-weight: 600;
-  color: #5a6b7d;
-  padding: 4rpx 0 2rpx;
+  margin-bottom: 8rpx;
 }
 .dlg-time-group {
   border-bottom: 1rpx solid #eef1f3;
