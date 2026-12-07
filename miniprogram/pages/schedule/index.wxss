@@ -66,13 +66,16 @@
 /* 上午/下午统计胶囊：蓝色系=上午，橙色系=下午 */
 .cal-pill {
   display: block;
-  width: fit-content;
-  margin: 4rpx auto 0;
-  padding: 2rpx 10rpx;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4rpx 0 0;
+  padding: 2rpx 6rpx;
   border-radius: 999rpx;
   font-size: 20rpx;
   line-height: 1.4;
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
 }
 .cal-am {
   background: #e3edf5;
