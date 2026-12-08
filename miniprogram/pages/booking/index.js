@@ -525,8 +525,23 @@ Page({
   // 拉取座位图（step 3 数据），编辑模式回填座位/形式/教练/位号
   fetchSeatMap() {
     const slot = this.currentSlot();
-    const boat = this.data.boats[this.data.boatIndex];
-    if (!slot || !boat) return Promise.resolve();
+    var boat = this.data.boats[this.data.boatIndex];
+    if (!slot) return Promise.resolve();
+    if (!boat) {
+      // 艇号索引缺失（流程边界残留）：按当前艇型补拉并默认选艇后再取座位图
+      var bt = this.data.boatTypes[this.data.boatTypeIndex];
+      if (!bt) return Promise.resolve();
+      return api.boats(slot.id, bt.id).then((d) => {
+        const boats = d.items || [];
+        var idx = -1;
+        for (var i = 0; i < boats.length; i++) {
+          if (boats[i].remaining_seats > 0) { idx = i; break; }
+        }
+        this.setData({ boats: boats, boatIndex: idx });
+        if (idx < 0) return Promise.resolve();
+        return this.fetchSeatMap();
+      });
+    }
     return api
       .boatSeats(slot.id, boat.boat_id)
       .then((data) => {
