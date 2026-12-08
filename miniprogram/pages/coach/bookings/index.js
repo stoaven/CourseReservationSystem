@@ -1,5 +1,5 @@
 const api = require('../../../utils/api.js');
-const seatLabel = require('../../utils/seat.js').seatLabel;
+const seatLabel = require('../../../utils/seat.js').seatLabel;
 
 Page({
   data: {
