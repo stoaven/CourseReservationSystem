@@ -55,7 +55,7 @@ Page({
         var cname = g.coach_is_me ? '我' : g.coach_name;
         if (g.coach_position) {
           cname += ' · ' + (String(g.coach_position) === 'follow'
-            ? '跟船' : seatLabel(g.coach_position, g.boat_type_code));
+            ? 'F' : seatLabel(g.coach_position, g.boat_type_code));
         }
         coachText = cname;
       } else {
