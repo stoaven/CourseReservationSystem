@@ -947,6 +947,11 @@ Page({
       seat_no: seat.seat_no,
       kind: type.key
     };
+    // 艇长勾选成员修改：只迁移勾选的成员（否则后端按整组校验与迁移）
+    const etSub = this.editTask();
+    if (etSub && etSub.memberBookingIds && etSub.memberBookingIds.length) {
+      payload.member_booking_ids = etSub.memberBookingIds;
+    }
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
       if (this.data.boatNature === 'private') {
