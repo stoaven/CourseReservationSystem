@@ -88,6 +88,10 @@
   bottom: 0;
   background: rgba(15, 61, 92, 0.5);
   z-index: 120;
+}
+/* 取消流程弹窗（船员勾选/不可取消提示/取消确认）压在训练详情弹窗之上 */
+.err-mask-top {
+  z-index: 150;
   display: flex;
   align-items: center;
   justify-content: center;
