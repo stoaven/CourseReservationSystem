@@ -394,7 +394,7 @@
   font-weight: 600;
 }
 .seat-name-ghost .seat-name-text {
-  color: #7a8a99;
+  color: #0f3d5c;
 }
 .seat-drag-ico {
   font-size: 22rpx;
