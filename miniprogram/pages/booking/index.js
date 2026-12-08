@@ -1283,7 +1283,7 @@ Page({
       if (this.data.boatNature === 'private' && !etSub) {
         // 加入已有私教组：教练位是组的既定属性，不随加入者选择
         payload.coach_position = this.data.seatMap.coach_position || 'follow';
-      } else if (this._coachIsSelf) {
+      } else if (this._coachIsSelf && seat) {
         // 教练兼学员：教练位=自己的座位
         payload.coach_position = String(seat.seat_no);
       } else {
@@ -1297,8 +1297,10 @@ Page({
     const week = '日一二三四五六'[new Date(`${slot.date}T00:00:00`).getDay()];
     var rows2 = [
       {
-        label: '艇号·座位',
-        value: `${boat.code} · ${seatLabel(seat.seat_no, boatType.code)}`
+        label: '艇号',
+        value: seat
+          ? `${boat.code} · ${seatLabel(seat.seat_no, boatType.code)}`
+          : boat.code
       },
       { label: '形式', value: type.label }
     ];
