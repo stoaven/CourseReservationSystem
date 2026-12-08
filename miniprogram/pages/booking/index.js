@@ -381,9 +381,9 @@ Page({
       this.setData({ typeIndex: index });
       return;
     }
-    // 修改预约不改变训练形式：自由训练依旧改为自由训练，私教课不可选
-    if (this._editMode && type.key === 'private') {
-      this.showHint('修改预约不可改变训练形式，请重新预约。');
+    // 修改预约不改变训练形式：编辑自由组时私教课不可选（私教组选私教课为当前形式，放行）
+    if (this._editMode && type.key === 'private' && this.data.boatNature !== 'private') {
+      this.showHint('修改预约不改变训练形式，请重新预约。');
       return;
     }
     // 自由艇转私教仅艇长可发起
