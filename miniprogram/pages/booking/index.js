@@ -579,8 +579,14 @@ Page({
         var etS2 = this.editTask();
         if (etS2 && etS2.seat_no) {
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
-          // 自己原座位号在新艇上映射后留给本人（空座）：预选
-          if (si >= 0 && !seats[si].occupied) { seatIndex = si; }
+          // 同艇编辑：自己的座位即使显示为占用（占用者是自己）也预选；
+          // 换艇时原座位号被他人占用则不预选，走默认（最大可选空座）
+          if (
+            si >= 0 &&
+            (!seats[si].occupied || (boat && etS2.boat_id === boat.boat_id))
+          ) {
+            seatIndex = si;
+          }
         }
         if (seatIndex < 0) {
           // 默认选中最大可选座位（从后往前找第一个空座）
