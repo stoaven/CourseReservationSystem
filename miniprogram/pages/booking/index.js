@@ -586,6 +586,11 @@ Page({
             (!seats[si].occupied || (boat && etS2.boat_id === boat.boat_id))
           ) {
             seatIndex = si;
+            // 同艇编辑：自己的座位不按占用置灰（占用者就是本人）
+            if (seats[si].occupied) {
+              seats[si].occupied = false;
+              seats[si].occupant = '';
+            }
           }
         }
         if (seatIndex < 0) {
