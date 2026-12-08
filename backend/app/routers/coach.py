@@ -128,6 +128,11 @@ def rollcall(
                 "booked_by_name": booked_by.name if booked_by else None,
                 "is_proxy": b.is_proxy,
                 "seat_no": b.seat_no,
+                "seat_label": (
+                    "+"
+                    if (bt and bt.code == "8+" and b.seat_no == 9)
+                    else (str(b.seat_no) if b.seat_no is not None else None)
+                ),
                 "status": b.status,
                 "status_text": booking_service._status_text(b.status),
             }
