@@ -526,18 +526,21 @@ Page({
     var canArrange = !!(et && et.captain);
 
     if (d.who === 'coach') {
-      // 教练名字牌：跟船位=跟船；空座=占该座；占用座位/成员/自己=拒绝
+      // 教练名字牌：跟船位=跟船；空座=占该座；学员已选座位/占用座位/成员=拒绝
+      if (hint === this.data.seatIndex) {
+        this.showHint('教练不能占用学员已选的座位');
+        this.setData(patch);
+        return;
+      }
       if (to.isFollow) {
-        from.coachChip = false;
-        if (!from.isFollow) { from.occupied = false; from.occupant = ''; }
+        from.coachChip = false; from.occupied = false; from.occupant = '';
         to.occupied = true; to.occupant = d.name; to.coachChip = true;
         this._pendingCoachSeat = 'follow';
         this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
-      if (to.occupied || to.ghost || to.isFollow) { this.setData(patch); return; }
-      from.coachChip = false;
-      if (!from.isFollow) { from.occupied = false; from.occupant = ''; }
+      if (to.occupied || to.ghost) { this.setData(patch); return; }
+      from.coachChip = false; from.occupied = false; from.occupant = '';
       to.occupied = true; to.occupant = d.name; to.coachChip = true;
       this._pendingCoachSeat = String(to.seat_no);
       this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
@@ -859,8 +862,12 @@ Page({
           }
         }
         // 教练名字牌是否可拖：教练兼学员锁定；加入已确立私教组是组的既定属性；
-        // 新预约与艇长编辑可拖
-        var coachDraggable = !!coachName && !seatLocked &&
+        // 新预约与艇长编辑可拖；1x 唯一座位留给学员，教练锁定跟船
+        var numericSeats = 0;
+        for (var n1 = 0; n1 < seats.length; n1++) {
+          if (!seats[n1].isFollow) { numericSeats++; }
+        }
+        var coachDraggable = !!coachName && !seatLocked && numericSeats > 1 &&
           this.data.boatNature !== 'private' && (!etP || etP.captain === true);
         this.setData({
           seatMap,
