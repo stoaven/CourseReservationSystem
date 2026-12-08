@@ -78,7 +78,7 @@
   <view wx:if="{{cfmShow}}" class="err-mask err-mask-top" catchtap="cfmCancel">
     <view class="err-card" catchtap="noop">
       <view class="err-title">取消预约</view>
-      <view class="err-msg">确定取消「{{cfmTitle}}」的训练吗？要不还是再想想。</view>
+      <view class="err-msg">确定取消「{{cfmTitle}}」的训练吗？</view>
       <view class="cfm-row">
         <view class="cfm-btn cfm-no" bindtap="cfmCancel">再想想</view>
         <view class="cfm-btn cfm-yes" bindtap="cfmConfirm">确认取消</view>
