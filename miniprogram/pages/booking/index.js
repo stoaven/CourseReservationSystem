@@ -981,9 +981,11 @@ Page({
         let coachIndex = -1;
         var etC = this.editTask();
         if (etC && etC.coach_id) {
+          // 回填原教练：须在目标时段仍可选（如已带另一条艇则置灰，改默认第一个可用教练）
           var ci = coaches.findIndex((c) => c.id === etC.coach_id);
-          if (ci >= 0) { coachIndex = ci; }
-        } else {
+          if (ci >= 0 && coaches[ci].available !== false) { coachIndex = ci; }
+        }
+        if (coachIndex < 0) {
           const idx = coaches.findIndex(
             (c) => c.available !== false && !c.already_booked
           );
