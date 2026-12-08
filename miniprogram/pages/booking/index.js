@@ -434,6 +434,11 @@ Page({
       this.showHint('该艇已满');
       return;
     }
+    // 编辑模式：空位少于迁移人数的艇不可选（提交会被整组容纳性校验拒绝）
+    if (item._small) {
+      this.showHint('该艇空位不足，无法容纳全组，请选择其他艇');
+      return;
+    }
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
     this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {}, seatLocked: false });
@@ -477,6 +482,19 @@ Page({
         let boatIndex = -1;
         var etS = this.editTask();
         var pfK = this._prefill;
+        // 编辑模式：空位少于迁移人数的艇置灰（2 人迁不了余 1 座的艇）；
+        // 原艇豁免（同艇换座不占新座位）
+        var crewN = etS && etS.crew ? etS.crew.length : (etS ? 1 : 0);
+        if (etS) {
+          boats.forEach((b) => {
+            b._small = b.remaining_seats < crewN;
+          });
+          if (etS.boat_id) {
+            boats.forEach((b) => {
+              if (b.boat_id === etS.boat_id) { b._small = false; }
+            });
+          }
+        }
         // 同上：编辑模式豁免教练绑定锁定
         var bind = this.editTask() ? null : this.currentCoachBinding();
         if (bind) {
@@ -492,29 +510,29 @@ Page({
           } else {
             // 原艇不在该艇型列表（编辑中改了艇型）：默认选第一个有余座的艇
             for (var j = 0; j < boats.length; j++) {
-              if (boats[j].remaining_seats > 0) { boatIndex = j; break; }
+              if (boats[j].remaining_seats > 0 && !boats[j]._small) { boatIndex = j; break; }
             }
           }
         } else if (pfK && pfK.boat_code) {
           // 课表带入：按艇号默认选中（已满则退回默认规则）
           var bk = boats.findIndex((b) => b.code === pfK.boat_code);
-          if (bk >= 0 && boats[bk].remaining_seats > 0) { boatIndex = bk; }
+          if (bk >= 0 && boats[bk].remaining_seats > 0 && !boats[bk]._small) { boatIndex = bk; }
           this._prefill = null;   // 链路末端：用完即清，不影响后续手动选择
         } else if (this.data.boatIndex >= 0 && this.data.boats[this.data.boatIndex]) {
           // 已有选中：按艇号在新列表中保持（next() 重进该步会再次拉取）
           var curBoat = this.data.boats[this.data.boatIndex].code;
-          var b2 = boats.findIndex((b) => b.code === curBoat && b.remaining_seats > 0);
+          var b2 = boats.findIndex((b) => b.code === curBoat && b.remaining_seats > 0 && !b._small);
           if (b2 >= 0) {
             boatIndex = b2;
           } else {
             for (var j = 0; j < boats.length; j++) {
-              if (boats[j].remaining_seats > 0) { boatIndex = j; break; }
+              if (boats[j].remaining_seats > 0 && !boats[j]._small) { boatIndex = j; break; }
             }
           }
         } else {
           // 默认选中第一个有余座的艇
           for (var i = 0; i < boats.length; i++) {
-            if (boats[i].remaining_seats > 0) { boatIndex = i; break; }
+            if (boats[i].remaining_seats > 0 && !boats[i]._small) { boatIndex = i; break; }
           }
         }
         this.setData({ boats, boatIndex });
