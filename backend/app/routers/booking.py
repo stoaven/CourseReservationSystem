@@ -54,20 +54,43 @@ class CancelRequest(BaseModel):
 @router.get("/slots")
 def list_slots(
     date: dt.date = Query(...),
+    member_booking_ids: str | None = Query(
+        None, description="编辑模式：随迁预约 id（逗号分隔）；冲突按这些成员计算"
+    ),
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """某日期的可约时段。conflict=当前用户在该时段已有自己的预约（不可再选）。"""
+    """某日期的可约时段。
+
+    conflict=相关人员在该时段已有自己的预约（不可再选）。编辑模式带
+    member_booking_ids（整组迁移的成员预约）时，相关人员=登录者+这些成员，
+    且被迁移的预约本身不计冲突（它们正要离开原时段）。
+    """
     slots = scheduling_service.list_slots(db, date)
     ACTIVE = ("booked", "attended", "absent", "adjusted")
-    mine = set(
-        db.scalars(
-            select(Booking.time_slot_id).where(
-                Booking.actual_user_id == member.id,
-                Booking.status.in_(ACTIVE),
-            )
-        ).all()
-    )
+    user_ids = {member.id}
+    exclude_ids: set[int] = set()
+    if member_booking_ids:
+        ids = {int(x) for x in member_booking_ids.split(",") if x.strip().isdigit()}
+        rows = (
+            db.scalars(select(Booking).where(Booking.id.in_(ids))).all()
+            if ids
+            else []
+        )
+        # 越权防护：这些预约必须同（时段×艇）成组，且含登录者本人的一条
+        groups = {(b.time_slot_id, b.boat_id) for b in rows}
+        if len(groups) > 1 or not any(
+            b.actual_user_id == member.id for b in rows
+        ):
+            rows = []
+        exclude_ids = {b.id for b in rows}
+        for b in rows:
+            if b.actual_user_id:
+                user_ids.add(b.actual_user_id)
+    conds = [Booking.actual_user_id.in_(user_ids), Booking.status.in_(ACTIVE)]
+    if exclude_ids:
+        conds.append(Booking.id.not_in(exclude_ids))
+    mine = set(db.scalars(select(Booking.time_slot_id).where(*conds)).all())
     # 该用户担任教练的（时段×艇）：一时段一身份，预约只能落在这条艇上
     bindings = {}
     for st in db.scalars(select(SlotBoatState)).all():

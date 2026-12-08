@@ -1170,3 +1170,53 @@ def test_move_requires_seats_fit_people(db, world):
     )
     moved = db.get(Booking, r2["booking_id"])
     assert moved.boat_id == boat1.id and moved.seat_no == 1
+
+def test_slots_conflict_covers_moving_members(client, world, db):
+    """编辑模式 slots：conflict 覆盖随迁成员的已约时段，排除被迁移预约本身。"""
+    boat = world["boats"][("2x", 1)]
+    m1 = world["member"]
+    m2 = make_member(db, name="成员丁", phone="13830000004")
+    m2.safety_confirmed_at = dt.datetime.now()
+    db.commit()
+    mine = booking_service.submit_booking(
+        db, actor=m1, time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
+    )
+    theirs = booking_service.submit_booking(
+        db, actor=m2, time_slot_id=world["slot"].id,
+        boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=2,
+    )
+    # 成员丁在另一时段也有预约
+    slot2 = make_slot(db, date=world["slot"].date + dt.timedelta(days=1))
+    make_usage(db, slot2, world["types"])
+    booking_service.submit_booking(
+        db, actor=m2, time_slot_id=slot2.id,
+        boat_type_id=world["types"]["2x"].id,
+        boat_id=world["boats"][("2x", 2)].id, seat_no=1,
+    )
+    db.commit()
+
+    headers = {"Authorization": f"Bearer {issue_token(m1)}"}
+    ids = f"{mine['booking_id']},{theirs['booking_id']}"
+    resp = client.get(
+        "/api/booking/slots",
+        params={"date": slot2.date.isoformat(), "member_booking_ids": ids},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    items = resp.json()["data"]["items"]
+    target = [s for s in items if s["id"] == slot2.id][0]
+    assert target["conflict"] is True   # 随迁成员在该时段已有预约 → 置灰
+    # 越权防护：预约不成组（不同艇）时忽略参数，回退本人冲突
+    resp2 = client.get(
+        "/api/booking/slots",
+        params={"date": slot2.date.isoformat(), "member_booking_ids": f"{theirs['booking_id']}"},
+        headers=headers,
+    )
+    items2 = resp2.json()["data"]["items"]
+    target2 = [s for s in items2 if s["id"] == slot2.id][0]
+    assert target2["conflict"] is False   # 不含本人预约 → 参数被忽略
+
+def make_slot(db, date):
+    from tests.factories import make_slot as _mk
+    return _mk(db, date=date)

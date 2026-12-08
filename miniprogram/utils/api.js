@@ -55,7 +55,13 @@ const api = {
   readAllMessages: () => post('/api/messages/read-all'),
 
   // 约课
-  slots: (date) => get('/api/booking/slots', { date }),
+  slots: (date, memberBookingIds) =>
+    get(
+      '/api/booking/slots',
+      memberBookingIds && memberBookingIds.length
+        ? { date, member_booking_ids: memberBookingIds.join(',') }
+        : { date }
+    ),
   slotDates: (params) => get('/api/booking/slots/dates', params),
   slotMates: (slotId) => get('/api/booking/slot-mates', { time_slot_id: slotId }),
   boatTypes: (slotId) => get('/api/booking/boat-types', { slot_id: slotId }),

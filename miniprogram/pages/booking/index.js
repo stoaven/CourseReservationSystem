@@ -261,8 +261,14 @@ Page({
   fetchSlots(preserve) {
     const date = this.data.dates[this.data.dateIndex];
     if (!date) return;                       // 全部日期不可约时不拉取
+    // 编辑模式：冲突检查带上随迁成员（他们的已约时段也要置灰）
+    var editIds = null;
+    var etS0 = this.editTask();
+    if (etS0) {
+      editIds = [etS0.id].concat(etS0.memberBookingIds || []);
+    }
     api
-      .slots(date.value)
+      .slots(date.value, editIds)
       .then((data) => {
         let slots = data.items || [];
         var etS = this.editTask();
