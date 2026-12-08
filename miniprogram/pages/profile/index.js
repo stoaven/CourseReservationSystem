@@ -193,7 +193,7 @@ Page({
   },
 
   goCoach() {
-    wx.navigateTo({ url: '/pages/coach/checkin/index' });
+    wx.navigateTo({ url: '/pages/coach/daily/index' });
   },
 
   goCoachAvailability() {

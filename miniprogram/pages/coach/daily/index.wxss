@@ -1,0 +1,42 @@
+.picker {
+  background: #f2f5f7;
+  border-radius: 12rpx;
+  padding: 24rpx;
+}
+.row {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 24rpx;
+}
+.half {
+  flex: 1;
+}
+.bk-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+.chk {
+  font-size: 36rpx;
+  color: #0f3d5c;
+  margin-right: 12rpx;
+}
+.bk-date {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #0f3d5c;
+  margin-right: 12rpx;
+}
+.status {
+  margin-left: auto;
+  font-size: 24rpx;
+  color: #8a949c;
+}
+.bk-line {
+  font-size: 26rpx;
+  color: #33475b;
+  margin-top: 8rpx;
+}
+.mt {
+  margin-top: 20rpx;
+}

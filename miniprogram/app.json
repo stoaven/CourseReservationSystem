@@ -10,6 +10,7 @@
     "pages/schedule/index",
     "pages/coach/bookings/index",
     "pages/coach/checkin/index",
+    "pages/coach/daily/index",
     "pages/coach/availability/index"
   ],
   "window": {
