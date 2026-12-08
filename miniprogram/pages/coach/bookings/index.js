@@ -35,7 +35,7 @@ Page({
       .coachMine()
       .then((data) => {
         // 分组规则（手机本地时钟计算）与「我的约课」完全一致：
-        //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
+        //   即将开始：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
         //   历史预约：已开始且在最近 72 小时内的课次（含已取消）
         //             + 未来 7×24 小时内已取消的预约（便于回看，倒序）
         const raw = data.items || [];
@@ -97,10 +97,32 @@ Page({
           if (b.status === 'booked') { swipeable[b.id] = true; }
         });
         this._swipeable = swipeable;
+        // 同一时段同一条艇的多个学员合并为一张卡（学员名并列展示）
+        const mergeLesson = (list) => {
+          const seen = {};
+          const out = [];
+          list.forEach((b) => {
+            var key = b.time_slot_id + '-' + (b.boat_id || 0);
+            if (seen[key]) {
+              var m = seen[key];
+              if (b.student_name && m.student_name &&
+                  m.student_name.indexOf(b.student_name) < 0) {
+                m.student_name += ' ' + b.student_name;
+              }
+              m.seat_no = null;   // 合并卡不展示单个学员的座位
+              m.seat_label = '';
+              return;
+            }
+            seen[key] = b;
+            out.push(b);
+          });
+          return out;
+        };
+        const upcomingMerged = mergeLesson(upcoming);
         this.setData({
           swipeId: null,
           groups: [
-            { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
+            { key: 'upcoming', label: '即将开始', count: upcomingMerged.length, days: byDate(upcomingMerged, true) },
             { key: 'history', label: '历史预约', count: history.length, days: byDateProx(history) }
           ].filter((x) => x.days.length > 0)
         });

@@ -89,7 +89,7 @@ Page({
       .myBookings({ limit: 200 })
       .then((data) => {
         // 分组规则（手机本地时钟计算）：两大组内再按日期分块
-        //   即将到来：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
+        //   即将开始：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
         //   历史预约：已开始且在最近 72 小时内的课次（含已取消）
         //             + 未来 7×24 小时内已取消的预约（便于回看，倒序）
         const raw = data.groups || [];
@@ -165,7 +165,7 @@ Page({
         this.setData({
           swipeId: null,   // 刷新后抽屉全部收起
           groups: [
-            { key: 'upcoming', label: '即将到来', count: upcoming.length, days: byDate(upcoming, true) },
+            { key: 'upcoming', label: '即将开始', count: upcoming.length, days: byDate(upcoming, true) },
             { key: 'history', label: '历史预约', count: history.length, days: byDateProx(history) }
           ].filter((x) => x.days.length > 0)
         });
