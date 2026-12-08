@@ -533,8 +533,8 @@ Page({
     var canArrange = !!(et && et.captain);
 
     if (d.who === 'coach') {
-      // 教练名字牌：跟船位=跟船；空座=占该座；成员已占座位=挤占（成员顺延
-      // 到下一个可用座位）；非本组成员的占用座位=拒绝
+      // 教练名字牌：跟船位=跟船；空座=占该座；本组成员座位=互换
+      //（教练占其数字座位，成员挪到教练原位置）；非本组成员占用座位=拒绝
       if (to.isFollow) {
         from.coachChip = false; from.occupied = false; from.occupant = '';
         to.occupied = true; to.occupant = d.name; to.coachChip = true;
@@ -542,15 +542,17 @@ Page({
         this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
-      // 目标是否为成员座位（我的座位或随迁成员名字牌）：是则挤占顺延，
-      // 空座直接落座（此前空座也走挤占，产生幽灵占位导致后续误报座位被占）
-      var needDisplace = to.occupied || to.ghost;
-      if (to.occupied && !to.ghost && !to.coachChip && hint !== this.data.seatIndex) {
+      var wasMySeat = hint === this.data.seatIndex;
+      var isGroupSeat = wasMySeat || to.ghost;
+      if (to.occupied && !to.ghost && !to.coachChip && !wasMySeat) {
         this.setData(patch); return;   // 非本组成员的占用座位
       }
+      // 被挤成员的去处：教练来自数字座位 → 成员接教练原座位；
+      // 教练来自 F → 成员顺延到第一个空数字座位（无空位则拒绝）
       var displaced = null;
-      var wasMySeat = hint === this.data.seatIndex;
-      if (needDisplace) {
+      if (!from.isFollow) {
+        displaced = d.from;
+      } else if (isGroupSeat) {
         for (var d1 = 0; d1 < seats.length; d1++) {
           var rr3 = seats[d1];
           if (rr3.isFollow || d1 === hint) { continue; }
@@ -563,7 +565,7 @@ Page({
         }
       }
       from.coachChip = false; from.occupied = false; from.occupant = ''; from.ghost = false;
-      if (needDisplace) {
+      if (displaced !== null) {
         var moved = seats[displaced];
         moved.occupied = false;
         moved.occupant = wasMySeat ? (this.data.meName || '我') : to.occupant;
@@ -573,13 +575,25 @@ Page({
       to.occupied = true; to.occupant = d.name; to.coachChip = true; to.ghost = false;
       this._pendingCoachSeat = String(to.seat_no);
       var finish = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
-      if (needDisplace && wasMySeat) { finish.seatIndex = displaced; }
+      if (wasMySeat && displaced !== null) { finish.seatIndex = displaced; }
       this.setData(finish);
       return;
     }
     if (d.isMe) {
-      // 自己的名字：拖到空位=移动；拖到成员名字牌=互换（成员挪到我的原座位）
-      if (to.isFollow || (to.occupied && !to.ghost)) { this.setData(patch); return; }
+      // 自己的名字：拖到空位=移动；拖到成员/教练名字牌=互换
+      if (to.isFollow) { this.setData(patch); return; }
+      if (to.coachChip && !to.isFollow) {
+        // 与教练互换：我占其数字座位，教练挪到我的原座位
+        var coachOcc = to.occupant;
+        to.occupant = d.name; to.booking_id = et ? et.id : null;
+        to.ghost = false; to.coachChip = false; to.occupied = false;
+        this._pendingCoachSeat = String(to.seat_no);
+        from.occupied = true; from.occupant = coachOcc;
+        from.coachChip = true; from.ghost = false; from.booking_id = null;
+        this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
+        return;
+      }
+      if (to.occupied) { this.setData(patch); return; }
       if (!to.occupied && !to.ghost) {
         from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
         to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
@@ -615,6 +629,17 @@ Page({
       var tmpName = from.occupant, tmpBid = from.booking_id;
       from.occupant = to.occupant; from.booking_id = to.booking_id;
       to.occupant = tmpName; to.booking_id = tmpBid;
+      this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
+    }
+    if (to.coachChip && !to.isFollow) {
+      // 拖到教练所在数字座位：与教练互换（教练挪到成员原座位）
+      var coachOcc2 = to.occupant;
+      to.occupant = d.name; to.booking_id = d.bookingId;
+      to.ghost = true; to.coachChip = false;
+      this._pendingCoachSeat = String(from.seat_no);
+      from.occupant = coachOcc2; from.coachChip = true;
+      from.occupied = true; from.ghost = false;
       this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
     }
