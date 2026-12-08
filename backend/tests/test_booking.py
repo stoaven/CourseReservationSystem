@@ -907,7 +907,7 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     other = make_member(db, name="成员丙", phone="13830000003")
     other.safety_confirmed_at = dt.datetime.now()
     db.commit()
-    mine = booking_service.submit_booking(
+    booking_service.submit_booking(
         db, actor=world["member"], time_slot_id=world["slot"].id,
         boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
     )
@@ -1047,6 +1047,7 @@ def test_coach_unit_released_when_group_empties(db, world):
 def test_modify_free_to_private_rejected(db, world):
     """修改预约不改变训练形式：自由训练无法转为私教课。"""
     import pytest
+
     from app.errors import Conflict
 
     m = world["member"]
@@ -1118,12 +1119,12 @@ def test_move_requires_seats_fit_people(db, world):
 
     双人 2x 迁 1x 座位装不下 → 拒绝；单人 2x 迁 1x 放行（座位保持）。"""
     import pytest
+
     from app.errors import Conflict
     from app.services import booking as booking_service
 
     m = world["member"]
     m.safety_confirmed_at = dt.datetime.now()
-    boat4 = world["boats"][("4x", 1)]
     boat2 = world["boats"][("2x", 1)]
     boat1 = world["boats"][("1x", 1)]
 

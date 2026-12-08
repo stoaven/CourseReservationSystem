@@ -389,7 +389,6 @@ def test_move_group_preserves_seats(db):
     make_usage(db, slot2, types)
 
     # 4x 艇上占 #1 与 #3（跳过 #2），整组迁到另一条 4x
-    from app.models import BoatType
 
     bt4 = types["4x"]
     make_booking(
@@ -414,3 +413,79 @@ def test_move_group_preserves_seats(db):
     info = boat_group.group_info(db, slot2.id, boats[("4x", 2)].id)
     seats = sorted(m.seat_no for m in info["members"])
     assert seats == [1, 3]   # 座位号保持原样
+
+def test_move_selected_members_merge_back_to_own_group(db):
+    """艇长勾选自己迁出后迁回本组艇：目标艇上只剩本组成员时允许（同组合并）。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)   # 艇长 A
+    _book(db, types, boats, slot, b, seat=2)
+    db.commit()
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+
+    # A 迁到空艇 2x-2
+    boat_group.move_selected_members(
+        db, cap, [cap.id], to_slot_id=slot.id, to_boat_id=boats[("2x", 2)].id
+    )
+    db.commit()
+    assert cap.boat_id == boats[("2x", 2)].id
+
+    # A 迁回 2x-1（上面还有李四）——同组合并应放行，座位回落 #1
+    boat_group.move_selected_members(
+        db, cap, [cap.id], to_slot_id=slot.id, to_boat_id=boats[("2x", 1)].id
+    )
+    db.commit()
+    info = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    seats = sorted(m.seat_no for m in info["members"])
+    assert seats == [1, 2]
+    assert info["captain"].actual_user_id == a.id
+
+def test_move_selected_members_seat_collision_reassign(db):
+    """迁回时当前座位与留守成员撞号：自动分配空座，不撞唯一索引。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    c = make_member(db, name="王五", phone="13800000003")
+    d = make_member(db, name="赵六", phone="13800000004")
+    make_usage(db, slot, types)
+
+    # 4x-1：A#1（艇长）B#2 C#3；A 迁出后赵六补进 #1
+    bt4 = types["4x"]
+    def mk(mm, seat):
+        return make_booking(
+            db, time_slot_id=slot.id, boat_type_id=bt4.id,
+            boat_id=boats[("4x", 1)].id, seat_no=seat,
+            actual_user_id=mm.id, actual_name=mm.name, actual_is_member=True,
+            booked_by_user_id=mm.id, status="booked",
+        )
+    mk(a, 1)
+    mk(b, 2)
+    mk(c, 3)
+    db.commit()
+    cap = boat_group.captain_booking(db, slot.id, boats[("4x", 1)].id)
+    # A 迁到 1x（座位自动分配 #1）
+    boat_group.move_selected_members(
+        db, cap, [cap.id], to_slot_id=slot.id, to_boat_id=boats[("1x", 1)].id
+    )
+    db.commit()
+
+    mk(d, 1)   # 赵六补进 A 留下的 #1
+    db.commit()
+
+    # A（现持 1x #1）迁回 4x-1：撞赵六的 #1 → 应自动分配 #4
+    boat_group.move_selected_members(
+        db, cap, [cap.id], to_slot_id=slot.id, to_boat_id=boats[("4x", 1)].id
+    )
+    db.commit()
+    assert cap.seat_no == 4
+    info = boat_group.group_info(db, slot.id, boats[("4x", 1)].id)
+    seats = sorted(m.seat_no for m in info["members"])
+    assert seats == [1, 2, 3, 4]
+    assert info["captain"].actual_user_id == a.id

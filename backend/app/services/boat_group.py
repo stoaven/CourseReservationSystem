@@ -497,8 +497,10 @@ def move_selected_members(
     """艇长勾选部分成员（可含自己）整组迁移到目标艇：座位号保持不变。
 
     - 发起人须为源艇艇长；被迁成员须同（时段×艇）且在截止内
-    - 目标艇须未被认领、当日可用，且座位数容得下所有保留座位号
-    - 教练身份随成员预约行保留；目标艇组状态按派生规则惰性确立
+    - 是否可迁只取决于可用座位数与人数：目标艇（含留守成员占位）容得下全组即可，
+      允许拼入已有人的艇；当日不可用的艇拒绝
+    - 加入已有组沿用其属性与教练（自由艇清教练、私教艇并入组教练）；
+      空艇则教练身份随行，组状态按派生规则惰性确立
     - 源艇归零时组状态清理；被迁的其他成员收到变更通知
     """
     to_slot = db.get(TimeSlot, to_slot_id)
@@ -532,11 +534,10 @@ def move_selected_members(
                 raise Conflict(f"{m.actual_name}：{hint}")
         moving.append(m)
 
-    # 目标艇未被认领
-    if active_members(db, to_slot_id, to_boat_id):
-        raise Conflict("目标艇已被占用")
-    if get_state(db, to_slot_id, to_boat_id) is not None:
-        raise Conflict("目标艇已被占用")
+    # 是否可迁只取决于座位：目标艇（含留守成员占位）容得下全组即可，
+    # 允许拼入已有人的艇（与正常预约「拼艇」语义一致）
+    target_members = active_members(db, to_slot_id, to_boat_id)
+    target_state = get_state(db, to_slot_id, to_boat_id)
     if db.scalars(
         select(BoatUnavailability).where(
             BoatUnavailability.boat_id == to_boat_id,
@@ -545,15 +546,31 @@ def move_selected_members(
     ).first():
         raise Conflict("目标艇在目标日期不可用")
 
-    # 座位保持：座位号超出目标艇座位数的成员分配一个可选座位号；
-    # 目标时段成员无预约冲突
-    used = {m.seat_no for m in moving if (m.seat_no or 0) <= to_type.seat_count}
-    overflow = [m for m in moving if (m.seat_no or 0) > to_type.seat_count]
+    # 座位保持：保留座位号；超出目标艇座位数或与留守成员撞号者，
+    # 分配一个可选座位号（先计算，随迁移一次性落位，避免中间态撞唯一索引）
+    taken = {
+        m.seat_no
+        for m in target_members
+        if m.seat_no is not None and m.seat_no <= to_type.seat_count
+    }
+    used = {m.seat_no for m in moving if m.seat_no is not None} | taken
+    overflow = [
+        m
+        for m in moving
+        if (m.seat_no or 0) > to_type.seat_count or m.seat_no in taken
+    ]
     free = [n for n in range(1, to_type.seat_count + 1) if n not in used]
     if len(free) < len(overflow):
         raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
-    for m, new_seat in zip(overflow, free, strict=False):
-        m.seat_no = new_seat
+    seat_assign = list(zip(overflow, free, strict=False))
+
+    # 加入已有组沿用其属性与教练（与 submit_booking「拼艇」语义一致）：
+    # 自由艇清掉随行教练冗余；私教艇并入组教练
+    if target_state is not None:
+        new_coach = target_state.coach_id if target_state.nature == "private" else None
+        for m in moving:
+            m.coach_id = new_coach
+
     for m in moving:
         if m.actual_user_id is not None:
             dup = db.scalars(
@@ -588,9 +605,7 @@ def move_selected_members(
         if result.rowcount != 1:
             raise Conflict("目标艇型余位不足，无法迁移")
 
-    # 执行迁移：座位号保持不变；教练身份随预约行保留（派生确立目标组）
-    from app.services.booking import resync_usage
-
+    # 执行迁移：时段/艇随迁，座位分配同步落位（同一批 UPDATE，无中间态）
     moved_others = []
     for m in moving:
         m.time_slot_id = to_slot_id
@@ -598,6 +613,8 @@ def move_selected_members(
         m.boat_type_id = to_type.id
         if m.id != actor.id:
             moved_others.append(m)
+    for m, new_seat in seat_assign:
+        m.seat_no = new_seat
     # 源艇归零清理；目标惰性派生
     cleanup_if_empty(db, actor.time_slot_id, actor.boat_id)
     db.flush()
@@ -646,14 +663,15 @@ def move_group(
     if to_type is None or to_boat.boat_type_id != to_type.id:
         raise Conflict("目标艇与所选艇型不一致")
     # 迁移可行性只取决于座位号与人数：成员座位号须落在目标艇座位数内
-    # （无艇的存量旧式预约 boat_id 为空，不占艇位，不受此限）
+    # （无艇的存量旧式预约 boat_id 为空，不占艇位，不受此限）。
+    # 超出者分配可选座位号——先计算，随迁移一次性落位（避免中间态撞唯一索引）
     members = active_members(db, actor.time_slot_id, actor.boat_id)
-    # 座位号超出目标艇座位数的成员：分配可选座位号（最小未占用座位）
     used = {m.seat_no for m in members if (m.seat_no or 0) <= to_type.seat_count}
     overflow = [m for m in members if (m.seat_no or 0) > to_type.seat_count]
     free = [n for n in range(1, to_type.seat_count + 1) if n not in used]
     if len(free) < len(overflow):
         raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
+    seat_assign = list(zip(overflow, free, strict=False))
     for m, new_seat in zip(overflow, free, strict=False):
         m.seat_no = new_seat
     if not members:
@@ -737,11 +755,13 @@ def move_group(
     if result.rowcount != 1:
         raise Conflict("目标艇余位不足，请取消后重新预约")
 
-    # 迁移成员：座位号保持不变（各成员默认沿用原座位）
+    # 迁移成员：时段/艇迁移，座位分配同步落位（同一批 UPDATE，无中间态）
     for m in members:
         m.time_slot_id = to_slot_id
         m.boat_id = to_boat_id
         m.boat_type_id = to_type.id
+    for m, new_seat in seat_assign:
+        m.seat_no = new_seat
     # 释放原时段占用（座位数 = 成员数 + 原教练占座）
     from app.services.booking import release_boat_slot_by_type
 

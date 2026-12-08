@@ -3,6 +3,7 @@
 def test_delete_own_message(client, db):
     """左滑删除：本人消息可物理删除，他人消息不可越权。"""
     import pytest
+
     from app.errors import NotFound
     from app.services import messages as message_service
     from tests.factories import make_member

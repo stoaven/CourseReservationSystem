@@ -560,6 +560,7 @@ def modify_booking(
     seat_no: int | None = None,
     coach_position: str | None = None,
     kind: str | None = None,
+    member_booking_ids: list[int] | None = None,
 ) -> dict:
     """会员修改预约（座位级 + 艇长权限模型）。
 
@@ -632,12 +633,31 @@ def modify_booking(
     ):
         _change_coach_position(db, booking, coach_position)
 
-    # ---- 3) 整组迁移（艇长；日期/时段/艇型/艇号）----
-    if (
+    # ---- 3) 艇变更 ----
+    boat_change_now = (
         slot_id != booking.time_slot_id
         or type_id != booking.boat_type_id
         or (boat_id is not None and boat_id != booking.boat_id)
-    ):
+    )
+    if member_booking_ids:
+        # 艇长勾选成员（可含自己）整组按原座位迁移；目标须同型或更大（既有规则）
+        if not boat_change_now and (
+            seat_no is None or seat_no == booking.seat_no
+        ):
+            raise Conflict("预约内容未变化")
+        boat_group.move_selected_members(
+            db, booking, member_booking_ids,
+            to_slot_id=slot_id, to_boat_id=(boat_id or booking.boat_id),
+            to_boat_type_id=type_id,
+        )
+        db.refresh(booking)
+        booking.status = STATUS_BOOKED
+        booking.checked_in_by = None
+        booking.checked_in_at = None
+        db.flush()
+        boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
+        return {"booking_id": booking.id}
+    if boat_change_now:
         target_boat = boat_id or booking.boat_id
         boat_group.move_group(
             db, booking, to_slot_id=slot_id, to_boat_id=target_boat,

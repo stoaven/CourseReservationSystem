@@ -26,6 +26,7 @@ class BookingModify(BaseModel):
     kind: str | None = None  # free / private（仅艇长可改，整组转化）
     coach_id: int | None = None
     coach_position: str | None = None  # 座位编号或 "follow"
+    member_booking_ids: list[int] | None = None  # 艇长勾选成员一起迁移
 
 
 class BookingCreate(BaseModel):
@@ -353,6 +354,7 @@ def modify_my_booking(
         kind=payload.kind,
         coach_id=payload.coach_id,
         coach_position=payload.coach_position,
+        member_booking_ids=payload.member_booking_ids,
     )
     db.commit()
     return ok(result)
