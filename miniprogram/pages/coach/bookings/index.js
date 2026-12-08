@@ -163,6 +163,16 @@ Page({
       // 按位次从大到小展示（无座位号的排最后），一行一个
       crew.sort((a, b) => b.seat - a.seat);
       crewList = crew;
+      // 教练单独一行：教练昵称 · F / 教练昵称 · 座位号；F 位排最下面
+      if (g.coach_name && g.coach_position) {
+        var isFollow = String(g.coach_position) === 'follow';
+        var cpos = isFollow ? 'F' : seatLabel(g.coach_position, g.boat_type_code);
+        crewList.push({
+          seat: isFollow ? -1 : Number(g.coach_position),
+          text: g.coach_name + ' · ' + cpos
+        });
+        crewList.sort((a, b) => b.seat - a.seat);
+      }
     }
     return { groups: groups, boatText: boatText, kindText: kindText, typeText: typeText, coachText: coachText, crewList: crewList };
   },
