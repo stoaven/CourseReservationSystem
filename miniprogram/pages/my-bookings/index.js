@@ -32,7 +32,8 @@ Page({
   },
 
   onPullDownRefresh() {
-    this.fetchList().finally(() => wx.stopPullDownRefresh());
+    wx.stopPullDownRefresh();      // 立即回弹
+    this.fetchList({ silent: true });   // 数据就绪后原位刷新（不闪空白）
   },
 
 
@@ -68,8 +69,11 @@ Page({
     return { groups: groups, boatText: boatText, kindText: kindText, typeText: typeText, coachText: coachText, crewList: crewList };
   },
 
-  fetchList() {
-    this.setData({ loading: true });
+  fetchList(opts) {
+    var silent = !!(opts && opts.silent);
+    if (!silent) {
+      this.setData({ loading: true });
+    }
     return api
       .myBookings({ limit: 200 })
       .then((data) => {
@@ -160,7 +164,9 @@ Page({
       })
       .finally(() => {
         this._withMateText();
-        this.setData({ loading: false });
+        if (!silent) {
+          this.setData({ loading: false });
+        }
       });
   },
 
