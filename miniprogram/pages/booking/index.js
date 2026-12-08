@@ -372,9 +372,13 @@ Page({
   onKindChange(e) {
     const index = Number(e.currentTarget.dataset.index);
     const type = this.data.types[index];
-    // 私教课用艇：形式整体锁定（两个选项都不可选）
+    // 私教课用艇：形式锁定为私教课——点私教课保持选中，点自由训练提示不可改
     if (this.data.boatNature === 'private') {
-      this.showHint('私教课用艇，形式为私教课');
+      if (type.key === 'free') {
+        this.showHint('本艇是私教课用艇，形式为私教课，不可更改');
+        return;
+      }
+      this.setData({ typeIndex: index });
       return;
     }
     // 修改预约不改变训练形式：自由训练依旧改为自由训练，私教课不可选
