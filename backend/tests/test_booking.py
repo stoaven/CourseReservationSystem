@@ -1036,19 +1036,38 @@ def test_coach_unit_released_when_group_empties(db, world):
     assert_usage_consistent(db, world)
 
 
-def test_convert_syncs_coach_unit(db, world):
-    """自由→私教为外部教练占 1 单位；私教→自由释放，计数保持一致。"""
+def test_modify_free_to_private_rejected(db, world):
+    """修改预约不改变训练形式：自由训练无法转为私教课。"""
+    import pytest
+    from app.errors import Conflict
+
     m = world["member"]
     coach = world["coach"]
     boat = world["boats"][("2x", 1)]
     result = _book(db, world, m, boat_id=boat.id, seat_no=1)
     assert _usage(db, world).used == 1
     booking = db.get(Booking, result["booking_id"])
-    booking_service.modify_booking(
-        db, booking, actor=m, kind="private", coach_id=coach.id, coach_position="2"
+    with pytest.raises(Conflict) as exc:
+        booking_service.modify_booking(
+            db, booking, actor=m,
+            kind="private", coach_id=coach.id, coach_position="2",
+        )
+    assert "训练形式" in str(exc.value)
+    assert _usage(db, world).used == 1
+    assert_usage_consistent(db, world)
+
+
+def test_modify_private_to_free_releases_coach_unit(db, world):
+    """私教→自由：外部教练位单位随转化释放（resync 校准）。"""
+    m = world["member"]
+    coach = world["coach"]
+    boat = world["boats"][("2x", 1)]
+    result = _book(
+        db, world, m, boat_id=boat.id, seat_no=1,
+        coach_id=coach.id, coach_position="2",
     )
     assert _usage(db, world).used == 2
-    assert_usage_consistent(db, world)
+    booking = db.get(Booking, result["booking_id"])
     booking_service.modify_booking(db, booking, actor=m, kind="free")
     assert _usage(db, world).used == 1
     assert_usage_consistent(db, world)

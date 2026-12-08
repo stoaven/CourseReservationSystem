@@ -602,6 +602,13 @@ def modify_booking(
         raise Conflict("预约内容未变化")
 
     # ---- 1) 形式转化（艇长；整组生效）----
+    # 修改预约不改变训练形式：自由训练只能保持自由，无法转为私教课
+    if (
+        kind == "private"
+        and boat_group.group_nature(db, booking.time_slot_id, booking.boat_id)
+        == "free"
+    ):
+        raise Conflict("修改预约不改变训练形式，自由训练无法转为私教课")
     if kind is not None and kind != boat_group.group_nature(
         db, booking.time_slot_id, booking.boat_id
     ):
