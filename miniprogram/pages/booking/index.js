@@ -627,8 +627,8 @@ Page({
           typeIndex: seatMap.nature === 'private' ? 1 : this.data.typeIndex,
         });
       })
-      .catch(() => {
-        this.showHint('座位数据加载失败，请重试');
+      .catch((e) => {
+        this.showHint('座位数据加载失败：' + ((e && e.message) || '请重试'));
       });
   },
 
