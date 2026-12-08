@@ -685,17 +685,41 @@ Page({
         });
         // 整组排座预览：编辑模式带勾选成员时（换艇/换时段/原地调整均可），
         // 成员按各自座位号映射到座位图并标记名字牌（可拖拽，随提交落座）；
-        // 自己原座位留给预选不占位
+        // 自己原座位留给预选不占位。
+        // 迁移时座位号与目标艇留守成员（或先标记者）冲突：顺延到下一个可用座位
         var etM = this.editTask();
         var crewList = etM && etM.crew ? etM.crew : [];
         if (etM && etM.boat_id && crewList.length) {
           var movedCtx =
             boat.boat_id !== etM.boat_id ||
             (slot && slot.id !== etM.time_slot_id);
+          var claimed = {};
           crewList.forEach(function (c) {
             if (c.booking_id === etM.id) { return; }   // 自己的座位留给预选
+            if (!movedCtx) {
+              // 原地调整：成员在自己当前座位上标记
+              seats.forEach(function (t) {
+                if (t.seat_no === c.seat_no) {
+                  t.occupied = true;
+                  t.occupant = c.nickname;
+                  t.booking_id = c.booking_id;
+                  t.ghost = true;
+                }
+              });
+              return;
+            }
+            // 迁移：优先原座位号；被占或被先标记者顺延到第一个可用座位
+            var preferred = null, fallback = null;
             seats.forEach(function (t) {
-              if (t.seat_no === c.seat_no && (movedCtx ? !t.occupied : true)) {
+              if (claimed[t.seat_no]) { return; }
+              if (t.seat_no === c.seat_no && !t.occupied) { preferred = t.seat_no; }
+              if (fallback === null && !t.occupied) { fallback = t.seat_no; }
+            });
+            var seatNo = preferred !== null ? preferred : fallback;
+            if (seatNo === null) { return; }   // 座位图已满（_small 前置已拦）
+            claimed[seatNo] = true;
+            seats.forEach(function (t) {
+              if (t.seat_no === seatNo) {
                 t.occupied = true;
                 t.occupant = c.nickname;
                 t.booking_id = c.booking_id;
