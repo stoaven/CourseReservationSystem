@@ -347,7 +347,7 @@ Page({
       this.setData({ lockShow: true, lockMsg: '请先勾选要取消的成员' });
       return;
     }
-    this.setData({ crewShow: false });
+    this.setData({ crewShow: false, matesShow: false });
     api
       .cancelBooking(this.data.crewId, '艇长代为取消', ids)
       .then(() => {
@@ -367,7 +367,7 @@ Page({
 
   cfmConfirm() {
     const id = this.data.cfmId;
-    this.setData({ cfmShow: false });
+    this.setData({ cfmShow: false, matesShow: false });
     api
       .cancelBooking(id, '会员主动取消')
       .then(() => {
@@ -482,7 +482,7 @@ Page({
   matesCancel() {
     var ctx = this.data.mateCtx;
     if (!ctx || !ctx.canCancel) return;
-    this.setData({ matesShow: false });
+    // 详情弹窗保持打开：确认取消时与取消弹窗一起关闭
     this.onCardCancel({ currentTarget: { dataset: {
       id: ctx.id,
       title: ctx.title,
