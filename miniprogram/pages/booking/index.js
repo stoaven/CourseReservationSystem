@@ -115,6 +115,8 @@ Page({
   enterEditMode(task) {
     this._editMode = true;
     this._editTask = task;
+    this._pendingCoachSeat = null;
+    this._coachIsSelf = false;
     const steps = task.kind === 'private' ? PRIVATE_STEPS : FREE_STEPS;
     this.setData({
       editBookingId: task.id,
@@ -146,7 +148,9 @@ Page({
   applyPrefill(p) {
     this._editMode = false;
     this._editTask = null;
-    this._prefill = p;
+    this._prefill = null;
+    this._pendingCoachSeat = null;
+    this._coachIsSelf = false;
     const steps = p.nature === 'private' ? PRIVATE_STEPS : FREE_STEPS;
     this.setData({
       editBookingId: null,
@@ -178,6 +182,8 @@ Page({
   /** 中断本次约课：回到第一步并清空已选（切 tab 确认后调用） */
   resetBookingFlow() {
     this._prefill = null;
+    this._pendingCoachSeat = null;
+    this._coachIsSelf = false;
     this.setData({
       step: 0,
       slotIndex: -1,
@@ -407,7 +413,9 @@ Page({
       this.showHint('该艇型已约满');
       return;
     }
-    this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false });
+    this._pendingCoachSeat = null;
+    this._coachIsSelf = false;
+    this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false, seatLocked: false });
   },
 
   // 艇号选择（step 2）
@@ -424,7 +432,9 @@ Page({
       this.showHint('该艇已满');
       return;
     }
-    this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {} });
+    this._pendingCoachSeat = null;
+    this._coachIsSelf = false;
+    this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {}, seatLocked: false });
   },
 
   // 座位选择（step 3）：只能点空座
