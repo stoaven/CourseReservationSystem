@@ -40,7 +40,7 @@
       </view>
       <view class="cfm-row">
         <view class="cfm-btn cfm-no" bindtap="crewCancel">再想想</view>
-        <view class="cfm-btn cfm-yes" bindtap="crewConfirm">取消成员</view>
+        <view class="cfm-btn cfm-yes" bindtap="crewConfirm">确认</view>
       </view>
     </view>
   </view>
