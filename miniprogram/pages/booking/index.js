@@ -520,25 +520,29 @@ Page({
       return;
     }
     if (!canArrange || !from.ghost) { this.setData(patch); return; }
-    // 艇长拖随迁成员：空位=移动；我的座位/其他成员=对调
-    if (!to.occupied && !to.ghost) {
-      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
-      to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
-    } else if (hint === this.data.seatIndex) {
-      // 与我的座位对调
+    // 艇长拖随迁成员：我的座位=对调（优先判断——我的行未标记 occupied，
+    // 否则会被「空位」分支误处理导致名字消失）；空位=移动；其他成员=对调
+    if (hint === this.data.seatIndex) {
       from.occupant = this.data.meName; from.booking_id = et ? et.id : null;
       from.ghost = false; from.occupied = false;
       to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true; to.occupied = true;
       this.setData({ seats: seats, seatIndex: d.from, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
-    } else if (to.ghost) {
+    }
+    if (!to.occupied && !to.ghost) {
+      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+      to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
+      this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
+    }
+    if (to.ghost) {
       var tmpName = from.occupant, tmpBid = from.booking_id;
       from.occupant = to.occupant; from.booking_id = to.booking_id;
       to.occupant = tmpName; to.booking_id = tmpBid;
-    } else {
-      this.setData(patch); return;
+      this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
     }
-    this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+    this.setData(patch);
   },
 
   _hitSeatIndex(clientY) {
