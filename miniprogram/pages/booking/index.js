@@ -628,6 +628,7 @@ Page({
         });
       })
       .catch((e) => {
+        console.error('[rowing] boat-seats 加载失败:', e);
         this.showHint('座位数据加载失败：' + ((e && e.message) || '请重试'));
       });
   },
