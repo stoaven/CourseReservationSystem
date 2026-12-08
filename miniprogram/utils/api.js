@@ -73,10 +73,14 @@ const api = {
   myBookings: (params) => get('/api/booking/mine', params),
   deleteMessage: (id) => del(`/api/messages/${id}`),
   cancelBooking: (id, reason, memberBookingIds) =>
-    post(`/api/booking/${id}/cancel`, {
-      reason,
-      member_booking_ids: memberBookingIds || null
-    }),
+    post(
+      `/api/booking/${id}/cancel`,
+      {
+        reason,
+        member_booking_ids: memberBookingIds || null
+      },
+      { silent: true }
+    ),
 
   // 教练端
   scheduleDaily: (params) => get('/api/schedule/daily', params),

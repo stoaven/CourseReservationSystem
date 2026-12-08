@@ -217,6 +217,13 @@ Page({
               checked: it.is_me === true && !!it.cancellable
             });
           });
+          // 无任何可取消成员（如整组已过截止）：不弹勾选框，直接提示原因
+          var anyCancellable = items.some((it) => it.cancellable);
+          if (!anyCancellable) {
+            var reason = (items[0] && items[0].reason) || '该预约当前不可取消';
+            this.setData({ lockShow: true, lockMsg: reason, crewId: id, crewTitle: title });
+            return;
+          }
           this.setData({ crewShow: true, crewItems: items, crewId: id, crewTitle: title });
         })
         .catch(() => {
@@ -233,7 +240,7 @@ Page({
     const item = this.data.crewItems[index];
     if (!item || !item.cancellable) {
       if (item && item.reason) {
-        wx.showToast({ title: item.reason, icon: 'none' });
+        this.setData({ lockShow: true, lockMsg: item.reason });
       }
       return;
     }
@@ -254,7 +261,7 @@ Page({
       if (it.checked) { ids.push(it.booking_id); }
     });
     if (ids.length === 0) {
-      wx.showToast({ title: '请先勾选要取消的成员', icon: 'none' });
+      this.setData({ lockShow: true, lockMsg: '请先勾选要取消的成员' });
       return;
     }
     this.setData({ crewShow: false });
@@ -264,11 +271,9 @@ Page({
         this.fetchList();
       })
       .catch((err) => {
-        wx.showModal({
-          title: '取消失败',
-          content: (err && err.message) || '请稍后重试',
-          showCancel: false,
-          confirmText: '知道了'
+        this.setData({
+          lockShow: true,
+          lockMsg: (err && err.message) || '取消失败，请稍后重试'
         });
       });
   },
