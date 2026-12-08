@@ -535,32 +535,38 @@ Page({
         this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
-      if (to.occupied && !to.ghost && hint !== this.data.seatIndex) {
-        this.setData(patch); return;
+      // 目标是否为成员座位（我的座位或随迁成员名字牌）：是则挤占顺延，
+      // 空座直接落座（此前空座也走挤占，产生幽灵占位导致后续误报座位被占）
+      var needDisplace = to.occupied || to.ghost;
+      if (to.occupied && !to.ghost && !to.coachChip && hint !== this.data.seatIndex) {
+        this.setData(patch); return;   // 非本组成员的占用座位
       }
-      // 挤占目标为成员座位（我的座位或随迁成员）：成员顺延到第一个空数字座位
       var displaced = null;
-      for (var d1 = 0; d1 < seats.length; d1++) {
-        var rr3 = seats[d1];
-        if (rr3.isFollow || d1 === hint) { continue; }
-        if (!rr3.occupied && !rr3.ghost) { displaced = d1; break; }
-      }
-      if (displaced === null) {
-        this.showHint('船上没有空位了，教练只能跟船');
-        this.setData(patch);
-        return;
-      }
-      var moved = seats[displaced];
       var wasMySeat = hint === this.data.seatIndex;
-      moved.occupied = false;
-      moved.occupant = wasMySeat ? (this.data.meName || '我') : to.occupant;
-      moved.booking_id = wasMySeat ? (et ? et.id : null) : to.booking_id;
-      moved.ghost = !wasMySeat;
-      from.coachChip = false; from.occupied = false; from.occupant = '';
+      if (needDisplace) {
+        for (var d1 = 0; d1 < seats.length; d1++) {
+          var rr3 = seats[d1];
+          if (rr3.isFollow || d1 === hint) { continue; }
+          if (!rr3.occupied && !rr3.ghost) { displaced = d1; break; }
+        }
+        if (displaced === null) {
+          this.showHint('船上没有空位了，教练只能跟船');
+          this.setData(patch);
+          return;
+        }
+      }
+      from.coachChip = false; from.occupied = false; from.occupant = ''; from.ghost = false;
+      if (needDisplace) {
+        var moved = seats[displaced];
+        moved.occupied = false;
+        moved.occupant = wasMySeat ? (this.data.meName || '我') : to.occupant;
+        moved.booking_id = wasMySeat ? (et ? et.id : null) : to.booking_id;
+        moved.ghost = !wasMySeat;
+      }
       to.occupied = true; to.occupant = d.name; to.coachChip = true; to.ghost = false;
       this._pendingCoachSeat = String(to.seat_no);
       var finish = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
-      if (wasMySeat) { finish.seatIndex = displaced; }
+      if (needDisplace && wasMySeat) { finish.seatIndex = displaced; }
       this.setData(finish);
       return;
     }
