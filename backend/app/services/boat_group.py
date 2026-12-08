@@ -485,6 +485,132 @@ def convert_nature(
     return {"booking_id": actor.id, "nature": nature}
 
 
+def move_selected_members(
+    db: Session,
+    actor: Booking,
+    member_booking_ids: list[int],
+    *,
+    to_slot_id: int,
+    to_boat_id: int,
+    to_boat_type_id: int | None = None,
+) -> dict:
+    """艇长勾选部分成员（可含自己）整组迁移到目标艇：座位号保持不变。
+
+    - 发起人须为源艇艇长；被迁成员须同（时段×艇）且在截止内
+    - 目标艇须未被认领、当日可用，且座位数容得下所有保留座位号
+    - 教练身份随成员预约行保留；目标艇组状态按派生规则惰性确立
+    - 源艇归零时组状态清理；被迁的其他成员收到变更通知
+    """
+    to_slot = db.get(TimeSlot, to_slot_id)
+    if to_slot is None:
+        raise NotFound("目标时间片不存在")
+    to_boat = db.get(Boat, to_boat_id)
+    if to_boat is None or to_boat.status != "in_service":
+        raise NotFound("目标艇不存在或已停用")
+    to_type = db.get(BoatType, to_boat_type_id or to_boat.boat_type_id)
+    if to_type is None or to_boat.boat_type_id != to_type.id:
+        raise Conflict("目标艇与所选艇型不一致")
+
+    members = active_members(db, actor.time_slot_id, actor.boat_id)
+    by_id = {m.id: m for m in members}
+    if not by_id.get(actor.id):
+        raise Conflict("只有艇长可以发起成员迁移")
+
+    ids = set(member_booking_ids) | {actor.id}   # 发起人始终包含
+    moving = []
+    for mid in ids:
+        m = by_id.get(mid)
+        if m is None:
+            raise Conflict("存在不属于本艇的成员预约")
+        # 截止校验：与该成员本人取消一致（按艇属性）
+        mm = db.get(Member, m.actual_user_id) if m.actual_user_id else None
+        if mm is not None:
+            from app.services.booking import can_member_cancel
+
+            ok, hint = can_member_cancel(db, m, mm)
+            if not ok:
+                raise Conflict(f"{m.actual_name}：{hint}")
+        moving.append(m)
+
+    # 目标艇未被认领
+    if active_members(db, to_slot_id, to_boat_id):
+        raise Conflict("目标艇已被占用")
+    if get_state(db, to_slot_id, to_boat_id) is not None:
+        raise Conflict("目标艇已被占用")
+    if db.scalars(
+        select(BoatUnavailability).where(
+            BoatUnavailability.boat_id == to_boat_id,
+            BoatUnavailability.date == to_slot.date,
+        )
+    ).first():
+        raise Conflict("目标艇在目标日期不可用")
+
+    # 座位保持：座位号须落在目标艇座位数内；目标时段成员无预约冲突
+    for m in moving:
+        if (m.seat_no or 0) > to_type.seat_count:
+            raise Conflict("成员座位号超出目标艇座位数，无法迁移")
+        if m.actual_user_id is not None:
+            dup = db.scalars(
+                select(Booking.id).where(
+                    Booking.time_slot_id == to_slot_id,
+                    Booking.actual_user_id == m.actual_user_id,
+                    Booking.status.in_(_ACTIVE),
+                    Booking.id != m.id,
+                )
+            ).first()
+            if dup is not None:
+                raise Conflict(f"目标时段已有一条约课（成员 {m.actual_name}）")
+
+    # 库存：跨型/跨时段 转移 moving 数（同型同时段净零，直接 resync 校正亦可）
+    same_slot_type = to_slot_id == actor.time_slot_id and to_type.id == actor.boat_type_id
+    if not same_slot_type:
+        from app.services.booking import release_boat_slot_by_type
+
+        release_boat_slot_by_type(
+            db, actor.time_slot_id, actor.boat_type_id, len(moving)
+        )
+        result = db.execute(
+            update(SlotBoatUsage)
+            .where(
+                SlotBoatUsage.time_slot_id == to_slot_id,
+                SlotBoatUsage.boat_type_id == to_type.id,
+                SlotBoatUsage.used + len(moving) <= SlotBoatUsage.capacity,
+            )
+            .values(used=SlotBoatUsage.used + len(moving))
+        )
+        db.flush()
+        if result.rowcount != 1:
+            raise Conflict("目标艇型余位不足，无法迁移")
+
+    # 执行迁移：座位号保持不变；教练身份随预约行保留（派生确立目标组）
+    from app.services.booking import resync_usage
+
+    moved_others = []
+    for m in moving:
+        m.time_slot_id = to_slot_id
+        m.boat_id = to_boat_id
+        m.boat_type_id = to_type.id
+        if m.id != actor.id:
+            moved_others.append(m)
+    # 源艇归零清理；目标惰性派生
+    cleanup_if_empty(db, actor.time_slot_id, actor.boat_id)
+    db.flush()
+    resync_usage(db, actor.time_slot_id, actor.boat_type_id)
+    resync_usage(db, to_slot_id, to_type.id)
+
+    # 通知被迁的其他成员
+    boat_code = _boat_code(db, to_boat_id)
+    _notify_members(
+        db,
+        moved_others,
+        except_member_id=None,
+        type_="booking_moved",
+        title="你的预约已变更",
+        body_of=lambda m: f"您的预约已变更：{_slot_label(to_slot)} {boat_code}",
+    )
+    return {"moved": len(moving), "slot_id": to_slot_id, "boat_id": to_boat_id}
+
+
 # ---------------------------------------------------------------------------
 # 整组迁移（改期/改艇型/改艇号；仅艇长）
 # ---------------------------------------------------------------------------
@@ -513,17 +639,14 @@ def move_group(
     to_type = db.get(BoatType, to_boat_type_id or to_boat.boat_type_id)
     if to_type is None or to_boat.boat_type_id != to_type.id:
         raise Conflict("目标艇与所选艇型不一致")
-    # 艇型只能平级或向上迁移：4x 不能改 2x、2x 不能改 1x（无论当前几人）。
-    # 无艇的存量旧式预约（boat_id 为空）不占用艇位，不受此限
-    if actor.boat_id is not None:
-        from_type = db.get(BoatType, actor.boat_type_id)
-        if from_type is not None and to_type.seat_count < from_type.seat_count:
-            raise Conflict(
-                f"目标艇型座位数（{to_type.seat_count}）少于当前艇"
-                f"（{from_type.seat_count}），无法整组迁移"
-            )
-
+    # 迁移可行性只取决于座位号与人数：成员座位号须落在目标艇座位数内
+    # （无艇的存量旧式预约 boat_id 为空，不占艇位，不受此限）
     members = active_members(db, actor.time_slot_id, actor.boat_id)
+    if any((m.seat_no or 0) > to_type.seat_count for m in members):
+        raise Conflict(
+            f"成员座位号超出目标艇型 {to_type.code} 的 {to_type.seat_count} 座，"
+            f"无法整组迁移"
+        )
     if not members:
         raise Conflict("本艇没有可迁移的成员")
     from_slot_id = actor.time_slot_id   # 成员迁移会改写 actor，先记原值

@@ -1113,8 +1113,8 @@ def test_boat_ledger_change_refreshes_future_usage(db, world):
     assert u4.capacity == bt4.seat_count * 2
 
 
-def test_move_to_smaller_boat_type_rejected(db, world):
-    """迁移规则：座位多的艇不能往座位数更少的艇型改（4x→2x 拒绝）。"""
+def test_move_requires_seats_fit_people(db, world):
+    """迁移规则：是否可迁移只取决于可用座位数与人数（座位号须落在新艇内）。"""
     import pytest
     from app.errors import Conflict
     from app.services import booking as booking_service
@@ -1125,26 +1125,31 @@ def test_move_to_smaller_boat_type_rejected(db, world):
     boat2 = world["boats"][("2x", 1)]
     boat1 = world["boats"][("1x", 1)]
 
-    # 4x 不能改 2x（无论当前几人；此处仅 1 人也不可改）
-    r1 = _book(db, world, m, boat_type_id=world["types"]["4x"].id,
-               boat_id=boat4.id, seat_no=1)
-    booking = db.get(Booking, r1["booking_id"])
+    # 2x 占 #1、#2 两人 → 迁 1x：座位号 #2 超出 1x 的 1 座 → 拒绝
+    r = _book(db, world, m, boat_type_id=world["types"]["2x"].id,
+              boat_id=boat2.id, seat_no=1)
+    friend = make_member(db, name="队友", phone="13800000005")
+    friend.safety_confirmed_at = dt.datetime.now()
+    _book(db, world, friend, boat_type_id=world["types"]["2x"].id,
+          boat_id=boat2.id, seat_no=2)
+    booking = db.get(Booking, r["booking_id"])
     with pytest.raises(Conflict) as exc:
         booking_service.modify_booking(
             db, booking, actor=m,
-            boat_type_id=world["types"]["2x"].id, boat_id=boat2.id,
-        )
-    assert "少于当前艇" in str(exc.value)
-
-    # 2x 同理不能改 1x（单人也不可改；换一个成员避免时段冲突）
-    friend = make_member(db, name="队友", phone="13800000005")
-    friend.safety_confirmed_at = dt.datetime.now()
-    r2 = _book(db, world, friend, boat_type_id=world["types"]["2x"].id,
-               boat_id=boat2.id, seat_no=1)
-    booking = db.get(Booking, r2["booking_id"])
-    with pytest.raises(Conflict) as exc:
-        booking_service.modify_booking(
-            db, booking, actor=friend,
             boat_type_id=world["types"]["1x"].id, boat_id=boat1.id,
         )
-    assert "少于当前艇" in str(exc.value)
+    assert "超出目标艇型" in str(exc.value)
+    db.rollback()
+
+    # 单人 2x → 1x（座位号 #1 落在 1 座内）→ 放行
+    mate2 = make_member(db, name="队友乙", phone="13800000006")
+    mate2.safety_confirmed_at = dt.datetime.now()
+    boat2b = world["boats"][("2x", 2)]
+    r2 = _book(db, world, mate2, boat_type_id=world["types"]["2x"].id,
+               boat_id=boat2b.id, seat_no=1)
+    booking_service.modify_booking(
+        db, db.get(Booking, r2["booking_id"]), actor=mate2,
+        boat_type_id=world["types"]["1x"].id, boat_id=boat1.id,
+    )
+    moved = db.get(Booking, r2["booking_id"])
+    assert moved.boat_id == boat1.id and moved.seat_no == 1

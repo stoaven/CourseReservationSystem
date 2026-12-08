@@ -25,7 +25,7 @@
 
   <view class="card" wx:if="{{step === 1}}">
     <view class="card-title">选择艇型</view>
-    <view wx:for="{{boatTypes}}" wx:key="id" class="type type-flex {{index === boatTypeIndex ? 'sel' : ''}} {{item.sold_out || item._locked || item._down ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onBoatTap">
+    <view wx:for="{{boatTypes}}" wx:key="id" class="type type-flex {{index === boatTypeIndex ? 'sel' : ''}} {{item.sold_out || item._locked || item._small ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onBoatTap">
       <view class="type-label">{{item.name}} {{item.code}}</view>
     </view>
   </view>

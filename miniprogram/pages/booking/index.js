@@ -405,10 +405,6 @@ Page({
       this.showHint('您是该时段所带艇的教练，只能预约该艇');
       return;
     }
-    if (item._down) {
-      this.showHint('艇型只能平级或向上迁移，无法改为更小艇型');
-      return;
-    }
     if (item.sold_out) {
       this.showHint('该艇型已约满');
       return;
@@ -754,13 +750,10 @@ Page({
           items.forEach((t) => { t._locked = t.id !== bind.boat_type_id; });
           if (bi2 >= 0) { boatTypeIndex = bi2; }
         } else if (etB && etB.boat_type_id) {
-          // 艇型只能平级或向上迁移：座位数少于当前艇型的置灰不可选
-          var curType = null;
+          // 是否可迁移只取决于可用座位数与人数：座位数容不下勾选人数的置灰
+          var needSeats = etB.crew ? etB.crew.length : 1;
           items.forEach((t) => {
-            if (t.id === etB.boat_type_id) { curType = t; }
-          });
-          items.forEach((t) => {
-            t._down = !!(curType && t.seat_count < curType.seat_count);
+            t._small = !!needSeats && t.seat_count < needSeats;
           });
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
           if (bi >= 0) { boatTypeIndex = bi; }
