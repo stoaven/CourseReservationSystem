@@ -1000,7 +1000,12 @@ Page({
           }
           coachIndex = locked;
         }
-        this.setData({ coaches, coachIndex });
+        // 所选艇已是确立的私教组且自己非艇长：教练步骤即锁定绑定教练
+        //（此前要等座位图步骤才设置 coachLocked，灰名教练仍可被点选）
+        var b0 = this.data.boats[this.data.boatIndex];
+        var joinLocked = !!(b0 && b0.nature === 'private' && !b0.is_me_captain);
+        this.setData({ coaches: coaches, coachIndex: coachIndex,
+                       coachLocked: joinLocked || this.data.coachLocked });
       })
       .catch(() => {});
   },
