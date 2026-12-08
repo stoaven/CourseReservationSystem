@@ -79,9 +79,9 @@
   font-size: 30rpx;
 }
 .modify-btn-no {
-  border: 2rpx solid #d5dee6;
-  background: #ffffff;
-  color: #1f2d3d;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-weight: 600;
 }
 .modify-btn-yes {
   background: #c0392b;

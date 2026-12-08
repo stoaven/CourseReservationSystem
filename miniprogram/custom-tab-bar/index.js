@@ -42,7 +42,7 @@ Component({
         this.setData({
           modifyShow: true, modifyTarget: path, modifyIndex: index,
           modifyText: '你正在修改预约中，切换 tab 会退出修改',
-          modifyNoText: '继续修改', modifyYesText: '退出修改'
+          modifyNoText: '取消', modifyYesText: '确认'
         });
         return;
       }
@@ -55,7 +55,7 @@ Component({
         this.setData({
           modifyShow: true, modifyTarget: path, modifyIndex: index,
           modifyText: '你正在约课中，切换 tab 会中断本次约课',
-          modifyNoText: '继续约课', modifyYesText: '中断约课'
+          modifyNoText: '取消', modifyYesText: '确认'
         });
         return;
       }
