@@ -663,6 +663,12 @@ Page({
       this.showHint('教练兼学员，座位与教练位置一致');
       return;
     }
+    // 发起人不随迁：没有「我的位置」，空位不可选
+    var etTap = this.editTask();
+    if (etTap && etTap.selfMigrating === false) {
+      this.showHint('您未在本次迁移名单中，如需迁移请在成员名单勾选自己');
+      return;
+    }
     if (item && item.ghost) {
       this.showHint('拖动名字牌可调整座位');
       return;
