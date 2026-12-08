@@ -70,7 +70,7 @@ Page({
 
   fetchList() {
     this.setData({ loading: true });
-    api
+    return api
       .myBookings({ limit: 200 })
       .then((data) => {
         // 分组规则（手机本地时钟计算）：两大组内再按日期分块
