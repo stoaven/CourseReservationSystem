@@ -1,6 +1,7 @@
 """会员侧约课接口。"""
 
 import datetime as dt
+import json
 import logging
 
 from fastapi import APIRouter, Depends, Query
@@ -296,28 +297,6 @@ def booking_crew(
     member: Member = Depends(current_member),
 ):
     """船员名单（艇长取消弹窗）：成员、艇长标识、可否取消与原因。"""
-    logger.info(
-        "[modify] booking=%s payload=%s",
-        booking_id,
-        json.dumps(
-            {
-                "time_slot_id": payload.time_slot_id,
-                "boat_type_id": payload.boat_type_id,
-                "boat_id": payload.boat_id,
-                "seat_no": payload.seat_no,
-                "kind": payload.kind,
-                "coach_id": payload.coach_id,
-                "coach_position": payload.coach_position,
-                "member_booking_ids": payload.member_booking_ids,
-                "member_seats": [
-                    {"booking_id": x.booking_id, "seat_no": x.seat_no}
-                    for x in (payload.member_seats or [])
-                ],
-                "coach_travels": payload.coach_travels,
-            },
-            ensure_ascii=False,
-        ),
-    )
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
@@ -396,6 +375,28 @@ def modify_my_booking(
     member: Member = Depends(current_member),
 ):
     """会员修改自己的预约（时段/艇型/教练）。"""
+    logger.info(
+        "[modify] booking=%s payload=%s",
+        booking_id,
+        json.dumps(
+            {
+                "time_slot_id": payload.time_slot_id,
+                "boat_type_id": payload.boat_type_id,
+                "boat_id": payload.boat_id,
+                "seat_no": payload.seat_no,
+                "kind": payload.kind,
+                "coach_id": payload.coach_id,
+                "coach_position": payload.coach_position,
+                "member_booking_ids": payload.member_booking_ids,
+                "member_seats": [
+                    {"booking_id": x.booking_id, "seat_no": x.seat_no}
+                    for x in (payload.member_seats or [])
+                ],
+                "coach_travels": payload.coach_travels,
+            },
+            ensure_ascii=False,
+        ),
+    )
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
