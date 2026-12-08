@@ -52,9 +52,9 @@
   font-size: 30rpx;
 }
 .cfm-no {
-  border: 2rpx solid #cfd8de;
-  color: #5a6b7d;
-  background: #ffffff;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-weight: 600;
 }
 .cfm-yes {
   background: #c0392b;

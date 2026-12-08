@@ -25,7 +25,7 @@
   </block>
 
   <!-- 艇长勾选取消弹窗：船员名单复选 -->
-  <view wx:if="{{crewShow}}" class="err-mask err-mask-top" catchtap="noop">
+  <view wx:if="{{crewShow}}" class="err-mask err-mask-top" catchtap="crewCancel">
     <view class="err-card" catchtap="noop">
       <view class="err-title">取消预约</view>
       <view class="err-sub">{{crewTitle}}</view>
@@ -75,7 +75,7 @@
 </view>
 
 <!-- 取消预约确认弹窗：家族样式 -->
-  <view wx:if="{{cfmShow}}" class="err-mask err-mask-top" catchtap="noop">
+  <view wx:if="{{cfmShow}}" class="err-mask err-mask-top" catchtap="cfmCancel">
     <view class="err-card" catchtap="noop">
       <view class="err-title">取消预约</view>
       <view class="err-msg">确定取消「{{cfmTitle}}」的训练吗？要不还是再想想。</view>
