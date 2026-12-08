@@ -567,7 +567,9 @@ Page({
       from.coachChip = false; from.occupied = false; from.occupant = ''; from.ghost = false;
       if (displaced !== null) {
         var moved = seats[displaced];
-        moved.occupied = false;
+        // 我的座位靠选中态展示（occupied=false）；成员名字牌靠 occupied 渲染，
+        // 挤占后必须保持 true，否则成员名字会"消失"
+        moved.occupied = !wasMySeat;
         moved.occupant = wasMySeat ? (this.data.meName || '我') : to.occupant;
         moved.booking_id = wasMySeat ? (et ? et.id : null) : to.booking_id;
         moved.ghost = !wasMySeat;
