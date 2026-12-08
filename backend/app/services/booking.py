@@ -566,7 +566,8 @@ def modify_booking(
 
     - 艇长：可改日期/时段/艇型/艇号（整组迁移）、形式（整组转化）、
       教练位号（整组生效），以及自己的座位
-    - 非艇长：仅可改自己的座位（同艇同时段内换座）
+    - 非艇长：可把**自己的预约**迁移到其他时段/艇型/艇号（个人迁移，
+      不影响同艇成员），或更换自己的座位；形式/教练仍仅艇长
     - 教练调整后的预约仍可修改；成功后状态回 booked、清除点名记录
     - 修改与取消同一截止规则（按艇属性）
     """
@@ -586,8 +587,8 @@ def modify_booking(
     slot_id = time_slot_id or booking.time_slot_id
     type_id = boat_type_id or booking.boat_type_id
 
-    # ---- 权限拆分：整组字段仅艇长 ----
-    # 改期/改型/改艇号 = 整组迁移（仅艇长）；形式/教练/教练位号亦仅艇长
+    # ---- 权限拆分：形式/教练/教练位号是整组属性，仅艇长；艇长改期/改艇 = 整组迁移 ----
+    # 非艇长改时段/艇型/艇号 = 个人迁移（只迁移自己的预约，成员间互不影响）
     group_changes = (
         (slot_id != booking.time_slot_id)
         or (type_id != booking.boat_type_id)
@@ -598,7 +599,22 @@ def modify_booking(
         or (coach_position is not None)
     )
     if group_changes and not captain:
-        raise Conflict("只有艇长可以修改本艇的日期/形式/教练，可联系艇长或仅更换自己的座位")
+        solo_move = (
+            (slot_id != booking.time_slot_id)
+            or (type_id != booking.boat_type_id)
+            or (boat_id is not None and boat_id != booking.boat_id)
+        )
+        group_attr_changed = (
+            (kind is not None and kind != boat_group.group_nature(
+                db, booking.time_slot_id, booking.boat_id))
+            or (coach_id is not None and coach_id != booking.coach_id)
+            or (coach_position is not None)
+        )
+        if not solo_move or group_attr_changed:
+            raise Conflict(
+                "只有艇长可以修改本艇的形式/教练，可联系艇长或仅修改自己的预约"
+            )
+        member_booking_ids = [booking.id]   # 个人迁移：只带自己
 
     if not group_changes and (seat_no is None or seat_no == booking.seat_no):
         raise Conflict("预约内容未变化")
@@ -648,7 +664,7 @@ def modify_booking(
         boat_group.move_selected_members(
             db, booking, member_booking_ids,
             to_slot_id=slot_id, to_boat_id=(boat_id or booking.boat_id),
-            to_boat_type_id=type_id,
+            to_boat_type_id=type_id, seat_no=seat_no,
         )
         db.refresh(booking)
         booking.status = STATUS_BOOKED

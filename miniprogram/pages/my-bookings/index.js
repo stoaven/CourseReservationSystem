@@ -183,7 +183,8 @@ Page({
       coach_id: d.coach ? Number(d.coach) : null,
       boat_id: d.boat ? Number(d.boat) : null,
       seat_no: d.seat ? Number(d.seat) : null,
-      coach_position: d.position || null
+      coach_position: d.position || null,
+      captain: d.captain === 1 || d.captain === '1'
     };
     if (d.captain !== 1 && d.captain !== '1') {
       this._enterEdit(base, []);

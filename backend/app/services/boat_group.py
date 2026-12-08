@@ -493,12 +493,15 @@ def move_selected_members(
     to_slot_id: int,
     to_boat_id: int,
     to_boat_type_id: int | None = None,
+    seat_no: int | None = None,
 ) -> dict:
-    """艇长勾选部分成员（可含自己）整组迁移到目标艇：座位号保持不变。
+    """迁移选中的成员（可含自己）到目标艇：座位号保持不变。
 
-    - 发起人须为源艇艇长；被迁成员须同（时段×艇）且在截止内
+    - 发起人须为目标源艇在册成员（艇长勾选子组；非艇长个人迁移只带自己）
+    - 被迁成员须同（时段×艇）且在截止内
     - 是否可迁只取决于可用座位数与人数：目标艇（含留守成员占位）容得下全组即可，
       允许拼入已有人的艇；当日不可用的艇拒绝
+    - 发起人指定 seat_no 且该座仍空着时优先落选座，否则按保持/自动分配
     - 加入已有组沿用其属性与教练（自由艇清教练、私教艇并入组教练）；
       空艇则教练身份随行，组状态按派生规则惰性确立
     - 源艇归零时组状态清理；被迁的其他成员收到变更通知
@@ -563,6 +566,18 @@ def move_selected_members(
     if len(free) < len(overflow):
         raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
     seat_assign = list(zip(overflow, free, strict=False))
+
+    # 发起人自选座位：选中且仍空着时优先落选座（否则按保持/自动分配）
+    if (
+        seat_no is not None
+        and 1 <= seat_no <= to_type.seat_count
+        and seat_no not in used
+    ):
+        seat_assign = [
+            (m, seat_no if m.id == actor.id else s) for m, s in seat_assign
+        ]
+        if all(m.id != actor.id for m, _ in seat_assign):
+            seat_assign.append((actor, seat_no))
 
     # 加入已有组沿用其属性与教练（与 submit_booking「拼艇」语义一致）：
     # 自由艇清掉随行教练冗余；私教艇并入组教练

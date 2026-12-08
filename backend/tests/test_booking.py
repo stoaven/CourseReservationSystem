@@ -902,7 +902,7 @@ def test_crew_endpoint_and_captain_batch_cancel(client, world, db):
 
 
 def test_modify_endpoint_accepts_optional_fields(client, world, db):
-    """修改接口新字段：非艇长仅换座成功；整组字段被拒。"""
+    """修改接口：非艇长可个人迁移（换时段/艇），形式/教练仍仅艇长。"""
     boat = world["boats"][("2x", 1)]
     other = make_member(db, name="成员丙", phone="13830000003")
     other.safety_confirmed_at = dt.datetime.now()
@@ -926,7 +926,7 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     )
     assert resp.status_code == 409
     assert "该座位刚被预约" in resp.json()["message"]
-    # 非艇长改形式/教练 → 仍拒绝
+    # 非艇长改形式/教练 → 仍拒绝（整组属性仅艇长）
     resp = client.post(
         f"/api/booking/{theirs['booking_id']}/modify",
         json={"kind": "private", "coach_id": world["member"].id},
@@ -934,15 +934,29 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     )
     assert resp.status_code == 409
     assert "只有艇长" in resp.json()["message"]
-    # 非艇长改艇 → 拒绝（整组迁移仅艇长）
+    # 非艇长改艇 → 个人迁移：只有自己迁走，原艇成员与座位不受影响
     target = world["boats"][("2x", 2)].id
     resp = client.post(
         f"/api/booking/{theirs['booking_id']}/modify",
-        json={"boat_type_id": world["types"]["2x"].id, "boat_id": target},
+        json={
+            "boat_type_id": world["types"]["2x"].id,
+            "boat_id": target,
+            "seat_no": 1,
+        },
         headers=headers,
     )
-    assert resp.status_code == 409
-    assert "只有艇长" in resp.json()["message"]
+    assert resp.status_code == 200
+    moved = db.get(Booking, theirs["booking_id"])
+    assert moved.boat_id == target
+    assert moved.seat_no == 1   # 指定座位仍空着 → 落选座
+    # 原艇艇长（甲）保持原位
+    stay = db.get(Booking, db.scalars(
+        select(Booking.id).where(
+            Booking.actual_user_id == world["member"].id,
+            Booking.status == "booked",
+        )
+    ).first())
+    assert stay.boat_id == boat.id and stay.seat_no == 1
 
 
 def test_member_cannot_take_coach_position_seat(world, db):
