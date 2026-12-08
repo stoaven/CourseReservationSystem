@@ -3,7 +3,7 @@ const seatLabel = require('../../utils/seat.js').seatLabel;
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
 const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '教练位置', '我的位置'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '我的位置'];
 // 加入已被认领的艇：形式/教练/教练位随艇长已定，跳过形式与教练位号步骤
 const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '我的位置'];
 const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择教练', '我的位置'];
@@ -405,7 +405,25 @@ Page({
       this.showHint(item.subtitle || '该教练该时段不可选');
       return;
     }
+    this._pendingCoachSeat = 'follow';   // 教练位默认跟船，可在我的位置拖拽调整
+    this._coachIsSelf = false;
     this.setData({ coachIndex: index });
+  },
+
+  /** 教练名字：优先本轮选择的教练，其次组内绑定教练 */
+  _coachDisplayName(seatMap) {
+    if (this.data.coachIndex >= 0 && this.data.coaches[this.data.coachIndex]) {
+      return this.data.coaches[this.data.coachIndex].name || '教练';
+    }
+    if (seatMap && seatMap.coach_id) {
+      for (var i = 0; i < this.data.coaches.length; i++) {
+        if (this.data.coaches[i].id === seatMap.coach_id) {
+          return this.data.coaches[i].name || '教练';
+        }
+      }
+      return '教练';
+    }
+    return '';
   },
 
   onBoatTap(e) {
@@ -457,13 +475,18 @@ Page({
     var et = this.editTask();
     var isMe = idx === this.data.seatIndex;
     var canArrange = !!(et && et.captain);
-    // 可拖：自己的名字（未锁）；艇长编辑时可拖随迁成员名字牌
-    var draggable = (!this.data.seatLocked && isMe) || (canArrange && row.ghost);
+    // 可拖：自己的名字（未锁）；艇长编辑时可拖随迁成员名字牌；
+    // 教练名字牌（coachDraggable，在 F 与空座间拖拽分配教练位）
+    var draggable =
+      (!this.data.seatLocked && isMe) ||
+      (canArrange && row.ghost) ||
+      (row.coachChip && this.data.coachDraggable);
     if (!draggable) return;
     var t = e.touches[0];
     this._drag = {
       from: idx,
       isMe: isMe,
+      who: row.coachChip ? 'coach' : 'member',
       bookingId: isMe ? (et ? et.id : null) : row.booking_id,
       name: isMe ? (this.data.meName || '我') : row.occupant
     };
@@ -502,9 +525,27 @@ Page({
     var et = this.editTask();
     var canArrange = !!(et && et.captain);
 
+    if (d.who === 'coach') {
+      // 教练名字牌：跟船位=跟船；空座=占该座；占用座位/成员/自己=拒绝
+      if (to.isFollow) {
+        from.coachChip = false;
+        if (!from.isFollow) { from.occupied = false; from.occupant = ''; }
+        to.occupied = true; to.occupant = d.name; to.coachChip = true;
+        this._pendingCoachSeat = 'follow';
+        this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+        return;
+      }
+      if (to.occupied || to.ghost || to.isFollow) { this.setData(patch); return; }
+      from.coachChip = false;
+      if (!from.isFollow) { from.occupied = false; from.occupant = ''; }
+      to.occupied = true; to.occupant = d.name; to.coachChip = true;
+      this._pendingCoachSeat = String(to.seat_no);
+      this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
+    }
     if (d.isMe) {
       // 自己的名字：拖到空位=移动；拖到成员名字牌=互换（成员挪到我的原座位）
-      if (to.occupied && !to.ghost) { this.setData(patch); return; }
+      if (to.isFollow || (to.occupied && !to.ghost)) { this.setData(patch); return; }
       if (!to.occupied && !to.ghost) {
         from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
         to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
@@ -520,6 +561,7 @@ Page({
       return;
     }
     if (!canArrange || !from.ghost) { this.setData(patch); return; }
+    if (to.isFollow) { this.setData(patch); return; }   // 跟船位仅教练可占
     // 艇长拖随迁成员：我的座位=对调（优先判断——我的行未标记 occupied，
     // 否则会被「空位」分支误处理导致名字消失）；空位=移动；其他成员=对调
     if (hint === this.data.seatIndex) {
@@ -562,6 +604,10 @@ Page({
     }
     if (item && item.ghost) {
       this.showHint('拖动名字牌可调整座位');
+      return;
+    }
+    if (item && item.isFollow) {
+      this.showHint('跟船位仅教练可占，拖动教练名字牌可调整教练位');
       return;
     }
     if (!item || item.occupied) {
@@ -728,6 +774,15 @@ Page({
             });
           });
         }
+        // 私教流程：座位图末尾追加跟船位 F（仅教练可占）
+        var isPrivateFlow = (seatMap.nature === 'private') ||
+          ((this.data.types[this.data.typeIndex] || {}).key === 'private');
+        if (isPrivateFlow) {
+          seats.push({
+            seat_no: 'F', label: 'F', isFollow: true,
+            occupied: false, occupant: '', ghost: false, booking_id: null
+          });
+        }
         return { seatMap: seatMap, seats: seats };
       })
       .then((m) => {
@@ -752,38 +807,61 @@ Page({
           }
         }
         if (seatIndex < 0) {
-          // 默认选座：从上往下第一个未占用位置
+          // 默认选座：从上往下第一个未占用位置（F 为教练跟船位，跳过）
           for (var i = 0; i < seats.length; i++) {
-            if (!seats[i].occupied) { seatIndex = i; break; }
+            if (!seats[i].occupied && !seats[i].isFollow) { seatIndex = i; break; }
           }
         }
-        // 待生效教练位（本轮刚选、尚未落库）：本地标记占用，避免成员选到教练座
+        // 教练位（在我的位置中拖拽分配）：pending='follow' → F 行显示教练；
+        // pending=座位号 → 该座被教练占用（成员不可选）。本地标记，随提交落库
         var pending = this._pendingCoachSeat;
+        var etP = this.editTask();
+        if (!pending && etP && etP.coach_position !== null && etP.coach_position !== undefined) {
+          pending = String(etP.coach_position);   // 编辑：教练位回填
+        }
+        if (!pending && seatMap.coach_position) {
+          pending = String(seatMap.coach_position);   // 加入已确立私教组：按组属性展示
+        }
+        var coachName = this._coachDisplayName(seatMap);
         var seatLocked = false;
-        if (pending && pending !== 'follow') {
+        if (this._coachIsSelf) {
+          // 教练兼学员：教练位=我的座位，锁定
+          seatLocked = true;
+        } else if (coachName && pending && pending !== 'follow') {
           var pno = Number(pending);
-          if (this._coachIsSelf) {
-            // 教练是自己：我的位置=教练位置，同一座位且不可变更
-            for (var k = 0; k < seats.length; k++) {
-              if (seats[k].seat_no === pno) { seatIndex = k; break; }
+          seats.forEach(function (x) {
+            if (x.seat_no === pno) {
+              x.occupied = true;
+              x.occupant = coachName;
+              x.coachChip = true;
             }
-            seatLocked = true;
-          } else {
-            seats.forEach(function (x) {
-              if (x.seat_no === pno) { x.occupied = true; x.occupant = '教练位'; }
-            });
-            if (!this.editTask()) {
-              // 选了教练位置：我的座位默认改为编号最小的可用座位
-              seatIndex = -1;
-              for (var k2 = 0; k2 < seats.length; k2++) {
-                if (!seats[k2].occupied) { seatIndex = k2; break; }
-              }
-            } else if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
-              // 编辑模式保留原座位；恰好与教练位冲突时清空需手选
-              seatIndex = -1;
+          });
+          if (!this.editTask()) {
+            // 教练占了座位：我的座位默认改为第一个可用座位
+            seatIndex = -1;
+            for (var k2 = 0; k2 < seats.length; k2++) {
+              if (!seats[k2].occupied && !seats[k2].isFollow) { seatIndex = k2; break; }
+            }
+          } else if (seatIndex >= 0 && seats[seatIndex] && seats[seatIndex].seat_no === pno) {
+            // 编辑模式保留原座位；恰好与教练位冲突时清空需手选
+            seatIndex = -1;
+          }
+        }
+        // F 行：教练处于跟船位时显示教练名字牌
+        if (coachName && (!pending || pending === 'follow')) {
+          for (var f1 = 0; f1 < seats.length; f1++) {
+            if (seats[f1].isFollow) {
+              seats[f1].occupied = true;
+              seats[f1].occupant = coachName;
+              seats[f1].coachChip = true;
+              break;
             }
           }
         }
+        // 教练名字牌是否可拖：教练兼学员锁定；加入已确立私教组是组的既定属性；
+        // 新预约与艇长编辑可拖
+        var coachDraggable = !!coachName && !seatLocked &&
+          this.data.boatNature !== 'private' && (!etP || etP.captain === true);
         this.setData({
           seatMap,
           seats,
@@ -793,6 +871,7 @@ Page({
           isMeCaptain: !!seatMap.is_me_captain,
           // 私教艇锁定教练——仅对非艇长；艇长可整组更换教练
           coachLocked: seatMap.nature === 'private' && !seatMap.is_me_captain,
+          coachDraggable: coachDraggable,
           // 私教课用艇：形式默认锁定为私教课
           typeIndex: seatMap.nature === 'private' ? 1 : this.data.typeIndex,
         });
@@ -1035,13 +1114,18 @@ Page({
         this.showHint('请选择教练');
         return;
       }
+      // 教练兼学员标记（教练位=自己的座位）
+      var pickedCoach = this.data.coaches[this.data.coachIndex];
+      var me = getApp().globalData.member;
+      this._coachIsSelf = !!(pickedCoach && me && pickedCoach.id === me.id);
       this.fetchSeatMap()
         .then(() => {
-          // 编辑模式换了教练：座位图仍是旧教练快照，释放其教练座位
-          // （新教练的位置尚未选定，由下一步的教练位置选择决定）
+          // 编辑模式换了教练：座位图仍是旧教练快照，释放其教练座位；
+          // 教练位回到跟船，待我在座位图中拖拽分配
           var etC2 = this.editTask();
           var picked = this.data.coaches[this.data.coachIndex];
           if (etC2 && etC2.coach_id && picked && picked.id !== etC2.coach_id) {
+            this._pendingCoachSeat = 'follow';
             var sts = this.data.seats;
             var changed = false;
             for (var i2 = 0; i2 < sts.length; i2++) {
@@ -1058,24 +1142,8 @@ Page({
               });
             }
           }
-          this.buildPositions();
           this.setData({ step: step + 1 });
         })
-        .catch(() => this.setData({ step: step + 1 }));
-      return;
-    }
-    if (stepName === '教练位置') {
-      if (positionIndex < 0) {
-        this.showHint('请选择教练位置');
-        return;
-      }
-      // 座位步骤：重新拉座位图，并把已选教练位号标记为占用
-      var pickedCoach = this.data.coaches[this.data.coachIndex];
-      var me = getApp().globalData.member;
-      this._coachIsSelf = !!(pickedCoach && me && pickedCoach.id === me.id);
-      this._pendingCoachSeat = this.data.positions[positionIndex].key;
-      this.fetchSeatMap()
-        .then(() => this.setData({ step: step + 1 }))
         .catch(() => this.setData({ step: step + 1 }));
       return;
     }
@@ -1094,14 +1162,13 @@ Page({
     const boat = this.data.boats[this.data.boatIndex];
     const seat = this.data.seats[this.data.seatIndex];
     const coach = this.data.coachIndex >= 0 ? this.data.coaches[this.data.coachIndex] : null;
-    const position = this.data.positions[this.data.positionIndex];
     const isPrivate = type && type.key === 'private';
     if (!slot || !type || !boatType || !boat || !seat) {
       this.showHint('请先完成选择');
       return;
     }
-    if (isPrivate && this.data.steps.length > 5 && (!coach || !position)) {
-      this.showHint('请完成教练与位置选择');
+    if (isPrivate && !coach) {
+      this.showHint('请完成教练选择');
       return;
     }
 
@@ -1121,6 +1188,7 @@ Page({
       var seatRows = this.data.seats;
       for (var si2 = 0; si2 < seatRows.length; si2++) {
         var rr = seatRows[si2];
+        if (rr.isFollow) { continue; }   // 跟船位不占座位
         if (si2 === this.data.seatIndex) {
           ms.push({ booking_id: etSub.id, seat_no: rr.seat_no });
         } else if (rr.ghost && rr.booking_id) {
@@ -1131,11 +1199,16 @@ Page({
     }
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
-      if (this.data.boatNature === 'private') {
+      if (this.data.boatNature === 'private' && !etSub) {
         // 加入已有私教组：教练位是组的既定属性，不随加入者选择
         payload.coach_position = this.data.seatMap.coach_position || 'follow';
+      } else if (this._coachIsSelf) {
+        // 教练兼学员：教练位=自己的座位
+        payload.coach_position = String(seat.seat_no);
       } else {
-        payload.coach_position = position ? position.key : 'follow';
+        // 新预约私教 / 艇长编辑：教练位为拖拽分配结果（座位号或 follow）
+        payload.coach_position = this._pendingCoachSeat ||
+          this.data.seatMap.coach_position || 'follow';
       }
     }
 

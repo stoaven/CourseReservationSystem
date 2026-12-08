@@ -60,23 +60,16 @@
     </view>
   </view>
 
-  <view class="card" wx:if="{{steps[step] === '教练位置'}}">
-    <view class="card-title">选择教练位置</view>
-    <view wx:for="{{positions}}" wx:key="key" class="type type-flex {{index === positionIndex ? 'sel' : ''}} {{item.disabled ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onPositionTap">
-      <view class="type-label">{{item.label}}</view>
-      <text class="muted" wx:if="{{item.disabled}}">{{item.occupant}}</text>
-    </view>
-  </view>
-
   <view class="card" wx:if="{{step === steps.length - 1}}">
     <view class="card-title">选择我的位置</view>
     <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex seat-slot {{index === seatIndex ? 'sel' : ''}} {{(item.occupied && !item.ghost) || (seatLocked && index !== seatIndex) ? 'disabled' : ''}} {{seatLocked && index === seatIndex ? 'locked' : ''}} {{item.dropHint ? 'drop-hint' : ''}}" data-index="{{index}}" bindtap="onSeatTap" bindtouchstart="onSeatDragStart" catchtouchmove="onSeatDragMove" bindtouchend="onSeatDragEnd">
       <view class="type-label">{{item.label}}</view>
       <text class="muted" wx:if="{{seatLocked && index === seatIndex}}">兼教练位</text>
-      <view class="seat-name {{index === seatIndex ? 'seat-name-me' : ''}} {{item.ghost ? 'seat-name-ghost' : ''}}" wx:if="{{index === seatIndex || item.occupied}}">
+      <view class="seat-name {{index === seatIndex ? 'seat-name-me' : ''}} {{item.ghost || item.coachChip ? 'seat-name-ghost' : ''}}" wx:if="{{index === seatIndex || item.occupied}}">
         <text class="seat-name-text">{{index === seatIndex ? meName : item.occupant}}</text>
-        <text wx:if="{{index === seatIndex || item.ghost}}" class="seat-drag-ico">⠿</text>
+        <text wx:if="{{index === seatIndex || item.ghost || (item.coachChip && coachDraggable)}}" class="seat-drag-ico">⠿</text>
       </view>
+      <text class="seat-free" wx:elif="{{item.isFollow}}">跟船</text>
       <text class="seat-free" wx:else>空</text>
     </view>
   </view>
