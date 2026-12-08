@@ -193,8 +193,7 @@ Page({
   },
 
   goCoach() {
-    // 课表是 tab 页：navigateTo 无法跳转 tab 页（静默失败），须用 switchTab
-    wx.switchTab({ url: '/pages/schedule/index' });
+    wx.navigateTo({ url: '/pages/coach/checkin/index' });
   },
 
   goCoachAvailability() {
