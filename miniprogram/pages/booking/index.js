@@ -5,8 +5,8 @@ const seatLabel = require('../../utils/seat.js').seatLabel;
 const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
 const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '我的位置'];
 // 加入已被认领的艇：形式/教练/教练位随艇长已定，跳过形式与教练位号步骤
-const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '我的位置'];
-const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择教练', '我的位置'];
+const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
+const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '我的位置'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
