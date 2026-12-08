@@ -151,6 +151,20 @@ def coaches_for_slot(
                 db, slot.id, c.id, exclude_boat_id=exclude_boat_id
             ):
                 subtitle, available = "本时段已带另一条艇，不可选", False
+            else:
+                # 目标艇已是确立私教组且教练已定：其他教练置灰（仅绑定教练可选）
+                state0 = (
+                    boat_group.get_state(db, slot.id, exclude_boat_id)
+                    if exclude_boat_id is not None
+                    else None
+                )
+                if (
+                    state0 is not None
+                    and state0.nature == "private"
+                    and state0.coach_id is not None
+                    and c.id != state0.coach_id
+                ):
+                    subtitle, available = "该艇教练已确定，不可选", False
         items.append(
             {
                 "id": c.id,
