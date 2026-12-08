@@ -526,12 +526,8 @@ Page({
     var canArrange = !!(et && et.captain);
 
     if (d.who === 'coach') {
-      // 教练名字牌：跟船位=跟船；空座=占该座；学员已选座位/占用座位/成员=拒绝
-      if (hint === this.data.seatIndex) {
-        this.showHint('教练不能占用学员已选的座位');
-        this.setData(patch);
-        return;
-      }
+      // 教练名字牌：跟船位=跟船；空座=占该座；成员已占座位=挤占（成员顺延
+      // 到下一个可用座位）；非本组成员的占用座位=拒绝
       if (to.isFollow) {
         from.coachChip = false; from.occupied = false; from.occupant = '';
         to.occupied = true; to.occupant = d.name; to.coachChip = true;
@@ -539,11 +535,33 @@ Page({
         this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
-      if (to.occupied || to.ghost) { this.setData(patch); return; }
+      if (to.occupied && !to.ghost && hint !== this.data.seatIndex) {
+        this.setData(patch); return;
+      }
+      // 挤占目标为成员座位（我的座位或随迁成员）：成员顺延到第一个空数字座位
+      var displaced = null;
+      for (var d1 = 0; d1 < seats.length; d1++) {
+        var rr3 = seats[d1];
+        if (rr3.isFollow || d1 === hint) { continue; }
+        if (!rr3.occupied && !rr3.ghost) { displaced = d1; break; }
+      }
+      if (displaced === null) {
+        this.showHint('船上没有空位了，教练只能跟船');
+        this.setData(patch);
+        return;
+      }
+      var moved = seats[displaced];
+      var wasMySeat = hint === this.data.seatIndex;
+      moved.occupied = false;
+      moved.occupant = wasMySeat ? (this.data.meName || '我') : to.occupant;
+      moved.booking_id = wasMySeat ? (et ? et.id : null) : to.booking_id;
+      moved.ghost = !wasMySeat;
       from.coachChip = false; from.occupied = false; from.occupant = '';
-      to.occupied = true; to.occupant = d.name; to.coachChip = true;
+      to.occupied = true; to.occupant = d.name; to.coachChip = true; to.ghost = false;
       this._pendingCoachSeat = String(to.seat_no);
-      this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+      var finish = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
+      if (wasMySeat) { finish.seatIndex = displaced; }
+      this.setData(finish);
       return;
     }
     if (d.isMe) {
