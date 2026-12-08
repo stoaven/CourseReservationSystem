@@ -51,7 +51,16 @@ Page({
       var g = groups[0];
       kindText = g.kind_text;
       typeText = typeName ? typeName + ' · ' + g.boat_type_code : g.boat_type_code;
-      coachText = g.coach_name ? (g.coach_is_me ? '我' : g.coach_name) : '无';
+      if (g.coach_name) {
+        var cname = g.coach_is_me ? '我' : g.coach_name;
+        if (g.coach_position) {
+          cname += ' · ' + (String(g.coach_position) === 'follow'
+            ? '跟船' : seatLabel(g.coach_position, g.boat_type_code));
+        }
+        coachText = cname;
+      } else {
+        coachText = '无';
+      }
       const crew = (g.names || []).map((n) => {
         var text;
         if (n.is_me) {
