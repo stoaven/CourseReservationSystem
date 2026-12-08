@@ -627,7 +627,9 @@ Page({
           typeIndex: seatMap.nature === 'private' ? 1 : this.data.typeIndex,
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        this.showHint('座位数据加载失败，请重试');
+      });
   },
 
   // 教练位号选项：本艇空座（除我选的座）+ 跟船
