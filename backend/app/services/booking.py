@@ -585,20 +585,31 @@ def modify_booking(
     slot_id = time_slot_id or booking.time_slot_id
     type_id = boat_type_id or booking.boat_type_id
 
-    # ---- 权限拆分：整组字段仅艇长 ----
-    group_changes = (
+    # ---- 权限拆分 ----
+    # 艇变更（改期/改型/改艇号）：任何成员可发起，整组按原位置迁移
+    # 形式/教练/教练位号：仅艇长（整组生效）
+    kind_change = kind is not None and kind != boat_group.group_nature(
+        db, booking.time_slot_id, booking.boat_id
+    )
+    coach_change = coach_id is not None and coach_id != booking.coach_id
+    position_change = coach_position is not None
+    boat_change = (
         (slot_id != booking.time_slot_id)
         or (type_id != booking.boat_type_id)
         or (boat_id is not None and boat_id != booking.boat_id)
-        or (kind is not None and kind != boat_group.group_nature(
-            db, booking.time_slot_id, booking.boat_id))
-        or (coach_id is not None and coach_id != booking.coach_id)
-        or (coach_position is not None)
     )
-    if group_changes and not captain:
-        raise Conflict("只有艇长可以修改本艇的日期/形式/教练，可联系艇长或仅更换自己的座位")
+    if (kind_change or coach_change or position_change) and not captain:
+        raise Conflict(
+            "只有艇长可以修改本艇的形式/教练，可联系艇长或仅更换自己的座位"
+        )
 
-    if not group_changes and (seat_no is None or seat_no == booking.seat_no):
+    if (
+        not boat_change
+        and not kind_change
+        and not coach_change
+        and not position_change
+        and (seat_no is None or seat_no == booking.seat_no)
+    ):
         raise Conflict("预约内容未变化")
 
     # ---- 1) 形式转化（艇长；整组生效）----
@@ -640,7 +651,7 @@ def modify_booking(
         target_boat = boat_id or booking.boat_id
         boat_group.move_group(
             db, booking, to_slot_id=slot_id, to_boat_id=target_boat,
-            to_boat_type_id=type_id,
+            to_boat_type_id=type_id, require_captain=False,
         )
         db.flush()
         # 迁移后成员座位已重排；若艇长还指定了自己的座位则再换

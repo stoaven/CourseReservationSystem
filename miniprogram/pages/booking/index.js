@@ -526,15 +526,35 @@ Page({
         seats.forEach(function (x) {
           x.label = seatLabel(x.seat_no, btCode);
         });
-        let seatIndex = -1;
+        // 整组迁移预览：编辑模式换艇时，原艇成员按各自座位号映射到新艇
+        // （置灰占位展示，实际随提交整组迁移）；自己原座位不占位
+        var etM = this.editTask();
+        var ghost = etM && etM.boat_id && boat.boat_id !== etM.boat_id
+          ? api.boatSeats(slot.id, etM.boat_id)
+          : Promise.resolve(null);
+        return ghost.then((src) => {
+          ((src && src.seats) || []).forEach(function (x) {
+            if (x.occupied && x.occupant && x.seat_no !== etM.seat_no) {
+              seats.forEach(function (t) {
+                if (t.seat_no === x.seat_no && !t.occupied) {
+                  t.occupied = true;
+                  t.occupant = x.occupant;
+                  t.ghost = true;
+                }
+              });
+            }
+          });
+          return { seatMap: seatMap, seats: seats };
+        });
+      })
+      .then((m) => {
+        const seatMap = m.seatMap;
+        const seats = m.seats;
         var etS2 = this.editTask();
         if (etS2 && etS2.seat_no) {
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
-          // 原座位在同一艇上：照旧预选（占用者是自己/教练位）；
-          // 改到其他艇时仅空座可预选——已有成员的位置按占位展示，不被选中
-          if (si >= 0 && (!seats[si].occupied || (boat && etS2.boat_id === boat.boat_id))) {
-            seatIndex = si;
-          }
+          // 自己原座位号在新艇上映射后留给本人（空座）：预选
+          if (si >= 0 && !seats[si].occupied) { seatIndex = si; }
         }
         if (seatIndex < 0) {
           // 默认选中最大可选座位（从后往前找第一个空座）

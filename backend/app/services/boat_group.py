@@ -495,13 +495,15 @@ def move_group(
     to_slot_id: int,
     to_boat_id: int,
     to_boat_type_id: int | None = None,
+    require_captain: bool = True,
 ) -> dict:
     """把整条艇的成员（含教练位）迁移到目标时段与目标艇。
 
     座位保持规则：成员沿用原座位号（不重排）；教练位号与成员保留座位
     冲突或超出目标艇座位数时，教练退化为跟船。
+    require_captain=False：任意成员可发起（改艇迁移），权限由调用方校验。
     """
-    if not is_captain(db, actor):
+    if require_captain and not is_captain(db, actor):
         raise Conflict("只有艇长可以移动本艇预约")
     db.get(TimeSlot, actor.time_slot_id)  # 原时段存在性由数据保证
     to_slot = db.get(TimeSlot, to_slot_id)

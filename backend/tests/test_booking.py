@@ -907,7 +907,7 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     other = make_member(db, name="成员丙", phone="13830000003")
     other.safety_confirmed_at = dt.datetime.now()
     db.commit()
-    booking_service.submit_booking(
+    mine = booking_service.submit_booking(
         db, actor=world["member"], time_slot_id=world["slot"].id,
         boat_type_id=world["types"]["2x"].id, boat_id=boat.id, seat_no=1,
     )
@@ -926,15 +926,27 @@ def test_modify_endpoint_accepts_optional_fields(client, world, db):
     )
     assert resp.status_code == 409
     assert "该座位刚被预约" in resp.json()["message"]
-    # 非艇长改整组字段 → 拒绝
+    # 非艇长改形式/教练 → 仍拒绝
     resp = client.post(
         f"/api/booking/{theirs['booking_id']}/modify",
-        json={"time_slot_id": world["slot"].id, "boat_type_id": world["types"]["2x"].id,
-              "boat_id": world["boats"][("2x", 2)].id},
+        json={"kind": "private", "coach_id": world["member"].id},
         headers=headers,
     )
     assert resp.status_code == 409
     assert "只有艇长" in resp.json()["message"]
+    # 非艇长改艇（2x-1 → 2x-2）：整组按原位置迁移（座1→座1、座2→座2）
+    target = world["boats"][("2x", 2)].id
+    resp = client.post(
+        f"/api/booking/{theirs['booking_id']}/modify",
+        json={"boat_type_id": world["types"]["2x"].id, "boat_id": target},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    db.commit()
+    mine = db.get(Booking, mine["booking_id"])
+    theirs = db.get(Booking, theirs["booking_id"])
+    assert mine.boat_id == target and theirs.boat_id == target
+    assert (mine.seat_no, theirs.seat_no) == (1, 2)
 
 
 def test_member_cannot_take_coach_position_seat(world, db):
