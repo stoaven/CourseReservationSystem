@@ -1,6 +1,7 @@
 """会员侧约课接口。"""
 
 import datetime as dt
+import logging
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -13,6 +14,8 @@ from app.models import Boat, BoatType, Booking, Member, SlotBoatState, TimeSlot
 from app.security.auth import current_member
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
+
+logger = logging.getLogger("rowing.modify")
 
 router = APIRouter(prefix="/booking", tags=["约课"])
 
@@ -293,6 +296,28 @@ def booking_crew(
     member: Member = Depends(current_member),
 ):
     """船员名单（艇长取消弹窗）：成员、艇长标识、可否取消与原因。"""
+    logger.info(
+        "[modify] booking=%s payload=%s",
+        booking_id,
+        json.dumps(
+            {
+                "time_slot_id": payload.time_slot_id,
+                "boat_type_id": payload.boat_type_id,
+                "boat_id": payload.boat_id,
+                "seat_no": payload.seat_no,
+                "kind": payload.kind,
+                "coach_id": payload.coach_id,
+                "coach_position": payload.coach_position,
+                "member_booking_ids": payload.member_booking_ids,
+                "member_seats": [
+                    {"booking_id": x.booking_id, "seat_no": x.seat_no}
+                    for x in (payload.member_seats or [])
+                ],
+                "coach_travels": payload.coach_travels,
+            },
+            ensure_ascii=False,
+        ),
+    )
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise NotFound("预约不存在")
