@@ -171,9 +171,10 @@ Page({
   },
 
   /** 修改预约：点击即进入全局编辑状态并跳转约课页 */
+  /** 修改预约：艇长先弹成员选择（勾选一起迁移的成员）；普通成员直接进入 */
   onEdit(e) {
     const d = e.currentTarget.dataset;
-    getApp().enterBookingEdit({
+    const base = {
       id: d.id,
       date: d.date,
       time_slot_id: Number(d.slot),
@@ -183,7 +184,81 @@ Page({
       boat_id: d.boat ? Number(d.boat) : null,
       seat_no: d.seat ? Number(d.seat) : null,
       coach_position: d.position || null
+    };
+    if (d.captain !== 1 && d.captain !== '1') {
+      this._enterEdit(base, []);
+      return;
+    }
+    api
+      .crew(d.id)
+      .then((data) => {
+        const items = [];
+        (data.items || []).forEach((it) => {
+          items.push({
+            booking_id: it.booking_id,
+            nickname: it.nickname,
+            seat_no: it.seat_no,
+            is_me: it.is_me,
+            is_captain: it.is_captain,
+            cancellable: it.cancellable,
+            reason: it.reason,
+            checked: it.is_me === true && !!it.cancellable   // 默认勾选艇长自己
+          });
+        });
+        this.setData({
+          editShow: true,
+          editItems: items,
+          editTitle: d.title,
+          editBase: base
+        });
+      })
+      .catch(() => {
+        this._enterEdit(base, []);   // 名单拉取失败：退化为仅自己
+      });
+  },
+
+  toggleEditMember(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    const item = this.data.editItems[index];
+    if (!item || !item.cancellable) {
+      if (item && item.reason) {
+        this.setData({ lockShow: true, lockMsg: item.reason });
+      }
+      return;
+    }
+    this.setData({ ['editItems[' + index + '].checked']: !item.checked });
+  },
+
+  closeEdit() {
+    this.setData({ editShow: false });
+  },
+
+  /** 确认：带着勾选成员跳转修改流程 */
+  editConfirm() {
+    const ids = [];
+    const crew = [];
+    this.data.editItems.forEach((it) => {
+      if (it.checked) {
+        ids.push(it.booking_id);
+        crew.push({ booking_id: it.booking_id, nickname: it.nickname, seat_no: it.seat_no });
+      }
     });
+    if (ids.length === 0) {
+      this.setData({ lockShow: true, lockMsg: '请先勾选要一起迁移的成员' });
+      return;
+    }
+    const base = this.data.editBase || {};
+    this.setData({ editShow: false });
+    this._enterEdit(base, ids, crew);
+  },
+
+  _enterEdit(base, ids, crew) {
+    getApp().enterBookingEdit(
+      Object.assign({}, base, {
+        memberBookingIds: ids,
+        crew: crew || []
+      })
+    );
     wx.switchTab({ url: '/pages/booking/index' });
   },
 

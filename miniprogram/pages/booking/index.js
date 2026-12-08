@@ -551,26 +551,23 @@ Page({
         seats.forEach(function (x) {
           x.label = seatLabel(x.seat_no, btCode);
         });
-        // 整组迁移预览：编辑模式换艇时，原艇成员按各自座位号映射到新艇
+        // 整组迁移预览：编辑模式换艇时，勾选成员按各自座位号映射到新艇
         // （置灰占位展示，实际随提交整组迁移）；自己原座位不占位
         var etM = this.editTask();
-        var ghost = etM && etM.boat_id && boat.boat_id !== etM.boat_id
-          ? api.boatSeats(slot.id, etM.boat_id)
-          : Promise.resolve(null);
-        return ghost.then((src) => {
-          ((src && src.seats) || []).forEach(function (x) {
-            if (x.occupied && x.occupant && x.seat_no !== etM.seat_no) {
-              seats.forEach(function (t) {
-                if (t.seat_no === x.seat_no && !t.occupied) {
-                  t.occupied = true;
-                  t.occupant = x.occupant;
-                  t.ghost = true;
-                }
-              });
-            }
+        var crewList = etM && etM.crew ? etM.crew : [];
+        if (etM && etM.boat_id && boat.boat_id !== etM.boat_id && crewList.length) {
+          crewList.forEach(function (c) {
+            if (c.booking_id === etM.id) { return; }   // 自己的座位留给预选
+            seats.forEach(function (t) {
+              if (t.seat_no === c.seat_no && !t.occupied) {
+                t.occupied = true;
+                t.occupant = c.nickname;
+                t.ghost = true;
+              }
+            });
           });
-          return { seatMap: seatMap, seats: seats };
-        });
+        }
+        return { seatMap: seatMap, seats: seats };
       })
       .then((m) => {
         const seatMap = m.seatMap;
@@ -644,6 +641,7 @@ Page({
         this.showHint('座位数据加载失败：' + ((e && e.message) || '请重试'));
       });
   },
+
 
   // 教练位号选项：本艇空座（除我选的座）+ 跟船
   buildPositions() {
