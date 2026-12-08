@@ -17,8 +17,41 @@ Page({
 
   onLoad(options) {
     const slotId = Number(options.slot_id);
-    this.setData({ slotId });
-    this.fetchRollcall();
+    if (slotId) {
+      this.setData({ slotId });
+      this.fetchRollcall();
+      return;
+    }
+    // 无 slot_id 进入（如「我的」页入口）：自动选定今天的时段
+    this.pickDefaultSlot();
+  },
+
+  pickDefaultSlot() {
+    var d = new Date();
+    var today = d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    api
+      .slots(today)
+      .then((data) => {
+        const items = data.items || [];
+        if (!items.length) {
+          this.showDlg('提示', '今日没有可点名的时段');
+          return;
+        }
+        // 优先选正在进行的时段，其次取第一个未开始的
+        var now = new Date();
+        var pick = null;
+        for (var i = 0; i < items.length; i++) {
+          var st = new Date(today + 'T' + items[i].start_text + ':00');
+          var en = new Date(today + 'T' + items[i].end_text + ':00');
+          if (now >= st && now <= en) { pick = items[i]; break; }
+        }
+        if (!pick) { pick = items[0]; }
+        this.setData({ slotId: pick.id });
+        this.fetchRollcall();
+      })
+      .catch(() => {});
   },
 
   fetchRollcall() {
