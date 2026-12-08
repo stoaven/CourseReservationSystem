@@ -575,6 +575,7 @@ Page({
       .then((m) => {
         const seatMap = m.seatMap;
         const seats = m.seats;
+        let seatIndex = -1;
         var etS2 = this.editTask();
         if (etS2 && etS2.seat_no) {
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
