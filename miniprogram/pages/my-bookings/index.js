@@ -213,9 +213,12 @@ Page({
             seat_label: it.seat_label,
             is_me: it.is_me,
             is_captain: it.is_captain,
+            is_coach: it.is_coach === true,
             cancellable: it.cancellable,
             reason: it.reason,
-            checked: it.is_me === true && !!it.cancellable   // 默认勾选艇长自己
+            // 默认勾选艇长自己；教练随组迁移默认勾选且不可取消勾选
+            checked: (it.is_coach === true) ||
+                     (it.is_me === true && !!it.cancellable)
           });
         });
         this.setData({
@@ -233,6 +236,10 @@ Page({
   toggleEditMember(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.editItems[index];
+    if (item && item.is_coach) {
+      this.setData({ lockShow: true, lockMsg: '教练随组迁移，始终包含' });
+      return;
+    }
     if (!item || !item.cancellable) {
       if (item && item.reason) {
         this.setData({ lockShow: true, lockMsg: item.reason });
@@ -251,7 +258,7 @@ Page({
     const ids = [];
     const crew = [];
     this.data.editItems.forEach((it) => {
-      if (it.checked) {
+      if (it.checked && !it.is_coach) {   // 教练随组属性迁移，不进 memberBookingIds
         ids.push(it.booking_id);
         crew.push({ booking_id: it.booking_id, nickname: it.nickname, seat_no: it.seat_no });
       }
@@ -301,6 +308,7 @@ Page({
         .then((data) => {
           const items = [];
           (data.items || []).forEach((it) => {
+            if (it.is_coach) { return; }   // 教练不是预约行，不进取消名单
             items.push({
               booking_id: it.booking_id,
               nickname: it.nickname,

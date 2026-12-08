@@ -1041,6 +1041,27 @@ def crew_list(
                 "is_captain": cap is not None and cap.id == m.id,
                 "cancellable": cancellable,
                 "reason": hint,
+                "is_coach": False,
+            }
+        )
+    # 私教组教练随组迁移：作为名单行返回（不可单独取消，仅供展示与随组确认）
+    state = get_state(db, booking.time_slot_id, booking.boat_id)
+    if state is not None and state.nature == "private" and state.coach_id:
+        cm = db.get(Member, state.coach_id)
+        pos = state.coach_position
+        items.append(
+            {
+                "booking_id": None,
+                "nickname": ((cm.nickname or cm.name) if cm else "教练"),
+                "seat_no": None,
+                "seat_label": (
+                    "F" if pos is None or str(pos) == "follow" else _seat_label(int(pos))
+                ),
+                "is_me": state.coach_id == actor.id,
+                "is_captain": False,
+                "is_coach": True,
+                "cancellable": False,
+                "reason": "教练随组迁移",
             }
         )
     return {
