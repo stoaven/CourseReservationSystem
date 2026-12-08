@@ -34,7 +34,7 @@
           <view class="crew-box {{item.checked ? 'on' : ''}}">
             <text wx:if="{{item.checked}}" class="crew-mark">✓</text>
           </view>
-          <text class="crew-name">{{item.nickname}}（{{item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}</text>
+          <text class="crew-name">{{item.nickname}}（{{item.seat_label || item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}</text>
           <text wx:if="{{!item.cancellable}}" class="crew-reason">{{item.reason}}</text>
         </view>
       </view>
@@ -64,7 +64,7 @@
         <view class="crew-box {{item.checked ? 'on' : ''}}">
           <text wx:if="{{item.checked}}" class="crew-mark">✓</text>
         </view>
-        <text class="crew-name">{{item.nickname}}（{{item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}</text>
+        <text class="crew-name">{{item.nickname}}（{{item.seat_label || item.seat_no}}）{{item.is_captain ? ' · 艇长' : ''}}</text>
       </view>
     </view>
     <view class="cfm-row">

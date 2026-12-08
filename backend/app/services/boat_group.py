@@ -1008,6 +1008,17 @@ def crew_list(
     slot = db.get(TimeSlot, booking.time_slot_id)
     members = active_members(db, booking.time_slot_id, booking.boat_id)
     cap = captain_booking(db, booking.time_slot_id, booking.boat_id)
+    boat = db.get(Boat, booking.boat_id)
+    bt = db.get(BoatType, boat.boat_type_id) if boat else None
+    bt_code = bt.code if bt else None
+
+    def _seat_label(no):
+        if no is None:
+            return ''
+        if bt_code == '8+' and no == 9:
+            return '+'
+        return str(no)
+
     items = []
     for m in members:
         mid = m.actual_user_id or m.booked_by_user_id
@@ -1025,6 +1036,7 @@ def crew_list(
                 "booking_id": m.id,
                 "nickname": name,
                 "seat_no": m.seat_no,
+                "seat_label": _seat_label(m.seat_no),
                 "is_me": mid == actor.id,
                 "is_captain": cap is not None and cap.id == m.id,
                 "cancellable": cancellable,
