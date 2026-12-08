@@ -503,10 +503,19 @@ Page({
     var canArrange = !!(et && et.captain);
 
     if (d.isMe) {
-      // 自己的名字：只能拖到空位
-      if (to.occupied || to.ghost) { this.setData(patch); return; }
-      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
-      to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
+      // 自己的名字：拖到空位=移动；拖到成员名字牌=互换（成员挪到我的原座位）
+      if (to.occupied && !to.ghost) { this.setData(patch); return; }
+      if (!to.occupied && !to.ghost) {
+        from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+        to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
+        this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
+        return;
+      }
+      // 与成员互换
+      from.occupied = true; from.occupant = to.occupant;
+      from.booking_id = to.booking_id; from.ghost = true;
+      to.occupied = false; to.occupant = d.name;
+      to.booking_id = et ? et.id : null; to.ghost = false;
       this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
     }
@@ -545,6 +554,10 @@ Page({
     const item = this.data.seats[index];
     if (this.data.seatLocked) {
       this.showHint('教练兼学员，座位与教练位置一致');
+      return;
+    }
+    if (item && item.ghost) {
+      this.showHint('拖动名字牌可调整座位');
       return;
     }
     if (!item || item.occupied) {
