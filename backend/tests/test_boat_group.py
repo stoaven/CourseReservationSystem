@@ -590,3 +590,46 @@ def test_move_selected_members_explicit_seats(db):
             to_slot_id=slot.id, to_boat_id=boats[("4x", 1)].id,
             member_seats=[(ids[0], 1), (ids[1], 2)],
         )
+
+def test_move_selected_members_coach_stays(db):
+    """教练不随迁：迁移成员脱离原教练（目标空组按自由确立），留守成员保持私教。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")   # 艇长兼学员
+    b = make_member(db, name="李四", phone="13800000002")
+    coach = make_member(db, name="王教练", phone="13900000001")
+    make_usage(db, slot, types)
+
+    def mk(mm, seat, coach_id=None):
+        return make_booking(
+            db, time_slot_id=slot.id, boat_type_id=types["2x"].id,
+            boat_id=boats[("2x", 1)].id, seat_no=seat, coach_id=coach_id,
+            actual_user_id=mm.id, actual_name=mm.name, actual_is_member=True,
+            booked_by_user_id=mm.id, status="booked",
+        )
+
+    mk(a, 1, coach_id=coach.id)
+    mk(b, 2, coach_id=coach.id)
+    db.commit()
+    # 确立私教组（教练王教练，位号跟船）
+    boat_group.establish_state(
+        db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+        nature="private", coach_id=coach.id, coach_position="follow",
+    )
+    db.commit()
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+
+    # 艇长只迁自己，教练不随迁
+    boat_group.move_selected_members(
+        db, cap, [cap.id],
+        to_slot_id=slot.id, to_boat_id=boats[("2x", 2)].id,
+        travel_coach=False,
+    )
+    db.commit()
+    assert cap.coach_id is None   # 迁移者脱离教练
+    info_new = boat_group.group_info(db, slot.id, boats[("2x", 2)].id)
+    assert info_new["nature"] == "free"   # 目标空组按自由确立
+    info_old = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info_old["nature"] == "private"   # 留守成员保持私教
+    assert info_old["coach_id"] == coach.id

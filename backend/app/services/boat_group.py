@@ -495,6 +495,7 @@ def move_selected_members(
     to_boat_type_id: int | None = None,
     seat_no: int | None = None,
     member_seats: list[tuple[int, int]] | None = None,
+    travel_coach: bool = True,
 ) -> dict:
     """迁移选中的成员（可含自己）到目标艇：座位号保持不变。
 
@@ -602,6 +603,12 @@ def move_selected_members(
         ]
         if all(m.id != actor.id for m, _ in seat_assign):
             seat_assign.append((actor, seat_no))
+
+    # 教练不随迁（部分迁移、教练留守原艇）：迁移成员脱离原教练，
+    # 目标为空组时按自由训练确立；目标已有私教组则并入其教练
+    if not travel_coach:
+        for m in moving:
+            m.coach_id = None
 
     # 加入已有组沿用其属性与教练（与 submit_booking「拼艇」语义一致）：
     # 自由艇清掉随行教练冗余；私教艇并入组教练
@@ -1060,8 +1067,8 @@ def crew_list(
                 "is_me": state.coach_id == actor.id,
                 "is_captain": False,
                 "is_coach": True,
-                "cancellable": False,
-                "reason": "教练随组迁移",
+                "cancellable": True,
+                "reason": "",
             }
         )
     return {

@@ -34,6 +34,7 @@ class BookingModify(BaseModel):
     coach_position: str | None = None  # 座位编号或 "follow"
     member_booking_ids: list[int] | None = None  # 艇长勾选成员一起迁移
     member_seats: list[MemberSeatIn] | None = None  # 拖拽排座：成员座位指定
+    coach_travels: bool = True  # 教练是否随组迁移（false=教练留守原艇）
 
 
 class BookingCreate(BaseModel):
@@ -388,6 +389,7 @@ def modify_my_booking(
         member_seats=[
             (x.booking_id, x.seat_no) for x in (payload.member_seats or [])
         ] or None,
+        coach_travels=payload.coach_travels,
     )
     db.commit()
     return ok(result)

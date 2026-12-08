@@ -858,6 +858,10 @@ Page({
         }
         var coachName = this._coachDisplayName(seatMap);
         var seatLocked = false;
+        var etCoach = this.editTask();
+        if (etCoach && etCoach.crewCoach === false) {
+          coachName = '';   // 教练不随迁：座位图不显示教练名字牌
+        }
         if (this._coachIsSelf) {
           // 教练兼学员：教练位=我的座位，锁定
           seatLocked = true;
@@ -1242,6 +1246,9 @@ Page({
     }
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;
+      if (etSub && etSub.crewCoach === false) {
+        payload.coach_travels = false;   // 教练留守原艇
+      }
       if (this.data.boatNature === 'private' && !etSub) {
         // 加入已有私教组：教练位是组的既定属性，不随加入者选择
         payload.coach_position = this.data.seatMap.coach_position || 'follow';
@@ -1250,8 +1257,11 @@ Page({
         payload.coach_position = String(seat.seat_no);
       } else {
         // 新预约私教 / 艇长编辑：教练位为拖拽分配结果（座位号或 follow）
-        payload.coach_position = this._pendingCoachSeat ||
-          this.data.seatMap.coach_position || 'follow';
+        // 教练不随迁时不带位号
+        if (!etSub || etSub.crewCoach !== false) {
+          payload.coach_position = this._pendingCoachSeat ||
+            this.data.seatMap.coach_position || 'follow';
+        }
       }
     }
 
