@@ -195,12 +195,15 @@ Page({
       this.setData({ noBookShow: true });
       return;
     }
+    console.log('[prefill] goBooking dlgSel =', JSON.stringify(this.data.dlgSel));
     var sel = this.data.dlgSel;
     var tg = sel ? this.data.dlgTimeGroups[sel.ti] : null;
     var boat = sel && sel.type === 'boat' && tg && tg.boats ? tg.boats[sel.bi] : null;
     if (boat && boat.prefill) {
+      console.log('[prefill] set =', JSON.stringify(boat.prefill));
       getApp().globalData.bookingPrefill = boat.prefill;
     } else if (sel && sel.type === 'time' && tg && tg.slotId) {
+      console.log('[prefill] set time-only, slot =', tg.slotId);
       // 只选了时间：带入日期+时间
       getApp().globalData.bookingPrefill = { date: this.data.dlgDate, time_slot_id: tg.slotId };
     } else {
