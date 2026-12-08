@@ -1052,7 +1052,7 @@ def test_modify_free_to_private_rejected(db, world):
             db, booking, actor=m,
             kind="private", coach_id=coach.id, coach_position="2",
         )
-    assert "训练形式" in str(exc.value)
+    assert "修改预约不可改变训练形式" in str(exc.value)
     assert _usage(db, world).used == 1
     assert_usage_consistent(db, world)
 

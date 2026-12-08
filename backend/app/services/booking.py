@@ -608,7 +608,7 @@ def modify_booking(
         and boat_group.group_nature(db, booking.time_slot_id, booking.boat_id)
         == "free"
     ):
-        raise Conflict("修改预约不改变训练形式，自由训练无法转为私教课")
+        raise Conflict("修改预约不可改变训练形式，请重新预约。")
     if kind is not None and kind != boat_group.group_nature(
         db, booking.time_slot_id, booking.boat_id
     ):
