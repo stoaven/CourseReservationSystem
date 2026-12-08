@@ -44,6 +44,7 @@ Page({
     requireConfirm: false,
     submitting: false,
     editBookingId: null,   // 非空 = 编辑模式
+    editKind: '',          // 被编辑预约的训练形式（形式步骤置灰判定用）
     meName: '',            // 我的昵称（座位图名字牌）
     drag: { show: false, x: 0, y: 0, name: '' },
     // 确认预约弹层
@@ -124,6 +125,7 @@ Page({
     const steps = task.kind === 'private' ? PRIVATE_STEPS : FREE_STEPS;
     this.setData({
       editBookingId: task.id,
+      editKind: task.kind || '',
       step: 0,
       slotIndex: -1,
       boatTypeIndex: -1,
@@ -144,7 +146,7 @@ Page({
     getApp().exitBookingEdit();
     // okShow 一并关闭：弹窗标题依赖 editBookingId，先关再清可避免
     // 弹窗在退出瞬间从「修改成功」闪成「预约成功」（同一批渲染无中间帧）
-    this.setData({ editBookingId: null, okShow: false, step: 0, slotIndex: -1, typeIndex: 0, coachIndex: -1, boatTypeIndex: -1, dateIndex: 0 });
+    this.setData({ editBookingId: null, editKind: '', okShow: false, step: 0, slotIndex: -1, typeIndex: 0, coachIndex: -1, boatTypeIndex: -1, dateIndex: 0 });
     this.buildDates();
   },
 
@@ -158,6 +160,7 @@ Page({
     const steps = p.nature === 'private' ? PRIVATE_STEPS : FREE_STEPS;
     this.setData({
       editBookingId: null,
+      editKind: '',
       step: 0,
       slotIndex: -1,
       boatTypeIndex: -1,
@@ -381,8 +384,8 @@ Page({
       this.setData({ typeIndex: index });
       return;
     }
-    // 修改预约不改变训练形式：编辑自由组时私教课不可选（私教组选私教课为当前形式，放行）
-    if (this._editMode && type.key === 'private' && this.data.boatNature !== 'private') {
+    // 修改预约不改变训练形式：点选非当前形式时拦截（当前形式保持选中）
+    if (this._editMode && type.key !== (this.data.editKind || type.key)) {
       this.showHint('修改预约不改变训练形式，请重新预约。');
       return;
     }
