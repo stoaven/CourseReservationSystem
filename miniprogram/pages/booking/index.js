@@ -884,8 +884,15 @@ Page({
         // pending=座位号 → 该座被教练占用（成员不可选）。本地标记，随提交落库
         var pending = this._pendingCoachSeat;
         var etP = this.editTask();
-        if (!pending && etP && etP.coach_position !== null && etP.coach_position !== undefined) {
-          pending = String(etP.coach_position);   // 编辑：教练位回填
+        var pickedCoach = this.data.coachIndex >= 0 ? this.data.coaches[this.data.coachIndex] : null;
+        var coachChanged = !!(etP && etP.coach_id && pickedCoach &&
+                              pickedCoach.id !== etP.coach_id);
+        if (coachChanged && !pending) {
+          pending = 'follow';   // 换教练：默认跟船，不继承原教练位号
+        }
+        if (!pending && !coachChanged && etP &&
+            etP.coach_position !== null && etP.coach_position !== undefined) {
+          pending = String(etP.coach_position);   // 编辑：原教练位号回填
         }
         if (!pending && seatMap.coach_position) {
           pending = String(seatMap.coach_position);   // 加入已确立私教组：按组属性展示
