@@ -44,6 +44,8 @@ Page({
     requireConfirm: false,
     submitting: false,
     editBookingId: null,   // 非空 = 编辑模式
+    meName: '',            // 我的昵称（座位图名字牌）
+    drag: { show: false, x: 0, y: 0, name: '' },
     // 确认预约弹层
     confirmShow: false,
     confirmDetail: [],
@@ -62,6 +64,8 @@ Page({
   },
 
   onLoad() {
+    var me = getApp().globalData.member;
+    if (me) { this.setData({ meName: me.nickname || me.name || '' }); }
     this.buildDates();
     // 携带编辑任务或课表预选进入时，由 enterEditMode/applyPrefill
     // 按目标日期拉取，避免两次并发拉取竞态
@@ -445,6 +449,97 @@ Page({
   },
 
   // 座位选择（step 3）：只能点空座
+  // ── 拖拽排座：按住名字拖到目标座位行 ──
+  onSeatDragStart(e) {
+    var idx = Number(e.currentTarget.dataset.index);
+    var row = this.data.seats[idx];
+    if (!row) return;
+    var et = this.editTask();
+    var isMe = idx === this.data.seatIndex;
+    var canArrange = !!(et && et.captain);
+    // 可拖：自己的名字（未锁）；艇长编辑时可拖随迁成员名字牌
+    var draggable = (!this.data.seatLocked && isMe) || (canArrange && row.ghost);
+    if (!draggable) return;
+    var t = e.touches[0];
+    this._drag = {
+      from: idx,
+      isMe: isMe,
+      bookingId: isMe ? (et ? et.id : null) : row.booking_id,
+      name: isMe ? (this.data.meName || '我') : row.occupant
+    };
+    var self = this;
+    wx.createSelectorQuery().selectAll('.seat-slot').boundingClientRect(function (rs) {
+      self._seatRects = rs || [];
+    }).exec();
+    this.setData({ drag: { show: true, x: t.clientX, y: t.clientY, name: this._drag.name } });
+  },
+
+  onSeatDragMove(e) {
+    if (!this._drag) return;
+    var t = e.touches[0];
+    var hint = this._hitSeatIndex(t.clientY);
+    var seats = this.data.seats;
+    var changed = false;
+    seats.forEach(function (r, i) {
+      var want = i === hint;
+      if (r.dropHint !== want) { r.dropHint = want; changed = true; }
+    });
+    var patch = { 'drag.x': t.clientX, 'drag.y': t.clientY };
+    if (changed) { patch.seats = seats; }
+    this.setData(patch);
+  },
+
+  onSeatDragEnd(e) {
+    var d = this._drag;
+    this._drag = null;
+    var hint = this._hitSeatIndex(e.changedTouches[0].clientY);
+    var seats = this.data.seats;
+    seats.forEach(function (r) { r.dropHint = false; });
+    var patch = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
+    if (!d || hint == null || hint === d.from) { this.setData(patch); return; }
+    var from = seats[d.from];
+    var to = seats[hint];
+    var et = this.editTask();
+    var canArrange = !!(et && et.captain);
+
+    if (d.isMe) {
+      // 自己的名字：只能拖到空位
+      if (to.occupied || to.ghost) { this.setData(patch); return; }
+      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+      to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
+      this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
+    }
+    if (!canArrange || !from.ghost) { this.setData(patch); return; }
+    // 艇长拖随迁成员：空位=移动；我的座位/其他成员=对调
+    if (!to.occupied && !to.ghost) {
+      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+      to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
+    } else if (hint === this.data.seatIndex) {
+      // 与我的座位对调
+      from.occupant = this.data.meName; from.booking_id = et ? et.id : null;
+      from.ghost = false; from.occupied = false;
+      to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true; to.occupied = true;
+      this.setData({ seats: seats, seatIndex: d.from, drag: { show: false, x: 0, y: 0, name: '' } });
+      return;
+    } else if (to.ghost) {
+      var tmpName = from.occupant, tmpBid = from.booking_id;
+      from.occupant = to.occupant; from.booking_id = to.booking_id;
+      to.occupant = tmpName; to.booking_id = tmpBid;
+    } else {
+      this.setData(patch); return;
+    }
+    this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
+  },
+
+  _hitSeatIndex(clientY) {
+    var rs = this._seatRects || [];
+    for (var i = 0; i < rs.length; i++) {
+      if (clientY >= rs[i].top && clientY < rs[i].top + rs[i].height) { return i; }
+    }
+    return null;
+  },
+
   onSeatTap(e) {
     const index = Number(e.currentTarget.dataset.index);
     const item = this.data.seats[index];
@@ -979,6 +1074,18 @@ Page({
     const etSub = this.editTask();
     if (etSub && etSub.memberBookingIds && etSub.memberBookingIds.length) {
       payload.member_booking_ids = etSub.memberBookingIds;
+      // 拖拽排座：座位图上的最终分配（我 + 随迁成员名字牌所在行）
+      var ms = [];
+      var seatRows = this.data.seats;
+      for (var si2 = 0; si2 < seatRows.length; si2++) {
+        var rr = seatRows[si2];
+        if (si2 === this.data.seatIndex) {
+          ms.push({ booking_id: etSub.id, seat_no: rr.seat_no });
+        } else if (rr.ghost && rr.booking_id) {
+          ms.push({ booking_id: rr.booking_id, seat_no: rr.seat_no });
+        }
+      }
+      payload.member_seats = ms;
     }
     if (isPrivate) {
       payload.coach_id = coach ? coach.id : this.data.seatMap.coach_id;

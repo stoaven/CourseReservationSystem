@@ -530,3 +530,63 @@ def test_move_selected_members_cleans_source_state(db):
     info = boat_group.group_info(db, slot.id, boats[("2x", 2)].id)
     assert info["nature"] == "free"
     assert sorted(m.seat_no for m in info["members"]) == [1, 2]
+
+def test_move_selected_members_explicit_seats(db):
+    """拖拽排座：显式座位指定按 UI 分配落座；重复/撞留守者被拒。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")   # 艇长
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    def mk(mm, seat):
+        return make_booking(
+            db, time_slot_id=slot.id, boat_type_id=types["2x"].id,
+            boat_id=boats[("2x", 1)].id, seat_no=seat,
+            actual_user_id=mm.id, actual_name=mm.name, actual_is_member=True,
+            booked_by_user_id=mm.id, status="booked",
+        )
+
+    mk(a, 1)
+    mk(b, 2)
+    db.commit()
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+    ids = [cap.id, 0]   # 占位，稍后替换为 b 的 booking id
+    members = boat_group.active_members(db, slot.id, boats[("2x", 1)].id)
+    ids = [m.id for m in members]
+
+    # 显式指定：艇长 → #2，李四 → #1（与各自原座位互换）
+    boat_group.move_selected_members(
+        db, cap, ids,
+        to_slot_id=slot.id, to_boat_id=boats[("2x", 2)].id,
+        member_seats=[(ids[0], 2), (ids[1], 1)],
+    )
+    db.commit()
+    seats = {m.actual_name: m.seat_no for m in boat_group.active_members(
+        db, slot.id, boats[("2x", 2)].id)}
+    assert seats == {a.name: 2, b.name: 1}
+
+    # 重复座位被拒
+    cap2 = boat_group.captain_booking(db, slot.id, boats[("2x", 2)].id)
+    with pytest.raises(Conflict):
+        boat_group.move_selected_members(
+            db, cap2, ids,
+            to_slot_id=slot.id, to_boat_id=boats[("2x", 1)].id,
+            member_seats=[(ids[0], 1), (ids[1], 1)],
+        )
+    # 撞留守者被拒：4x-1 上留一个留守者占 #1
+    d = make_member(db, name="赵六", phone="13800000004")
+    make_booking(
+        db, time_slot_id=slot.id, boat_type_id=types["4x"].id,
+        boat_id=boats[("4x", 1)].id, seat_no=1,
+        actual_user_id=d.id, actual_name=d.name, actual_is_member=True,
+        booked_by_user_id=d.id, status="booked",
+    )
+    db.commit()
+    with pytest.raises(Conflict):
+        boat_group.move_selected_members(
+            db, cap2, ids,
+            to_slot_id=slot.id, to_boat_id=boats[("4x", 1)].id,
+            member_seats=[(ids[0], 1), (ids[1], 2)],
+        )

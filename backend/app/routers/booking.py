@@ -17,6 +17,12 @@ from app.services import scheduling as scheduling_service
 router = APIRouter(prefix="/booking", tags=["约课"])
 
 
+class MemberSeatIn(BaseModel):
+    """拖拽排座：迁移成员的显式座位指定。"""
+    booking_id: int
+    seat_no: int
+
+
 class BookingModify(BaseModel):
     # 全部可选：按会员角色（艇长/非艇长）与提供字段决定修改范围
     time_slot_id: int | None = None
@@ -27,6 +33,7 @@ class BookingModify(BaseModel):
     coach_id: int | None = None
     coach_position: str | None = None  # 座位编号或 "follow"
     member_booking_ids: list[int] | None = None  # 艇长勾选成员一起迁移
+    member_seats: list[MemberSeatIn] | None = None  # 拖拽排座：成员座位指定
 
 
 class BookingCreate(BaseModel):
@@ -378,6 +385,9 @@ def modify_my_booking(
         coach_id=payload.coach_id,
         coach_position=payload.coach_position,
         member_booking_ids=payload.member_booking_ids,
+        member_seats=[
+            (x.booking_id, x.seat_no) for x in (payload.member_seats or [])
+        ] or None,
     )
     db.commit()
     return ok(result)

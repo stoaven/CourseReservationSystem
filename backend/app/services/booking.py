@@ -561,6 +561,7 @@ def modify_booking(
     coach_position: str | None = None,
     kind: str | None = None,
     member_booking_ids: list[int] | None = None,
+    member_seats: list[tuple[int, int]] | None = None,
 ) -> dict:
     """会员修改预约（座位级 + 艇长权限模型）。
 
@@ -665,6 +666,7 @@ def modify_booking(
             db, booking, member_booking_ids,
             to_slot_id=slot_id, to_boat_id=(boat_id or booking.boat_id),
             to_boat_type_id=type_id, seat_no=seat_no,
+            member_seats=member_seats,
         )
         db.refresh(booking)
         booking.status = STATUS_BOOKED

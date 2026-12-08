@@ -370,3 +370,53 @@
 .type.locked .muted {
   color: #9aa7b0;
 }
+
+/* ── 我的位置：名字牌与拖拽排座 ── */
+.seat-slot {
+  position: relative;
+  justify-content: space-between;
+}
+.seat-name {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  max-width: 320rpx;
+}
+.seat-name-text {
+  font-size: 28rpx;
+  color: #5a6b7d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-name-me .seat-name-text {
+  color: #0f3d5c;
+  font-weight: 600;
+}
+.seat-name-ghost .seat-name-text {
+  color: #7a8a99;
+}
+.seat-drag-ico {
+  font-size: 22rpx;
+  color: #b0b9c2;
+}
+.seat-free {
+  font-size: 26rpx;
+  color: #b0b9c2;
+}
+.drop-hint {
+  border: 2rpx solid #0f3d5c !important;
+  background: #eef4f8 !important;
+}
+.drag-chip {
+  position: fixed;
+  z-index: 300;
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background: #0f3d5c;
+  color: #ffffff;
+  font-size: 28rpx;
+  transform: translate(-50%, -130%);
+  pointer-events: none;
+  box-shadow: 0 6rpx 16rpx rgba(15, 61, 92, 0.35);
+}

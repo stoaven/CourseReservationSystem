@@ -494,6 +494,7 @@ def move_selected_members(
     to_boat_id: int,
     to_boat_type_id: int | None = None,
     seat_no: int | None = None,
+    member_seats: list[tuple[int, int]] | None = None,
 ) -> dict:
     """迁移选中的成员（可含自己）到目标艇：座位号保持不变。
 
@@ -556,20 +557,40 @@ def move_selected_members(
         for m in target_members
         if m.seat_no is not None and m.seat_no <= to_type.seat_count
     }
-    used = {m.seat_no for m in moving if m.seat_no is not None} | taken
+    # 拖拽排座：显式座位指定（booking_id → seat_no），须唯一/合法/不撞留守者
+    explicit: dict[int, int] = {}
+    if member_seats:
+        mv_ids = {m.id for m in moving}
+        for bid, sno in member_seats:  # member_seats: [(booking_id, seat_no)]
+            if bid not in mv_ids:
+                raise Conflict("存在不属于本次迁移的座位指定")
+            if not 1 <= sno <= to_type.seat_count:
+                raise Conflict("座位号不合法")
+            explicit[bid] = sno
+        if len(set(explicit.values())) != len(explicit):
+            raise Conflict("座位分配重复，请调整后重试")
+        if any(sno in taken for sno in explicit.values()):
+            raise Conflict("所选座位已被占用，请调整后重试")
+    used = set(explicit.values()) | taken
+    rest = [m for m in moving if m.id not in explicit]
     overflow = [
         m
-        for m in moving
-        if (m.seat_no or 0) > to_type.seat_count or m.seat_no in taken
+        for m in rest
+        if (m.seat_no or 0) > to_type.seat_count
+        or m.seat_no in taken
+        or m.seat_no in set(explicit.values())
     ]
+    used |= {m.seat_no for m in rest if m.seat_no is not None}
     free = [n for n in range(1, to_type.seat_count + 1) if n not in used]
     if len(free) < len(overflow):
         raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
-    seat_assign = list(zip(overflow, free, strict=False))
+    seat_assign = [(m, explicit[m.id]) for m in moving if m.id in explicit]
+    seat_assign += list(zip(overflow, free, strict=False))
 
-    # 发起人自选座位：选中且仍空着时优先落选座（否则按保持/自动分配）
+    # 发起人自选座位：未显式指定时选中且仍空着则落选座（否则保持/自动分配）
     if (
         seat_no is not None
+        and actor.id not in explicit
         and 1 <= seat_no <= to_type.seat_count
         and seat_no not in used
     ):
