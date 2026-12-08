@@ -13,6 +13,7 @@ Page({
     cfmId: null,
     cfmTitle: '',
     matesShow: false,
+    mateCtx: null,
     matesText: '',
     mateDateText: '',
     mateTimeText: '',
@@ -392,7 +393,29 @@ Page({
       this.setData({ swipeId: null });
       return;
     }
-    const slotId = e.currentTarget.dataset.slot;
+    var d0 = e.currentTarget.dataset;
+    // 训练详情弹窗底部「修改/取消」所需上下文（与抽屉按钮同构）
+    var status = d0.bstatus;
+    var cancancel = d0.bcancancel === 1 || d0.bcancancel === '1';
+    var ctx = {
+      id: d0.id,
+      captain: d0.bcaptain,
+      cancancel: cancancel,
+      date: d0.bdate,
+      slot: d0.slot,
+      kind: d0.bkind,
+      type: d0.btype,
+      coach: d0.bcoach,
+      boat: d0.boat,
+      seat: d0.bseat,
+      position: d0.bposition,
+      hint: d0.bhint || '',
+      title: d0.text || d0.date + ' ' + d0.time,
+      status: status,
+      canEdit: status === 'booked' && cancancel,
+      canCancel: status === 'booked'
+    };
+    const slotId = d0.slot;
     const dateText = e.currentTarget.dataset.date;
     const timeText = e.currentTarget.dataset.time;
     const boatId = e.currentTarget.dataset.boat;
@@ -409,6 +432,7 @@ Page({
           matesShow: true,
           mateDateText: dateText,
           mateTimeText: timeText,
+          mateCtx: ctx,
           mateGroups: info.groups,
           mateBoatText: info.boatText,
           mateKindText: info.kindText,
@@ -423,6 +447,7 @@ Page({
           matesShow: true,
           mateDateText: dateText,
           mateTimeText: timeText,
+          mateCtx: ctx,
           mateGroups: [],
           mateBoatText: boatCode || '未分配', mateKindText: '', mateTypeText: '', mateCoachText: '无',
           mateCrewList: []
@@ -432,6 +457,39 @@ Page({
 
   closeMates() {
     this.setData({ matesShow: false });
+  },
+
+  /** 训练详情弹窗「修改」：与抽屉修改同功能（带预约信息进入修改流程） */
+  matesEdit() {
+    var ctx = this.data.mateCtx;
+    if (!ctx || !ctx.canEdit) return;
+    this.setData({ matesShow: false });
+    this.onEdit({ currentTarget: { dataset: {
+      id: ctx.id,
+      captain: ctx.captain,
+      date: ctx.date,
+      slot: ctx.slot,
+      kind: ctx.kind,
+      type: ctx.type,
+      coach: ctx.coach,
+      boat: ctx.boat,
+      seat: ctx.seat,
+      position: ctx.position
+    } } });
+  },
+
+  /** 训练详情弹窗「取消」：与抽屉取消同功能（艇长弹勾选，成员弹确认） */
+  matesCancel() {
+    var ctx = this.data.mateCtx;
+    if (!ctx || !ctx.canCancel) return;
+    this.setData({ matesShow: false });
+    this.onCardCancel({ currentTarget: { dataset: {
+      id: ctx.id,
+      title: ctx.title,
+      captain: ctx.captain,
+      cancancel: ctx.cancancel ? 1 : 0,
+      hint: ctx.hint
+    } } });
   },
 
   /** 左滑抽屉：横滑意图识别，纵向滑动交还页面滚动 */
