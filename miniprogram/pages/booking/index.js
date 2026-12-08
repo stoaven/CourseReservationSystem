@@ -849,7 +849,8 @@ Page({
         const seats = m.seats;
         let seatIndex = -1;
         var etS2 = this.editTask();
-        if (etS2 && etS2.seat_no) {
+        var selfMigrating = !etS2 || etS2.selfMigrating !== false;
+        if (etS2 && etS2.seat_no && selfMigrating) {
           var si = seats.findIndex((x) => x.seat_no === etS2.seat_no);
           // 同艇编辑：自己的座位即使显示为占用（占用者是自己）也预选；
           // 换艇时原座位号被他人占用则不预选，走默认（最大可选空座）
@@ -865,8 +866,9 @@ Page({
             }
           }
         }
-        if (seatIndex < 0) {
+        if (seatIndex < 0 && selfMigrating) {
           // 默认选座：从上往下第一个未占用位置（F 为教练跟船位，跳过）
+          // 发起人不随迁：不分配「我的位置」
           for (var i = 0; i < seats.length; i++) {
             if (!seats[i].occupied && !seats[i].isFollow) { seatIndex = i; break; }
           }
@@ -1233,7 +1235,9 @@ Page({
     const seat = this.data.seats[this.data.seatIndex];
     const coach = this.data.coachIndex >= 0 ? this.data.coaches[this.data.coachIndex] : null;
     const isPrivate = type && type.key === 'private';
-    if (!slot || !type || !boatType || !boat || !seat) {
+    var etSeat = this.editTask();
+    var selfGoes = !etSeat || etSeat.selfMigrating !== false;
+    if (!slot || !type || !boatType || !boat || (selfGoes && !seat)) {
       this.showHint('请先完成选择');
       return;
     }
@@ -1246,9 +1250,9 @@ Page({
       time_slot_id: slot.id,
       boat_type_id: boatType.id,
       boat_id: boat.boat_id,
-      seat_no: seat.seat_no,
       kind: type.key
     };
+    if (selfGoes) { payload.seat_no = seat.seat_no; }
     // 艇长勾选成员修改：只迁移勾选的成员（否则后端按整组校验与迁移）
     const etSub = this.editTask();
     if (etSub && etSub.memberBookingIds && etSub.memberBookingIds.length) {
@@ -1259,7 +1263,7 @@ Page({
       for (var si2 = 0; si2 < seatRows.length; si2++) {
         var rr = seatRows[si2];
         if (rr.isFollow) { continue; }   // 跟船位不占座位
-        if (si2 === this.data.seatIndex) {
+        if (selfGoes && si2 === this.data.seatIndex) {
           ms.push({ booking_id: etSub.id, seat_no: rr.seat_no });
         } else if (rr.ghost && rr.booking_id) {
           ms.push({ booking_id: rr.booking_id, seat_no: rr.seat_no });

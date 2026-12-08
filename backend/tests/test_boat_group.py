@@ -633,3 +633,38 @@ def test_move_selected_members_coach_stays(db):
     info_old = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
     assert info_old["nature"] == "private"   # 留守成员保持私教
     assert info_old["coach_id"] == coach.id
+
+def test_move_selected_members_actor_stays(db):
+    """发起人可不随迁：只迁勾选成员，发起人预约留守原艇。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")   # 艇长
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    def mk(mm, seat):
+        return make_booking(
+            db, time_slot_id=slot.id, boat_type_id=types["2x"].id,
+            boat_id=boats[("2x", 1)].id, seat_no=seat,
+            actual_user_id=mm.id, actual_name=mm.name, actual_is_member=True,
+            booked_by_user_id=mm.id, status="booked",
+        )
+
+    mk(a, 1)
+    mk(b, 2)
+    db.commit()
+    members = boat_group.active_members(db, slot.id, boats[("2x", 1)].id)
+    b_booking = [m for m in members if m.actual_user_id == b.id][0]
+
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+    # 只迁李四（发起人不随迁）
+    boat_group.move_selected_members(
+        db, cap, [b_booking.id],
+        to_slot_id=slot.id, to_boat_id=boats[("2x", 2)].id,
+    )
+    db.commit()
+    assert cap.boat_id == boats[("2x", 1)].id and cap.seat_no == 1   # 发起人留守
+    assert b_booking.boat_id == boats[("2x", 2)].id                  # 勾选成员迁出
+    info_old = boat_group.group_info(db, slot.id, boats[("2x", 1)].id)
+    assert info_old["captain"].actual_user_id == a.id

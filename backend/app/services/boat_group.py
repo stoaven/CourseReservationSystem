@@ -496,6 +496,7 @@ def move_selected_members(
     seat_no: int | None = None,
     member_seats: list[tuple[int, int]] | None = None,
     travel_coach: bool = True,
+    new_coach_id: int | None = None,
 ) -> dict:
     """迁移选中的成员（可含自己）到目标艇：座位号保持不变。
 
@@ -523,7 +524,8 @@ def move_selected_members(
     if not by_id.get(actor.id):
         raise Conflict("只有艇长可以发起成员迁移")
 
-    ids = set(member_booking_ids) | {actor.id}   # 发起人始终包含
+    # 发起人可不在迁移名单（不随迁：其预约留守原艇，只迁勾选的成员）
+    ids = set(member_booking_ids)
     moving = []
     for mid in ids:
         m = by_id.get(mid)
@@ -591,9 +593,11 @@ def move_selected_members(
     seat_assign = [(m, explicit[m.id]) for m in moving if m.id in explicit]
     seat_assign += list(zip(overflow, free, strict=False))
 
-    # 发起人自选座位：未显式指定时选中且仍空着则落选座（否则保持/自动分配）
+    # 发起人自选座位：随迁且未显式指定时选中且仍空着则落选座（否则保持/自动分配）
+    moving_ids_all = {m.id for m in moving}
     if (
         seat_no is not None
+        and actor.id in moving_ids_all
         and actor.id not in explicit
         and 1 <= seat_no <= to_type.seat_count
         and seat_no not in used
@@ -604,15 +608,24 @@ def move_selected_members(
         if all(m.id != actor.id for m, _ in seat_assign):
             seat_assign.append((actor, seat_no))
 
-    # 教练不随迁（部分迁移、教练留守原艇）：迁移成员脱离原教练，
-    # 目标为空组时按自由训练确立；目标已有私教组则并入其教练
-    if not travel_coach:
+    # 教练随组调整：
+    #   显式指定新教练（编辑时教练步骤所选）→ 全组改随新教练，
+    #   并校验其在该时段未带其他艇；否则不随迁=脱离原教练；
+    #   都未指定时按目标组沿用（与 submit_booking「拼艇」语义一致）
+    if new_coach_id is not None:
+        if coach_boat_conflict(
+            db, to_slot_id, new_coach_id, exclude_boat_id=to_boat_id
+        ):
+            raise Conflict("该教练在此时段已带另一条艇，请选择其他教练或时段")
+        for m in moving:
+            m.coach_id = new_coach_id
+    elif not travel_coach:
         for m in moving:
             m.coach_id = None
 
     # 加入已有组沿用其属性与教练（与 submit_booking「拼艇」语义一致）：
     # 自由艇清掉随行教练冗余；私教艇并入组教练
-    if target_state is not None:
+    if target_state is not None and new_coach_id is None:
         new_coach = target_state.coach_id if target_state.nature == "private" else None
         for m in moving:
             m.coach_id = new_coach

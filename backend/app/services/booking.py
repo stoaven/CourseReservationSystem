@@ -688,6 +688,7 @@ def modify_booking(
             to_slot_id=slot_id, to_boat_id=(boat_id or booking.boat_id),
             to_boat_type_id=type_id, seat_no=seat_no,
             member_seats=member_seats, travel_coach=coach_travels,
+            new_coach_id=coach_id if kind == "private" else None,
         )
         db.refresh(booking)
         booking.status = STATUS_BOOKED
@@ -695,6 +696,29 @@ def modify_booking(
         booking.checked_in_at = None
         db.flush()
         boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
+        # 私教随迁：确立目标组状态并落教练位号（follow 或座位号）
+        if (
+            kind == "private"
+            and coach_id is not None
+            and boat_group.get_state(db, slot_id, boat_id) is None
+        ):
+            boat_group.establish_state(
+                db,
+                slot_id=slot_id,
+                boat_id=boat_id,
+                nature="private",
+                coach_id=coach_id,
+                coach_position=coach_position or "follow",
+            )
+        elif (
+            kind == "private"
+            and coach_id is not None
+            and coach_position is not None
+        ):
+            st = boat_group.get_state(db, slot_id, boat_id)
+            if st is not None and st.coach_id == coach_id:
+                st.coach_position = coach_position
+        db.flush()
         return {"booking_id": booking.id}
     if boat_change_now:
         target_boat = boat_id or booking.boat_id
