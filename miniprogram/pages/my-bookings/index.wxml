@@ -55,7 +55,7 @@
 </view>
 
 <!-- 修改预约：成员选择弹窗（艇长勾选一起迁移的成员） -->
-<view wx:if="{{editShow}}" class="err-mask" catchtap="closeEdit">
+<view wx:if="{{editShow}}" class="err-mask err-mask-top" catchtap="closeEdit">
   <view class="err-card" catchtap="noop">
     <view class="err-title">修改预约</view>
     <view class="err-sub">{{editTitle}}</view>

@@ -93,6 +93,11 @@
   justify-content: center;
   padding: 48rpx 48rpx 200rpx;
 }
+
+/* 取消流程弹窗（船员勾选/不可取消提示/取消确认）压在训练详情弹窗之上 */
+.err-mask-top {
+  z-index: 150;
+}
 .err-card {
   width: 620rpx;
   background: #ffffff;

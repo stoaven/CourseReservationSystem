@@ -250,11 +250,13 @@ Page({
       return;
     }
     const base = this.data.editBase || {};
-    this.setData({ editShow: false });
+    // 确认修改：成员选择弹窗与训练详情弹窗一起关闭，跳转修改流程
+    this.setData({ editShow: false, matesShow: false });
     this._enterEdit(base, ids, crew);
   },
 
   _enterEdit(base, ids, crew) {
+    this.setData({ matesShow: false });   // 跳转修改流程：详情弹窗随所有入口统一关闭
     getApp().enterBookingEdit(
       Object.assign({}, base, {
         memberBookingIds: ids,
@@ -463,7 +465,7 @@ Page({
   matesEdit() {
     var ctx = this.data.mateCtx;
     if (!ctx || !ctx.canEdit) return;
-    this.setData({ matesShow: false });
+    // 详情弹窗保持打开：成员选择弹窗在上层展示
     this.onEdit({ currentTarget: { dataset: {
       id: ctx.id,
       captain: ctx.captain,
