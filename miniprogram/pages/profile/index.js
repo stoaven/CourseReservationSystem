@@ -166,6 +166,13 @@ Page({
       .catch(() => {});
   },
 
+  /** 头像文件丢失/加载失败：回退默认头像（引用置空即走 👤 分支） */
+  onAvatarError() {
+    if (this.data.member && this.data.member.avatar_url) {
+      this.setData({ 'member.avatar_url': null });
+    }
+  },
+
   goEdit() {
     wx.navigateTo({ url: '/pages/profile/edit/index' });
   },

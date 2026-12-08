@@ -1,7 +1,7 @@
 <view class="edit-page">
   <view class="card">
     <view class="avatar-row">
-      <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="chooseAvatar" />
+      <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" bindtap="chooseAvatar" binderror="onAvatarError" />
       <view wx:else class="avatar avatar-default" bindtap="chooseAvatar">👤</view>
       <view class="avatar-chip" bindtap="chooseAvatar">点头像可更换</view>
     </view>

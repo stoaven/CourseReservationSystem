@@ -14,7 +14,7 @@
   <block wx:if="{{member}}">
     <view class="card member-card">
       <view class="head-row">
-        <image wx:if="{{member.avatar_url}}" class="avatar" src="{{member.avatar_url}}" mode="aspectFill" />
+        <image wx:if="{{member.avatar_url}}" class="avatar" src="{{member.avatar_url}}" mode="aspectFill" binderror="onAvatarError" />
         <view wx:else class="avatar avatar-default">👤</view>
         <view class="head-info">
           <view class="nickname">{{member.nickname || member.name}}</view>

@@ -10,6 +10,7 @@ Page({
   data: {
     loaded: false,
     avatarUrl: '',
+    avatarBroken: false,
     form: {
       name: '',
       nickname: '',
@@ -39,6 +40,7 @@ Page({
         const m = data.member;
         this.setData({
           loaded: true,
+          avatarBroken: false,
           avatarUrl: absMediaUrl(m.avatar_url) || '',   // 占位；http 地址随后由 loadMedia 换成本地临时文件
           form: {
             name: m.name || '',
@@ -103,7 +105,12 @@ Page({
   },
 
   /** 编辑页内也可直接换头像 */
-  chooseAvatar() {
+  /** 头像文件丢失：回退默认头像并允许直接点击重传 */
+  onAvatarError() {
+    this.setData({ avatarUrl: '', avatarBroken: false });
+  },
+
+    chooseAvatar() {
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
