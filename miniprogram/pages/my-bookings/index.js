@@ -388,9 +388,9 @@ Page({
     setTimeout(function () { self._swipeConsumed = false; }, 80);
   },
 
-  /** 关闭取消受限原因弹窗 */
+  /** 关闭取消受限原因弹窗：同时收起左滑抽屉 */
   closeLock() {
-    this.setData({ lockShow: false, lockMsg: '' });
+    this.setData({ lockShow: false, lockMsg: '', swipeId: null });
   },
 
   noop() {}
