@@ -85,7 +85,6 @@ Page({
     // 课表弹窗「去约课」带入：按选中艇分组预选时段/艇型/艇号/形式
     var prefill = getApp().globalData.bookingPrefill;
     if (prefill) {
-      console.log('[prefill] onShow apply =', JSON.stringify(prefill));
       getApp().globalData.bookingPrefill = null;
       this.applyPrefill(prefill);
       return;
@@ -149,7 +148,7 @@ Page({
   applyPrefill(p) {
     this._editMode = false;
     this._editTask = null;
-    this._prefill = null;
+    this._prefill = p;
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
     const steps = p.nature === 'private' ? PRIVATE_STEPS : FREE_STEPS;
@@ -280,8 +279,6 @@ Page({
           // 课表带入：按带入时段默认选中；该时段已有自己的预约时
           // 弹窗提示不可预约，退回默认选择
           var pfS = this._prefill;
-          console.log('[prefill] fetchSlots pfS =', JSON.stringify(pfS),
-                      'slots =', slots.map((s2) => s2.id).join(','));
           if (pfS && pfS.time_slot_id) {
             var conflictHit = false;
             slots.forEach((s) => {
@@ -770,7 +767,6 @@ Page({
           var bi = items.findIndex((t) => t.id === etB.boat_type_id);
           if (bi >= 0) { boatTypeIndex = bi; }
         } else if (pfB && pfB.boat_type_code) {
-          console.log('[prefill] boatTypes 匹配', pfB.boat_type_code);
           // 课表带入：按艇型代码默认选中
           var pi = items.findIndex((t) => t.code === pfB.boat_type_code && !t.sold_out);
           if (pi >= 0) { boatTypeIndex = pi; }
