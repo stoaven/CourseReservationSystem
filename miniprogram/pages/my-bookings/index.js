@@ -266,19 +266,22 @@ Page({
     const base = this.data.editBase || {};
     // 确认修改：成员选择弹窗与训练详情弹窗一起关闭，跳转修改流程
     this.setData({ editShow: false, matesShow: false });
-    this._enterEdit(base, ids, crew);
+    this._enterEdit(base, ids, crew, crewCoach);
   },
 
-  _enterEdit(base, ids, crew) {
+  _enterEdit(base, ids, crew, crewCoach) {
     this.setData({ matesShow: false });   // 跳转修改流程：详情弹窗随所有入口统一关闭
     getApp().enterBookingEdit(
       Object.assign({}, base, {
         memberBookingIds: ids,
         crew: crew || [],
-        crewCoach: crewCoach
+        crewCoach: crewCoach !== false   // 教练是否随迁（默认随迁）
       })
     );
-    wx.switchTab({ url: '/pages/booking/index' });
+    wx.switchTab({
+      url: '/pages/booking/index',
+      fail: function (err) { console.error('[rowing] 跳转约课页失败:', err && err.errMsg); }
+    });
   },
 
   /** 同艇伙伴列表 → 展示文案（供 wxml 直接使用） */
