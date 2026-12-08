@@ -606,6 +606,11 @@ def move_selected_members(
             raise Conflict("目标艇型余位不足，无法迁移")
 
     # 执行迁移：时段/艇随迁，座位分配同步落位（同一批 UPDATE，无中间态）
+    # 先捕获源艇标识：循环会改写 actor 的时段/艇属性，之后 cleanup/resync
+    # 必须作用于源艇（否则源艇组状态成幽灵、源艇型库存不重算）
+    source_slot_id = actor.time_slot_id
+    source_boat_id = actor.boat_id
+    source_type_id = actor.boat_type_id
     moved_others = []
     for m in moving:
         m.time_slot_id = to_slot_id
@@ -616,9 +621,9 @@ def move_selected_members(
     for m, new_seat in seat_assign:
         m.seat_no = new_seat
     # 源艇归零清理；目标惰性派生
-    cleanup_if_empty(db, actor.time_slot_id, actor.boat_id)
+    cleanup_if_empty(db, source_slot_id, source_boat_id)
     db.flush()
-    resync_usage(db, actor.time_slot_id, actor.boat_type_id)
+    resync_usage(db, source_slot_id, source_type_id)
     resync_usage(db, to_slot_id, to_type.id)
 
     # 通知被迁的其他成员

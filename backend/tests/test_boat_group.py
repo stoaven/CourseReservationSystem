@@ -458,6 +458,14 @@ def test_move_selected_members_seat_collision_reassign(db):
 
     # 4x-1：A#1（艇长）B#2 C#3；A 迁出后赵六补进 #1
     bt4 = types["4x"]
+    from app.models.scheduling import SlotBoatUsage as _U
+
+    u4 = (
+        db.query(_U)
+        .filter(_U.time_slot_id == slot.id, _U.boat_type_id == bt4.id)
+        .first()
+    )
+    u4.capacity = 8   # 工厂默认容量偏小：按 2 艇 × 4 座对齐，避免返回迁移误报余位不足
     def mk(mm, seat):
         return make_booking(
             db, time_slot_id=slot.id, boat_type_id=bt4.id,
@@ -489,3 +497,36 @@ def test_move_selected_members_seat_collision_reassign(db):
     seats = sorted(m.seat_no for m in info["members"])
     assert seats == [1, 2, 3, 4]
     assert info["captain"].actual_user_id == a.id
+
+def test_move_selected_members_cleans_source_state(db):
+    """全组迁走后源艇组状态应被清理（actor 属性已改写，须用捕获的源艇标识）。"""
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    slot = make_slot(db, date=FUTURE)
+    a = make_member(db, phone="13800000001")
+    b = make_member(db, name="李四", phone="13800000002")
+    make_usage(db, slot, types)
+
+    _book(db, types, boats, slot, a, seat=1)   # 艇长 A
+    _book(db, types, boats, slot, b, seat=2)
+    boat_group.establish_state(
+        db, slot_id=slot.id, boat_id=boats[("2x", 1)].id,
+        nature="free", coach_id=None, coach_position=None,
+    )
+    db.commit()
+    assert boat_group.get_state(db, slot.id, boats[("2x", 1)].id) is not None
+
+    cap = boat_group.captain_booking(db, slot.id, boats[("2x", 1)].id)
+    ids = [
+        m.id for m in boat_group.active_members(db, slot.id, boats[("2x", 1)].id)
+    ]
+    boat_group.move_selected_members(
+        db, cap, ids, to_slot_id=slot.id, to_boat_id=boats[("2x", 2)].id
+    )
+    db.commit()
+
+    # 源艇归零 → 状态删除；目标按惰性派生给出属性、座位与库存一致
+    assert boat_group.get_state(db, slot.id, boats[("2x", 1)].id) is None
+    info = boat_group.group_info(db, slot.id, boats[("2x", 2)].id)
+    assert info["nature"] == "free"
+    assert sorted(m.seat_no for m in info["members"]) == [1, 2]
