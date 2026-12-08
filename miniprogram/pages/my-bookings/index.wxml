@@ -8,7 +8,7 @@
       <view class="date-chip">{{day.label}}</view>
       <view wx:for="{{day.items}}" wx:key="id" wx:for-item="b" class="swipe-cell">
         <view class="swipe-actions">
-          <text wx:if="{{b.can_cancel && b.is_captain}}" class="swipe-btn act-edit" catchtap="onEdit" data-id="{{b.id}}" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}" data-position="{{b.coach_position}}">修改</text>
+          <text wx:if="{{b.can_cancel && b.is_captain}}" class="swipe-btn act-edit" catchtap="onEdit" data-id="{{b.id}}" data-captain="1" data-date="{{b.date}}" data-slot="{{b.time_slot_id}}" data-kind="{{b.kind}}" data-type="{{b.boat_type_id}}" data-coach="{{b.coach_id}}" data-boat="{{b.boat_id}}" data-seat="{{b.seat_no}}" data-position="{{b.coach_position}}">修改</text>
           <text wx:if="{{b.status === 'booked'}}" class="swipe-btn act-cancel {{b.can_cancel ? '' : 'act-off'}}" catchtap="onCardCancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-captain="{{b.is_captain ? 1 : 0}}" data-cancancel="{{b.can_cancel ? 1 : 0}}" data-hint="{{b.lock_hint}}">取消</text>
         </view>
         <view class="card bk swipe-item {{swipeId === b.id ? 'swiped' : ''}}" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" data-boatcode="{{b.boat_code}}" data-typename="{{b.boat_type_name}}" data-id="{{b.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtap="viewMates">
