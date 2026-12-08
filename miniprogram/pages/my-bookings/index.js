@@ -83,10 +83,10 @@ Page({
           (x.items || []).forEach((b) => { uniq[b.id] = b; });
         });
         const items = Object.keys(uniq).map((k) => uniq[k]);
-        // 可左滑的卡片（有取消入口）；无按钮的卡片滑动不响应
+        // 可左滑的卡片：已预约即可滑（过截止滑出后点击弹原因提示）
         var swipeable = {};
         items.forEach((b) => {
-          if (b.can_cancel) { swipeable[b.id] = true; }
+          if (b.status === 'booked') { swipeable[b.id] = true; }
         });
         items.forEach((b) => {
           b.seat_label = b.seat_no ? seatLabel(b.seat_no, b.boat_type_code) : '';
