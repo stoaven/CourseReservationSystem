@@ -545,10 +545,16 @@ def move_selected_members(
     ).first():
         raise Conflict("目标艇在目标日期不可用")
 
-    # 座位保持：座位号须落在目标艇座位数内；目标时段成员无预约冲突
+    # 座位保持：座位号超出目标艇座位数的成员分配一个可选座位号；
+    # 目标时段成员无预约冲突
+    used = {m.seat_no for m in moving if (m.seat_no or 0) <= to_type.seat_count}
+    overflow = [m for m in moving if (m.seat_no or 0) > to_type.seat_count]
+    free = [n for n in range(1, to_type.seat_count + 1) if n not in used]
+    if len(free) < len(overflow):
+        raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
+    for m, new_seat in zip(overflow, free, strict=False):
+        m.seat_no = new_seat
     for m in moving:
-        if (m.seat_no or 0) > to_type.seat_count:
-            raise Conflict("成员座位号超出目标艇座位数，无法迁移")
         if m.actual_user_id is not None:
             dup = db.scalars(
                 select(Booking.id).where(
@@ -642,11 +648,14 @@ def move_group(
     # 迁移可行性只取决于座位号与人数：成员座位号须落在目标艇座位数内
     # （无艇的存量旧式预约 boat_id 为空，不占艇位，不受此限）
     members = active_members(db, actor.time_slot_id, actor.boat_id)
-    if any((m.seat_no or 0) > to_type.seat_count for m in members):
-        raise Conflict(
-            f"成员座位号超出目标艇型 {to_type.code} 的 {to_type.seat_count} 座，"
-            f"无法整组迁移"
-        )
+    # 座位号超出目标艇座位数的成员：分配可选座位号（最小未占用座位）
+    used = {m.seat_no for m in members if (m.seat_no or 0) <= to_type.seat_count}
+    overflow = [m for m in members if (m.seat_no or 0) > to_type.seat_count]
+    free = [n for n in range(1, to_type.seat_count + 1) if n not in used]
+    if len(free) < len(overflow):
+        raise Conflict("目标艇座位数不足以容纳全组，无法迁移")
+    for m, new_seat in zip(overflow, free, strict=False):
+        m.seat_no = new_seat
     if not members:
         raise Conflict("本艇没有可迁移的成员")
     from_slot_id = actor.time_slot_id   # 成员迁移会改写 actor，先记原值

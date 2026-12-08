@@ -1114,7 +1114,9 @@ def test_boat_ledger_change_refreshes_future_usage(db, world):
 
 
 def test_move_requires_seats_fit_people(db, world):
-    """迁移规则：是否可迁移只取决于可用座位数与人数（座位号须落在新艇内）。"""
+    """迁移规则：可行性只取决于可用座位数与人数。
+
+    双人 2x 迁 1x 座位装不下 → 拒绝；单人 2x 迁 1x 放行（座位保持）。"""
     import pytest
     from app.errors import Conflict
     from app.services import booking as booking_service
@@ -1138,7 +1140,7 @@ def test_move_requires_seats_fit_people(db, world):
             db, booking, actor=m,
             boat_type_id=world["types"]["1x"].id, boat_id=boat1.id,
         )
-    assert "超出目标艇型" in str(exc.value)
+    assert "座位数不足以容纳全组" in str(exc.value)
     db.rollback()
 
     # 单人 2x → 1x（座位号 #1 落在 1 座内）→ 放行
