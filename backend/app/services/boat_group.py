@@ -552,17 +552,20 @@ def move_selected_members(
 
     # 座位保持：保留座位号；超出目标艇座位数或与留守成员撞号者，
     # 分配一个可选座位号（先计算，随迁移一次性落位，避免中间态撞唯一索引）
+    # 目标艇留守成员占位；原地调整时迁移成员自己就在目标艇上，须排除
+    moving_ids = {m.id for m in moving}
     taken = {
         m.seat_no
         for m in target_members
-        if m.seat_no is not None and m.seat_no <= to_type.seat_count
+        if m.seat_no is not None
+        and m.seat_no <= to_type.seat_count
+        and m.id not in moving_ids
     }
     # 拖拽排座：显式座位指定（booking_id → seat_no），须唯一/合法/不撞留守者
     explicit: dict[int, int] = {}
     if member_seats:
-        mv_ids = {m.id for m in moving}
         for bid, sno in member_seats:  # member_seats: [(booking_id, seat_no)]
-            if bid not in mv_ids:
+            if bid not in moving_ids:
                 raise Conflict("存在不属于本次迁移的座位指定")
             if not 1 <= sno <= to_type.seat_count:
                 raise Conflict("座位号不合法")
@@ -647,6 +650,7 @@ def move_selected_members(
     source_slot_id = actor.time_slot_id
     source_boat_id = actor.boat_id
     source_type_id = actor.boat_type_id
+    in_place = to_slot_id == source_slot_id and to_boat_id == source_boat_id
     moved_others = []
     for m in moving:
         m.time_slot_id = to_slot_id
@@ -654,8 +658,15 @@ def move_selected_members(
         m.boat_type_id = to_type.id
         if m.id != actor.id:
             moved_others.append(m)
-    for m, new_seat in seat_assign:
-        m.seat_no = new_seat
+    # 座位落位：同艇原地换位（互换/循环换）先挂互不冲突的临时座号，
+    # 避免 MySQL 逐行更新时撞唯一索引；跨艇迁移无此问题
+    changed_seats = [(m, ns) for m, ns in seat_assign if m.seat_no != ns]
+    if in_place and changed_seats:
+        for i, (m, _ns) in enumerate(changed_seats):
+            m.seat_no = 1000 + i
+        db.flush()
+    for m, ns in changed_seats:
+        m.seat_no = ns
     # 源艇归零清理；目标惰性派生
     cleanup_if_empty(db, source_slot_id, source_boat_id)
     db.flush()

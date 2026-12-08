@@ -666,21 +666,22 @@ Page({
         seats.forEach(function (x) {
           x.label = seatLabel(x.seat_no, btCode);
         });
-        // 整组迁移预览：编辑模式换艇或换时段时，勾选成员按各自座位号
-        // 映射到目标艇（置灰占位展示，实际随提交整组迁移）；自己原座位不占位
+        // 整组排座预览：编辑模式带勾选成员时（换艇/换时段/原地调整均可），
+        // 成员按各自座位号映射到座位图并标记名字牌（可拖拽，随提交落座）；
+        // 自己原座位留给预选不占位
         var etM = this.editTask();
         var crewList = etM && etM.crew ? etM.crew : [];
-        var slotChanged = slot && etM ? slot.id !== etM.time_slot_id : false;
-        if (
-          etM && etM.boat_id && crewList.length &&
-          (boat.boat_id !== etM.boat_id || slotChanged)
-        ) {
+        if (etM && etM.boat_id && crewList.length) {
+          var movedCtx =
+            boat.boat_id !== etM.boat_id ||
+            (slot && slot.id !== etM.time_slot_id);
           crewList.forEach(function (c) {
             if (c.booking_id === etM.id) { return; }   // 自己的座位留给预选
             seats.forEach(function (t) {
-              if (t.seat_no === c.seat_no && !t.occupied) {
+              if (t.seat_no === c.seat_no && (movedCtx ? !t.occupied : true)) {
                 t.occupied = true;
                 t.occupant = c.nickname;
+                t.booking_id = c.booking_id;
                 t.ghost = true;
               }
             });
@@ -710,8 +711,8 @@ Page({
           }
         }
         if (seatIndex < 0) {
-          // 默认选中最大可选座位（从后往前找第一个空座）
-          for (var i = seats.length - 1; i >= 0; i--) {
+          // 默认选座：从上往下第一个未占用位置
+          for (var i = 0; i < seats.length; i++) {
             if (!seats[i].occupied) { seatIndex = i; break; }
           }
         }

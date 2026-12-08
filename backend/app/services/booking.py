@@ -617,7 +617,11 @@ def modify_booking(
             )
         member_booking_ids = [booking.id]   # 个人迁移：只带自己
 
-    if not group_changes and (seat_no is None or seat_no == booking.seat_no):
+    if (
+        not group_changes
+        and (seat_no is None or seat_no == booking.seat_no)
+        and not member_seats
+    ):
         raise Conflict("预约内容未变化")
 
     # ---- 1) 形式转化（艇长；整组生效）----
@@ -658,8 +662,10 @@ def modify_booking(
     )
     if member_booking_ids:
         # 艇长勾选成员（可含自己）整组按原座位迁移；目标须同型或更大（既有规则）
-        if not boat_change_now and (
-            seat_no is None or seat_no == booking.seat_no
+        if (
+            not boat_change_now
+            and (seat_no is None or seat_no == booking.seat_no)
+            and not member_seats
         ):
             raise Conflict("预约内容未变化")
         boat_group.move_selected_members(
