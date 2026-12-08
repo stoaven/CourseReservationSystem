@@ -248,7 +248,12 @@ def establish_state(
                 boat_id=boat_id,
                 nature=derived,
                 coach_id=cap.coach_id if derived == NATURE_PRIVATE else None,
-                coach_position=POSITION_FOLLOW if derived == NATURE_PRIVATE else None,
+                # 带入的教练位号（如迁移拖拽分配）优先，缺省跟船
+                coach_position=(
+                    (coach_position or POSITION_FOLLOW)
+                    if derived == NATURE_PRIVATE
+                    else None
+                ),
             )
             db.add(existing)
             db.flush()
