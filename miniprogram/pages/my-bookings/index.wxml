@@ -120,8 +120,8 @@
         </view>
       </block>
       <view wx:if="{{mateCtx && mateCtx.canCancel}}" class="cfm-row mates-actions">
-        <view wx:if="{{mateCtx.canEdit}}" class="cfm-btn mates-btn-edit" catchtap="matesEdit">修改</view>
         <view class="cfm-btn {{mateCtx.cancancel ? 'mates-btn-cancel' : 'mates-btn-off'}}" catchtap="matesCancel">取消</view>
+        <view wx:if="{{mateCtx.canEdit}}" class="cfm-btn mates-btn-edit" catchtap="matesEdit">修改</view>
       </view>
       <view wx:else class="err-btn" bindtap="closeMates">知道了</view>
     </view>
