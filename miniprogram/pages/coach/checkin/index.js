@@ -21,43 +21,72 @@ Page({
     adjBoats: []
   },
 
-  /** 日期可选窗口：今天-7 ~ 今天+6，共 14 天（标签对齐约课页「12月10日 星期四」） */
+  /** 日期选项数据源：/api/booking/slots/dates，今日起 15 天（含今日）；
+   *  接口失败时回退到本地窗口，保证选择框始终可用 */
   _buildDateOptions() {
-    var labels = [];
-    var values = [];
-    for (var off = -7; off <= 6; off++) {
-      var d = new Date();
-      d.setDate(d.getDate() + off);
-      var str = d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
-      values.push(str);
-      labels.push(this._fmtDate(str));
-    }
-    this._dateValues = values;
-    var idx = values.indexOf(this._todayStr());
-    return { labels: labels, idx: idx >= 0 ? idx : 7 };
+    var start = this._todayStr();
+    var endD = new Date();
+    endD.setDate(endD.getDate() + 14);
+    var end = endD.getFullYear() + '-' +
+      String(endD.getMonth() + 1).padStart(2, '0') + '-' +
+      String(endD.getDate()).padStart(2, '0');
+    return api
+      .slotDates({ start: start, end: end })
+      .then((data) => {
+        var values = (data.items || []).map((x) => x.date);
+        if (!values.length) { values = [start]; }
+        return values;
+      })
+      .catch(() => {
+        var values = [];
+        for (var off = 0; off <= 14; off++) {
+          var d = new Date();
+          d.setDate(d.getDate() + off);
+          values.push(d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0'));
+        }
+        return values;
+      })
+      .then((values) => {
+        this._dateValues = values;
+        var labels = values.map((v) => this._fmtDate(v));
+        var idx = values.indexOf(this._todayStr());
+        return { labels: labels, idx: idx >= 0 ? idx : 0 };
+      });
   },
 
   onLoad(options) {
     var today = this._todayStr();
-    var opts = this._buildDateOptions();
     this.setData({
       dateStr: today,
-      dateText: this._fmtDate(today),
-      dateLabels: opts.labels,
-      dateIndex: opts.idx
+      dateText: this._fmtDate(today)
     });
     const slotId = Number(options.slot_id);
     if (slotId) {
       this.setData({ slotId });
       this.fetchRollcall();
       this.loadSlotOptions();
+      this._buildDateOptions().then((opts) => {
+        var idx = (this._dateValues || []).indexOf(this.data.dateStr);
+        this.setData({
+          dateLabels: opts.labels,
+          dateIndex: idx >= 0 ? idx : opts.idx
+        });
+      });
       return;
     }
     // 无 slot_id 进入（如「我的」页入口）：自动选定今天的时段，
     // 同一份课表数据兼作时段选择框选项
     this.loadDate(today);
+    // 日期选择框选项来自 slots/dates（异步）：就绪后对齐当前选中日期
+    this._buildDateOptions().then((opts) => {
+      var idx = (this._dateValues || []).indexOf(this.data.dateStr);
+      this.setData({
+        dateLabels: opts.labels,
+        dateIndex: idx >= 0 ? idx : opts.idx
+      });
+    });
   },
 
   _todayStr() {
