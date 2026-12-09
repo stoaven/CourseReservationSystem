@@ -341,6 +341,8 @@ Page({
   selectSlot(index) {
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
+    // 选定时段后直接进入下一步（艇型），无需点「下一步」
+    this.setData({ step: 1 });
   },
 
 
