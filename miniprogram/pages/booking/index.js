@@ -338,7 +338,9 @@ Page({
             this.setData({ slots, slotIndex: slots.length ? (firstFree >= 0 ? firstFree : -1) : -1 });
           }
         }
-        this.refreshBoatTypes();
+        // 艇型余量只在用到它的步骤（≥1）静默刷新；第一步不拉，
+        // 点时段前进时 selectSlot 会先拉艇型再切步（避免无效请求）
+        if (this.data.step > 0) { this.refreshBoatTypes(); }
       })
       .catch(() => {
         // 刷新失败时不静默保留旧快照（例如取消预约后旧 conflict 残留会误导）
