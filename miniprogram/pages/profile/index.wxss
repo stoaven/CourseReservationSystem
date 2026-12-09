@@ -224,20 +224,28 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* 菜单项：白底描边胶囊（同页面 ghost 按钮家族），钉底项自动沉底 */
-.drawer-item {
-  margin: 0 32rpx 24rpx;
-  padding: 24rpx;
-  font-size: 30rpx;
-  color: #0f3d5c;
+/* 菜单面板：白色圆角卡片包裹菜单行 */
+.drawer-card {
+  flex: 1;
+  margin: 32rpx 32rpx 40rpx;
   background: #ffffff;
-  border: 2rpx solid #0f3d5c;
-  border-radius: 999rpx;
-  text-align: center;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(15, 61, 92, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
-.drawer-item:active {
-  background: #eaf3f8;
+.drawer-row {
+  padding: 30rpx 36rpx;
+  font-size: 28rpx;
+  color: #1f2d3d;
+  border-bottom: 2rpx solid #f2f6f8;
+}
+.drawer-row:active {
+  background: #eef3f8;
 }
 .drawer-logout {
-  margin-top: auto;
+  margin-top: auto;   /* 退出登录钉在面板底部 */
+  color: #c0392b;
+  border-bottom: none;
 }
