@@ -62,17 +62,21 @@
   font-weight: 600;
 }
 
-/* ── 训练详情弹窗底部：修改=红色强调，取消=深蓝 ── */
+/* ── 训练详情弹窗底部：玻璃质感按钮（半透明色 + 同色细描边 + 内高光） ── */
 .mates-actions { margin-top: 24rpx; }
 .mates-btn-edit {
-  background: #c0392b;
+  background: rgba(192, 57, 43, 0.75);
+  border: 1rpx solid rgba(192, 57, 43, 0.4);
   color: #ffffff;
   font-weight: 600;
+  box-shadow: inset 0 2rpx 6rpx rgba(255, 255, 255, 0.35);
 }
 .mates-btn-cancel {
-  background: #0f3d5c;
+  background: rgba(15, 61, 92, 0.75);
+  border: 1rpx solid rgba(15, 61, 92, 0.4);
   color: #ffffff;
   font-weight: 600;
+  box-shadow: inset 0 2rpx 6rpx rgba(255, 255, 255, 0.35);
 }
 .mates-btn-off {
   background: #f0f2f4;
