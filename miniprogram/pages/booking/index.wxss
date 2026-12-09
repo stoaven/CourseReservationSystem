@@ -43,6 +43,7 @@
   border-radius: 12rpx;
   padding: 24rpx;
 }
+/* 选中手感与课表弹窗一致：浅湖蓝底、无描边、180ms 平滑过渡 */
 .slot {
   display: flex;
   justify-content: space-between;
@@ -51,10 +52,10 @@
   border-radius: 12rpx;
   background: #f2f5f7;
   margin-bottom: 16rpx;
+  transition: background-color 180ms ease-out;
 }
 .slot.sel {
   background: #e8f0f6;
-  border: 2rpx solid #0f3d5c;
 }
 .type {
   padding: 24rpx;
