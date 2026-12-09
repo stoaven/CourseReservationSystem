@@ -147,8 +147,6 @@
 .dlg-scroll {
   flex: 1;
   min-height: 0;                 /* flex 子项可收缩，滚动区精确占据剩余空间 */
-  /* 双保险：即使个别基础库版本 flex 收缩异常，滚动区也不会延伸进按钮区域 */
-  max-height: calc(66vh - 260rpx);
 }
 .err-title {
   text-align: center;
