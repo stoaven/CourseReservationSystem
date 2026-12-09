@@ -72,7 +72,6 @@
   background: #eaf3f8;
   color: #0f3d5c;
   font-size: 23rpx;
-  font-weight: 600;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
 }
@@ -93,7 +92,6 @@
 }
 .t-start {
   font-size: 30rpx;
-  font-weight: 700;
   color: #0f3d5c;
 }
 .t-end {
@@ -110,7 +108,6 @@
 }
 .session-main {
   font-size: 28rpx;
-  font-weight: 500;
   color: #1f2d3d;
 }
 .session-sub {
