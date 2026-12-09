@@ -11,7 +11,7 @@
     <view class="swipe-actions">
       <text class="swipe-btn act-del" data-id="{{item.id}}" catchtap="onDelete">删除</text>
     </view>
-    <view class="card msg swipe-item {{swipeId === item.id ? 'swiped' : ''}}" data-slot="{{item.id}}" data-index="{{index}}" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtap="onTap">
+    <view class="card msg swipe-item {{swipeId === item.id ? 'swiped' : ''}}" hover-class="msg-hover" hover-stay-time="80" data-slot="{{item.id}}" data-index="{{index}}" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtap="onTap">
       <view class="msg-head">
         <text class="msg-title">{{item.title}}</text>
         <text wx:if="{{!item.read_at}}" class="dot"></text>

@@ -117,3 +117,8 @@
   /* 滑开时右缘直角，与抽屉左缘拼成一体 */
   border-radius: 16rpx 0 0 16rpx;
 }
+
+/* 消息卡按压反馈：淡湖蓝底（与其他可点卡一致） */
+.msg-hover {
+  background: #f4f8fa;
+}
