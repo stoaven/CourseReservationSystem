@@ -83,7 +83,7 @@
     </view>
 
     <view class="card" wx:if="{{isCoach ? recentDays.length : true}}" bindtap="goMyBookings">
-      <view class="card-title training-title">我的训练</view>
+      <view class="card-title training-title">我的预约</view>
       <block wx:if="{{recentDays.length}}">
         <view wx:for="{{recentDays}}" wx:key="date" class="recent-day">
           <view class="day-chip">{{item.date}} {{item.weekText}}</view>
