@@ -136,33 +136,37 @@
   color: #1f2d3d;
 }
 
-/* ── 名单展示形式（对齐我的约课）：日期胶囊 + 课次卡 ── */
-.day-chip {
+/* ── 名单展示形式：与「我的约课」样式值完全一致 ── */
+.date-chip {
   display: inline-block;
   background: #eaf3f8;
   color: #0f3d5c;
-  font-size: 23rpx;
+  font-size: 25rpx;
   font-weight: 600;
-  padding: 6rpx 18rpx;
+  padding: 8rpx 22rpx;
   border-radius: 999rpx;
-  margin-top: 8rpx;
+  margin: 24rpx 0 14rpx;
 }
-.lesson-card {
-  background: #ffffff;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-top: 20rpx;
+.bk { padding: 22rpx 24rpx; }
+.bk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
 }
-.lesson-time {
+.bk-time {
   font-size: 30rpx;
   font-weight: 700;
   color: #0f3d5c;
+  font-variant-numeric: tabular-nums;
 }
-.lesson-sub {
-  font-size: 24rpx;
-  color: #8a949c;
-  margin-top: 6rpx;
+.bk-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10rpx;
 }
+.bk-meta { font-size: 24rpx; color: #8a949c; }
 .member-row {
   display: flex;
   align-items: center;

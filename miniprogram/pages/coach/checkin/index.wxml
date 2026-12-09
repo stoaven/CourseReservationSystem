@@ -11,26 +11,31 @@
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:if="{{!loading && !boats.length}}" class="empty">该时段暂无预约</view>
 
-  <!-- 名单展示形式对齐「我的约课」：日期胶囊 + 课次卡（大号时间 + 形式·艇型·人数） -->
-  <view wx:if="{{!loading && boats.length}}" class="day-chip">{{dayChip}}</view>
-
-  <view wx:for="{{boats}}" wx:key="boat_id" class="lesson-card">
-    <view class="lesson-time">{{slotTimeText}}</view>
-    <view class="lesson-sub">{{item.kind_text}} · {{item.boat_type_name}} {{item.boat_code}} · {{item.count}} 人</view>
-    <view wx:for="{{item.bookings}}" wx:for-item="mb" wx:key="id" class="member-row">
-      <view class="who">
-        <text>{{mb.actual_name}}<block wx:if="{{mb.seat_no}}"> · {{mb.seat_label || mb.seat_no}}</block></text>
-        <text wx:if="{{mb.is_proxy}}" class="muted small"> (代 {{mb.booked_by_name}})</text>
-        <text wx:if="{{mb.actual_is_guest}}" class="tag tag-warn">访客</text>
-        <text class="muted small">{{mb.status_text}}</text>
+  <!-- 名单展示形式与「我的约课」完全一致：date-chip + card bk -->
+  <block wx:if="{{!loading && boats.length}}">
+    <view class="date-chip">{{dayChip}}</view>
+    <view wx:for="{{boats}}" wx:key="boat_id" wx:for-item="g" class="card bk">
+      <view class="bk-head">
+        <text class="bk-time">{{slotTimeText}}</text>
       </view>
-      <view class="acts">
-        <view class="mini ok {{mb.status === 'attended' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="attended" bindtap="mark">到</view>
-        <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺勤</view>
-        <view class="mini adj" data-id="{{mb.id}}" bindtap="adjust">改派</view>
+      <view class="bk-meta-row">
+        <view class="bk-meta">{{g.kind_text}} · {{g.boat_type_name}}<text wx:if="{{g.boat_code}}" class="muted"> {{g.boat_code}}</text><text class="muted"> · {{g.count}} 人</text></view>
+      </view>
+      <view wx:for="{{g.bookings}}" wx:for-item="mb" wx:key="id" class="member-row">
+        <view class="who">
+          <text>{{mb.actual_name}}<block wx:if="{{mb.seat_no}}"> · {{mb.seat_label || mb.seat_no}}</block></text>
+          <text wx:if="{{mb.is_proxy}}" class="muted small"> (代 {{mb.booked_by_name}})</text>
+          <text wx:if="{{mb.actual_is_guest}}" class="tag tag-warn">访客</text>
+          <text class="muted small">{{mb.status_text}}</text>
+        </view>
+        <view class="acts">
+          <view class="mini ok {{mb.status === 'attended' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="attended" bindtap="mark">到</view>
+          <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺勤</view>
+          <view class="mini adj" data-id="{{mb.id}}" bindtap="adjust">改派</view>
+        </view>
       </view>
     </view>
-  </view>
+  </block>
 
   <!-- 改派：空闲艇选择弹窗（自绘，无 6 项限制） -->
   <view wx:if="{{adjShow}}" class="err-mask" catchtap="closeAdjust">
