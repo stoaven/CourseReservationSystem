@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}管理后台{% endblock %} · 赛艇俱乐部</title>
-  <link rel="stylesheet" href="/static/admin.css?v=60">
+  <link rel="stylesheet" href="/static/admin.css?v=61">
 </head>
 <body>
   <header class="mobile-topbar">
@@ -16,7 +16,8 @@
     <div class="brand">赛艇俱乐部<br><span>管理后台</span></div>
     <nav>
       {% for href, label, d_only in nav %}
-        <a href="{{ href }}" class="{{ 'only-desktop' if d_only else '' }}">{{ label }}</a>
+        {% set on = (request.path == href or (href != '/admin' and request.path.startswith(href ~ '/'))) %}
+        <a href="{{ href }}" class="{{ 'active' if on else '' }} {{ 'only-desktop' if d_only else '' }}">{{ label }}</a>
       {% endfor %}
     </nav>
     <div class="who">
