@@ -2,11 +2,11 @@ const api = require('../../utils/api.js');
 const seatLabel = require('../../utils/seat.js').seatLabel;
 
 // 默认值：类型默认自由训练，艇型默认单人双桨，私教默认教练张野
-const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
-const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '我的位置'];
+const FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '训练形式', '选择位置'];
+const PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '训练形式', '选择教练', '选择位置'];
 // 加入已被认领的艇：形式/教练/教练位随艇长已定，跳过形式与教练位号步骤
-const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '我的位置'];
-const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '选择形式', '选择教练', '我的位置'];
+const JOIN_FREE_STEPS = ['选择时段', '选择艇型', '选择艇号', '训练形式', '选择位置'];
+const JOIN_PRIVATE_STEPS = ['选择时段', '选择艇型', '选择艇号', '训练形式', '选择教练', '选择位置'];
 const DEFAULT_BOAT_TYPE_CODE = '1x';
 const DEFAULT_COACH_NAME = '张野';
 
@@ -1276,7 +1276,7 @@ Page({
     }
     // step 3 起按步骤名驱动（不同流程步骤数不同）
     var stepName = this.data.steps[step];
-    if (stepName === '选择形式') {
+    if (stepName === '训练形式') {
       const type = this.data.types[typeIndex];
       if (!type) {
         this.showHint('请选择训练形式');

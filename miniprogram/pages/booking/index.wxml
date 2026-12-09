@@ -51,7 +51,7 @@
     </view>
   </view>
 
-  <view class="card" wx:if="{{steps[step] === '选择形式'}}">
+  <view class="card" wx:if="{{steps[step] === '训练形式'}}">
     <view class="card-title">选择训练形式</view>
     <view wx:if="{{boatNature === 'private'}}" class="muted">本艇是私教课用艇，形式为私教课（教练已绑定），不可更改</view>
     <view wx:if="{{editBookingId && boatNature === 'free'}}" class="muted">修改预约不可改变训练形式，请重新预约。</view>
