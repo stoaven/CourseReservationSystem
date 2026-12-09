@@ -110,6 +110,11 @@
   font-size: 28rpx;
   color: #1f2d3d;
 }
+/* 自己（我/*我）：航道蓝点亮，任何一条船里一眼可辨 */
+.mate-self {
+  color: #0f3d5c;
+  font-weight: 600;
+}
 .mates-empty {
   padding: 20rpx 0;
 }
@@ -174,69 +179,6 @@
   margin-top: 12rpx;
   margin-bottom: 4rpx;
 }
-.dlg-time-group {
-  border-bottom: 1rpx solid #eef1f3;
-  padding: 12rpx 0 16rpx;
-}
-.dlg-time-group:last-child {
-  border-bottom: 0;
-}
-.dlg-time-group {
-  display: flex;
-  align-items: stretch;
-}
-.dlg-time-side {
-  width: 110rpx;
-  flex-shrink: 0;
-  /* 常驻内边距：点选只变色不改变行高 */
-  padding: 8rpx 10rpx;
-  /* 与竖线的常驻间隙：选中蓝块不与竖线重叠 */
-  margin-right: 12rpx;
-}
-/* 选中态：将被带入约课流程的时间段 */
-.dlg-time-sel {
-  background: #e8f0f6;
-  border-radius: 10rpx;
-}
-.dlg-time-start {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #0f3d5c;
-}
-.dlg-time-end {
-  font-size: 24rpx;
-  color: #5a6b7d;
-  margin-top: 8rpx;
-}
-.dlg-time-divider {
-  width: 3rpx;
-  background: #e3e9ee;
-  margin: 4rpx 20rpx 4rpx 0;
-  flex-shrink: 0;
-}
-.dlg-time-body {
-  flex: 1;
-  min-width: 0;
-}
-.dlg-boat {
-  margin-bottom: 12rpx;
-  /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
-  padding: 8rpx 12rpx;
-}
-.dlg-boat:last-child {
-  margin-bottom: 0;
-}
-.dlg-boat-header {
-  font-size: 24rpx;
-  color: #5a6b7d;
-  margin-bottom: 4rpx;
-}
-/* 选中态：将被带入约课流程的艇分组（仅变底色，尺寸不变） */
-.dlg-boat-sel {
-  background: #e8f0f6;
-  border-radius: 10rpx;
-}
-
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 /* 上午/下午分段标签 */
 .dlg-time-group {
@@ -265,18 +207,18 @@
 }
 .dlg-time-start {
   font-size: 28rpx;
-  font-weight: 600;
   color: #0f3d5c;
+  font-variant-numeric: tabular-nums;
 }
 .dlg-time-end {
   font-size: 24rpx;
   color: #5a6b7d;
   margin-top: 8rpx;
 }
+/* 航道线：分道浮标虚线，时间列与课次的界线 */
 .dlg-time-divider {
-  width: 1rpx;
-  background: #e3e9ee;
-  border-right: 4rpx solid #eaf3f8;
+  width: 0;
+  border-left: 2rpx dashed #b9d4e4;
   margin: 4rpx 20rpx 4rpx 0;
   flex-shrink: 0;
 }
@@ -293,7 +235,7 @@
   margin-bottom: 0;
 }
 .dlg-boat-header {
-  font-size: 24rpx;
+  font-size: 28rpx;
   color: #5a6b7d;
   margin-bottom: 4rpx;
 }
