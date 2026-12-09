@@ -344,7 +344,6 @@
 }
 .mate-value {
   font-size: 29rpx;
-  font-weight: 600;
   color: #0f3d5c;
   text-align: right;
   line-height: 1.5;
@@ -380,7 +379,6 @@
 }
 .mate-crew-line {
   font-size: 29rpx;
-  font-weight: 600;
   color: #0f3d5c;
   line-height: 1.6;
   padding: 10rpx 0;
