@@ -1395,12 +1395,11 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
       api
         .modifyBooking(this.editTask().id, payload)
         .then(() => {
+          // 修改成功：不弹提示窗，退出编辑态后直接回到我的约课
           this._prefill = null;   // 流程结束：清课表预选
-          this.setData({
-            submitting: false,
-            okShow: true,
-            okMsg: '预约已修改，将回到我的约课'
-          });
+          this.setData({ submitting: false });
+          this.exitEditMode();
+          wx.navigateTo({ url: '/pages/my-bookings/index' });
         })
         .catch((e) => {
           this.setData({ submitting: false });
