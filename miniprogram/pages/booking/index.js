@@ -489,7 +489,6 @@ Page({
   // 座位选择（step 3）：只能点空座
   // ── 拖拽排座：按住名字拖到目标座位行 ──
   onSeatDragStart(e) {
-    this._lastSeatDrag = Date.now();   // 名字牌拖拽触点：右滑回退据此避让
     var idx = Number(e.currentTarget.dataset.index);
     var row = this.data.seats[idx];
     if (!row) return;
@@ -520,7 +519,6 @@ Page({
 
   onSeatDragMove(e) {
     if (!this._drag) return;
-    this._lastSeatDrag = Date.now();
     var t = e.touches[0];
     var hint = this._hitSeatIndex(t.clientY);
     var seats = this.data.seats;
@@ -535,7 +533,6 @@ Page({
   },
 
   onSeatDragEnd(e) {
-    this._lastSeatDrag = Date.now();
     var d = this._drag;
     this._drag = null;
     var hint = this._hitSeatIndex(e.changedTouches[0].clientY);
@@ -1474,16 +1471,12 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
 
   pageTouchEnd(e) {
     if (!this._swipeFrom) return;
-    // 名字牌拖拽刚结束（400ms 内）：该次触点属于拖拽，不触发右滑回退
-    if (this._lastSeatDrag && Date.now() - this._lastSeatDrag < 400) {
-      this._swipeFrom = null;
-      return;
-    }
     var dx = e.changedTouches[0].clientX - this._swipeFrom.x;
     var dy = e.changedTouches[0].clientY - this._swipeFrom.y;
     this._swipeFrom = null;
-    if (this.data.step > 0 &&
-        dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    // 纵向为主的触点 = 名字牌拖拽，不触发右滑；水平右滑（含屏幕边沿起滑）回上一步
+    if (Math.abs(dy) >= Math.abs(dx)) { return; }
+    if (this.data.step > 0 && dx > 80) {
       this.prev();
     }
   },
