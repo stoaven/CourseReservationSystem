@@ -89,7 +89,7 @@
   <!-- 同时段其他人弹窗：家族样式 -->
   <view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
     <view class="err-card" catchtap="noop">
-      <view class="err-title">训练详情</view>
+      <view class="err-title">预约详情</view>
       <view class="mate-hero">
         <view class="mate-hero-date">{{mateDateText}}</view>
         <view class="mate-hero-time">{{mateTimeText}}</view>
@@ -120,7 +120,7 @@
         </view>
       </block>
       <view wx:if="{{mateCtx && mateCtx.canCancel}}" class="cfm-row mates-actions">
-        <view class="cfm-btn {{mateCtx.cancancel ? 'mates-btn-cancel' : 'mates-btn-off'}}" catchtap="matesCancel">取消</view>
+        <view class="cfm-btn {{mateCtx.cancancel ? 'mates-btn-cancel' : 'mates-btn-off'}}" catchtap="matesCancel">取消预约</view>
         <view wx:if="{{mateCtx.canEdit}}" class="cfm-btn mates-btn-edit" catchtap="matesEdit">修改</view>
       </view>
       <view wx:else class="err-btn" bindtap="closeMates">知道了</view>

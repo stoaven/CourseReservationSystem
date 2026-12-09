@@ -39,7 +39,7 @@
 <!-- 同时段其他人弹窗：家族样式 -->
 <view wx:if="{{matesShow}}" class="err-mask" catchtap="closeMates">
   <view class="err-card" catchtap="noop">
-    <view class="err-title">训练详情</view>
+    <view class="err-title">预约详情</view>
     <view class="mate-hero">
       <view class="mate-hero-date">{{mateDateText}}</view>
       <view class="mate-hero-time">{{mateTimeText}}</view>
