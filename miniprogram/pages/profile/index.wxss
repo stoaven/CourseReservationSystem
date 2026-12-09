@@ -247,10 +247,6 @@
 .drawer-row:active {
   background: #f2f6f8;
 }
-.row-ico {
-  margin-right: 24rpx;
-  font-size: 34rpx;
-}
 .row-label {
   flex: 1;
 }

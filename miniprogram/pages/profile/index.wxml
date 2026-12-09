@@ -130,17 +130,14 @@
       </view>
       <view class="drawer-card" wx:if="{{isCoach}}">
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/bookings/index">
-          <text class="row-ico">🚣</text>
           <text class="row-label">我的私教预约</text>
           <text class="row-chev">›</text>
         </view>
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/daily/index">
-          <text class="row-ico">📋</text>
           <text class="row-label">预约与点名</text>
           <text class="row-chev">›</text>
         </view>
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/availability/index">
-          <text class="row-ico">⚙️</text>
           <text class="row-label">我的私教时段</text>
           <text class="row-chev">›</text>
         </view>
