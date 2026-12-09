@@ -24,12 +24,16 @@
     <span class="day-name">{{ d.date.strftime('%m月%d日') }} 周{{ '一二三四五六日'[d.date.weekday()] }}</span>
     <span class="day-count">{{ d.rows | length }} 人次</span>
   </div>
+  {% for slot_text, srows in d.rows | groupby('slot_text') %}
+  <div class="day-band">
+    <span class="day-name">{{ slot_text }}</span>
+    <span class="day-count">{{ srows | length }} 人次</span>
+  </div>
   <table class="table-aligned today-table">
-    <colgroup><col style="width:9em"><col style="width:7em"><col style="width:8em"><col style="width:9em"><col style="width:9em"><col style="width:13em"><col style="width:7em"><col style="width:8em"><col></colgroup>
-    <tr><th>时段</th><th>艇号·座位</th><th>会员</th><th>艇型</th><th>课程类型</th><th>预约时间</th><th>结果</th><th>签到人</th><th class="ops">操作</th></tr>
-    {% for r in d.rows %}
+    <colgroup><col style="width:7em"><col style="width:8em"><col style="width:9em"><col style="width:9em"><col style="width:13em"><col style="width:7em"><col style="width:8em"><col></colgroup>
+    <tr><th>艇号·座位</th><th>会员</th><th>艇型</th><th>课程类型</th><th>预约时间</th><th>结果</th><th>签到人</th><th class="ops">操作</th></tr>
+    {% for r in srows %}
     <tr>
-      <td style="white-space:nowrap">{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
       <td>{{ r.boat_label or '-' }}</td>
       <td>{{ r.member_name }}</td>
       <td>{{ r.boat_type }}</td>
@@ -54,6 +58,7 @@
     </tr>
     {% endfor %}
   </table>
+  {% endfor %}
   {% endfor %}
   {% if not rows %}<div class="empty">所选范围没有记录</div>{% endif %}
 </div>
