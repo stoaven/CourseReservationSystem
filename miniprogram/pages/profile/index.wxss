@@ -212,7 +212,8 @@
   width: 460rpx;
   background: #f7f7f7;
   z-index: 201;
-  padding: 24rpx 0 40rpx;
+  /* 底部内边距只留 24rpx：抽屉底缘停在 tab 上方，安全区不在其范围内 */
+  padding: 24rpx 0 24rpx;
   box-shadow: -8rpx 0 24rpx rgba(15, 61, 92, 0.18);
   animation: drawer-in 240ms ease-out;
   display: flex;
@@ -232,11 +233,6 @@
   background: #ffffff;
   border-radius: 24rpx;
   overflow: hidden;
-}
-.drawer-panel {
-  padding: 24rpx 0 calc(24rpx + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
 }
 .drawer-card-last {
   margin-top: auto;   /* 退出登录卡钉在底部 */
