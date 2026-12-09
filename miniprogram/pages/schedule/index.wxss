@@ -231,14 +231,16 @@
   flex: 1;
   min-width: 0;
 }
+/* 组内逐艇：艇与艇之间细分隔线，末艇无线 */
 .dlg-boat {
-  margin-bottom: 12rpx;
   /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
-  padding: 8rpx 12rpx;
+  padding: 8rpx 12rpx 16rpx;
+  border-bottom: 1rpx solid #eef1f3;
   transition: background-color 180ms ease-out;
 }
 .dlg-boat:last-child {
-  margin-bottom: 0;
+  padding-bottom: 8rpx;
+  border-bottom: 0;
 }
 .dlg-boat-header {
   font-size: 26rpx;
