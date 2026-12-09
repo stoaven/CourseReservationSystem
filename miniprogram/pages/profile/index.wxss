@@ -167,3 +167,82 @@
   font-size: 27rpx;
   color: #33475b;
 }
+
+/* ── 头部动作列（汉堡 + 编辑）与右侧抽屉 ── */
+.head-actions {
+  margin-left: auto;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10rpx;
+}
+.menu-chip {
+  width: 56rpx;
+  height: 44rpx;
+  border-radius: 12rpx;
+  background: #eaf3f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.menu-ico {
+  font-size: 28rpx;
+  color: #0f3d5c;
+  line-height: 1;
+}
+/* ── 右侧抽屉 ── */
+.drawer-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 61, 92, 0.45);
+  z-index: 200;
+  animation: drawer-fade 200ms ease-out;
+}
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 460rpx;
+  background: #ffffff;
+  z-index: 201;
+  padding: 24rpx 0 40rpx;
+  box-shadow: -8rpx 0 24rpx rgba(15, 61, 92, 0.18);
+  animation: drawer-in 240ms ease-out;
+}
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes drawer-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.drawer-item {
+  padding: 30rpx 36rpx;
+  font-size: 28rpx;
+  color: #1f2d3d;
+  border-bottom: 2rpx solid #f2f6f8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.drawer-item-first {
+  border-top: 2rpx solid #f2f6f8;
+}
+.drawer-item:active {
+  background: #eef3f8;
+}
+.drawer-chev {
+  color: #b0b9c2;
+  font-size: 26rpx;
+}
+.drawer-logout {
+  color: #c0392b;
+  margin-top: 24rpx;
+  border-top: 2rpx solid #f2f6f8;
+}

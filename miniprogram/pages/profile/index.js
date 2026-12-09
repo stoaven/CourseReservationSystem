@@ -177,6 +177,20 @@ Page({
     wx.navigateTo({ url: '/pages/profile/edit/index' });
   },
 
+  /** 右侧抽屉菜单：开合与跳转 */
+  toggleDrawer() {
+    this.setData({ drawerShow: !this.data.drawerShow });
+  },
+
+  closeDrawer() {
+    this.setData({ drawerShow: false });
+  },
+
+  drawerGo(e) {
+    this.setData({ drawerShow: false });
+    wx.navigateTo({ url: e.currentTarget.dataset.url });
+  },
+
   confirmSafety() {
     api.confirmSafety().then(() => {
       wx.showToast({ title: '已确认', icon: 'success' });
