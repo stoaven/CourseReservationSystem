@@ -1,4 +1,12 @@
 * { box-sizing: border-box; }
+/* 「显示已取消」关闭时：整表无可见行则隐藏表体，艇号条一并隐藏（避免悬空表头） */
+body:not(.show-cancelled) .today-table:not(:has(tr:not(.st-cancelled))) {
+  display: none;
+}
+body:not(.show-cancelled) .day-band.boat-band:has(+ .today-table:not(:has(tr:not(.st-cancelled)))) {
+  display: none;
+}
+
 /* 键盘焦点可见性：Tab 导航时交互元素显示焦点圈（focus-states） */
 a:focus-visible, button:focus-visible, input:focus-visible,
 select:focus-visible, textarea:focus-visible {
