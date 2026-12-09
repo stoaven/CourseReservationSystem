@@ -122,6 +122,14 @@
 }
 
 
+/* 日期卡与课次卡列表的间距：改 .bk 的 margin-top 即可调整 */
+.date-card {
+  margin-bottom: 0;
+}
+.card.bk {
+  margin-top: 20rpx;
+}
+
 /* 日期选择字段：标签 + 圆角取值框（对齐登录页表单样式） */
 .field-label {
   font-size: 25rpx;

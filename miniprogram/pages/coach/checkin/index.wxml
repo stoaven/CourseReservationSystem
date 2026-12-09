@@ -1,6 +1,6 @@
 <view class="checkin">
   <!-- 日期选择框 -->
-  <view class="card">
+  <view class="card date-card">
     <view class="field-label">日期</view>
     <picker mode="selector" range="{{dateLabels}}" value="{{dateIndex}}" bindchange="onDatePick">
       <view class="field-value">{{dateText}}</view>
