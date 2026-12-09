@@ -135,3 +135,39 @@
   font-size: 30rpx;
   color: #1f2d3d;
 }
+
+/* ── 名单展示形式（对齐我的约课）：日期胶囊 + 课次卡 ── */
+.day-chip {
+  display: inline-block;
+  background: #eaf3f8;
+  color: #0f3d5c;
+  font-size: 23rpx;
+  font-weight: 600;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  margin-top: 8rpx;
+}
+.lesson-card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-top: 20rpx;
+}
+.lesson-time {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0f3d5c;
+}
+.lesson-sub {
+  font-size: 24rpx;
+  color: #8a949c;
+  margin-top: 6rpx;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 2rpx solid #f2f6f8;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+}

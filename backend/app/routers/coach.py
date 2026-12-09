@@ -116,9 +116,12 @@ def rollcall(
                 "boat_id": b.boat_id,
                 "boat_code": boat.code if boat else None,
                 "boat_type_name": bt.name if bt else None,
+                "has_coach": False,
                 "bookings": [],
             },
         )
+        if b.coach_id:
+            entry["has_coach"] = True
         booked_by = db.get(Member, b.booked_by_user_id)
         entry["bookings"].append(
             {
@@ -139,6 +142,7 @@ def rollcall(
         )
     for entry in by_boat.values():
         entry["count"] = len(entry["bookings"])
+        entry["kind_text"] = "私教课" if entry.pop("has_coach") else "自由训练"
 
     free_boats = _free_boats(db, slot)
     return ok(

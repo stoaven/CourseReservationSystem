@@ -3,6 +3,8 @@ const api = require('../../../utils/api.js');
 Page({
   data: {
     slotId: null,
+    slotTimeText: '',
+    dayChip: '',
     dateStr: '',
     dateText: '',
     dateLabels: [],
@@ -146,9 +148,14 @@ Page({
     api
       .coachCheckin(this.data.slotId)
       .then((data) => {
+        // 时间行「08:00 - 10:00」取自 slot_text 的时间段；日期胶囊用「周X」短格式
+        var parts = (data.slot_text || '').split(' ');
+        var time = (parts[1] || '').replace('-', ' - ');
         this.setData({
           boats: data.boats || [],
-          freeBoats: data.free_boats || []
+          freeBoats: data.free_boats || [],
+          slotTimeText: time,
+          dayChip: (this.data.dateText || '').replace('星期', '周')
         });
       })
       .catch(() => {})
