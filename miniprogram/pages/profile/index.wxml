@@ -127,7 +127,7 @@
           <text class="row-label">我的私教预约</text>
           <text class="row-chev">›</text>
         </view>
-        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/daily/index">
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/checkin/index">
           <text class="row-label">签到点名</text>
           <text class="row-chev">›</text>
         </view>
