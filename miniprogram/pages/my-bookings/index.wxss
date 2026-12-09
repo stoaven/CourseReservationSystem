@@ -62,15 +62,15 @@
   font-weight: 600;
 }
 
-/* ── 训练详情弹窗底部：修改/取消（配色与抽屉按钮一致） ── */
+/* ── 训练详情弹窗底部：修改=红色强调，取消=深蓝 ── */
 .mates-actions { margin-top: 24rpx; }
 .mates-btn-edit {
-  background: #0f3d5c;
+  background: #c0392b;
   color: #ffffff;
   font-weight: 600;
 }
 .mates-btn-cancel {
-  background: #c0392b;
+  background: #0f3d5c;
   color: #ffffff;
   font-weight: 600;
 }
