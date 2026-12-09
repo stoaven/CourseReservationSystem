@@ -91,7 +91,7 @@ const api = {
   // 教练端
   scheduleDaily: (params) => get('/api/schedule/daily', params),
   dailySummary: (params) => get('/api/schedule/daily/summary', params),
-  coachCheckin: (slotId) => get(`/api/coach/slots/${slotId}/rollcall`),
+  coachFreeBoats: (slotId) => get(`/api/coach/slots/${slotId}/free-boats`),
     // 静默模式：错误由教练端页面用弹窗展示
   coachMark: (bookingId, status) =>
     post(`/api/coach/bookings/${bookingId}/checkin`, { status }, { silent: true }),
