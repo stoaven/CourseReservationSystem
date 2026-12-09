@@ -164,6 +164,9 @@
   font-size: 30rpx;
   font-weight: 600;
 }
+  font-weight: 600;
+  margin-top: 20rpx;
+}
 
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 /* 上午/下午分段标签：蓝色胶囊 */
