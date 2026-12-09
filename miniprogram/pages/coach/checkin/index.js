@@ -7,7 +7,7 @@ Page({
     dateText: '',
     dateLabels: [],
     dateIndex: 0,
-    boats: [],
+    slotGroups: [],
     loading: true,
     dlgShow: false,
     dlgTitle: '',
@@ -102,34 +102,43 @@ Page({
       .catch(() => this.setData({ loading: false }));
   },
 
-  /** 从课表日视图派生名单：全天各（时段×艇）课次卡（不再请求 rollcall） */
+  /** 从课表日视图派生名单：按时间段分组（时间胶囊 + 该时段课次卡） */
   _deriveBoats(data) {
-    var boats = (data.groups || []).map((g) => ({
-      key: g.slot_id + '_' + g.boat_id,
-      slot_id: g.slot_id,
-      boat_id: g.boat_id,
-      boat_code: g.boat_code,
-      kind_text: g.kind_text,
-      timeText: (g.slot_text || '').replace('-', ' - '),
-      boat_type_name:
-        g.members && g.members[0] ? g.members[0].boat_type_name : '',
-      count: g.members ? g.members.length : 0,
-      bookings: (g.members || []).map((m) => ({
-        id: m.id,
-        actual_name: m.actual_name,
-        actual_is_guest: m.actual_is_guest,
-        booked_by_name: m.booked_by_name,
-        is_proxy: m.is_proxy,
-        seat_no: m.seat_no,
-        seat_label: seatLabel(m.seat_no, g.boat_type_code),
-        status: m.status,
-        status_text: m.status_text
-      }))
-    }));
-    this.setData({
-      boats: boats,
-      loading: false
+    var bySlot = [];
+    var map = {};
+    (data.groups || []).forEach((g) => {
+      var sg = map[g.slot_id];
+      if (!sg) {
+        sg = {
+          key: 's' + g.slot_id,
+          slot_id: g.slot_id,
+          timeText: (g.slot_text || '').replace('-', ' - '),
+          boats: []
+        };
+        map[g.slot_id] = sg;
+        bySlot.push(sg);
+      }
+      sg.boats.push({
+        key: g.slot_id + '_' + g.boat_id,
+        boat_code: g.boat_code,
+        kind_text: g.kind_text,
+        boat_type_name:
+          g.members && g.members[0] ? g.members[0].boat_type_name : '',
+        count: g.members ? g.members.length : 0,
+        bookings: (g.members || []).map((m) => ({
+          id: m.id,
+          actual_name: m.actual_name,
+          actual_is_guest: m.actual_is_guest,
+          booked_by_name: m.booked_by_name,
+          is_proxy: m.is_proxy,
+          seat_no: m.seat_no,
+          seat_label: seatLabel(m.seat_no, g.boat_type_code),
+          status: m.status,
+          status_text: m.status_text
+        }))
+      });
     });
+    this.setData({ slotGroups: bySlot, loading: false });
   },
 
   /** 日期选择框：切换日期后时段与点名联动刷新 */

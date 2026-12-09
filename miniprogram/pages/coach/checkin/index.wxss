@@ -122,12 +122,23 @@
 }
 
 
-/* 日期卡与课次卡列表的间距：改 .bk 的 margin-top 即可调整 */
+/* 日期卡与列表的间距：改 .card.bk 的 margin-top 即可调整 */
 .date-card {
   margin-bottom: 0;
 }
 .card.bk {
-  margin-top: 20rpx;
+  margin-top: 0;
+}
+/* 时间段胶囊：样式与「我的约课」日期胶囊一致 */
+.time-chip {
+  display: inline-block;
+  background: #eaf3f8;
+  color: #0f3d5c;
+  font-size: 25rpx;
+  font-weight: 600;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  margin: 24rpx 0 14rpx;
 }
 
 /* 日期选择字段：标签 + 圆角取值框（对齐登录页表单样式） */
