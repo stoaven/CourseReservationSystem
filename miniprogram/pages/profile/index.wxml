@@ -112,9 +112,6 @@
       <view class="ghost-btn mt" bindtap="goCoachAvailability">我的私教时段</view>
     </view>
 
-    <view class="card">
-      <view class="ghost-btn" bindtap="logout">退出登录</view>
-    </view>
   </block>
 
 
