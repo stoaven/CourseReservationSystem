@@ -60,7 +60,9 @@
   transition: background-color 180ms ease-out;
 }
 .slot.sel {
-  background: #e8f0f6;
+  background: #dce9f2;   /* 比未选中 #f2f5f7 深一档，选中最明显 */
+  color: #0f3d5c;
+  font-weight: 600;
 }
 /* 选中手感与时段行/课表弹窗一致：浅湖蓝底、无描边、180ms 过渡 */
 .type {
