@@ -22,7 +22,7 @@
     <view class="field">
       <text class="label">日期</text>
       <picker mode="selector" range="{{dates}}" range-key="label" bindchange="onDateChange">
-        <view class="picker">{{dates[dateIndex].label || '近期无可约日期'}}</view>
+        <view class="picker" hover-class="picker-hover" hover-stay-time="80">{{dates[dateIndex].label || '近期无可约日期'}}</view>
       </picker>
     </view>
     <view class="field">
