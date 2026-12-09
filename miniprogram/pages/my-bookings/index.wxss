@@ -155,6 +155,10 @@
 
 /* ── 卡片 v3：两行紧凑结构 ── */
 .bk { padding: 22rpx 24rpx; }
+/* 课次卡按压反馈：淡湖蓝底（与其他可点卡一致） */
+.bk-hover {
+  background: #f4f8fa;
+}
 .bk-meta-row {
   display: flex;
   align-items: center;
