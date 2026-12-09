@@ -25,6 +25,8 @@
     wx:for="{{list}}"
     wx:key="id"
     class="card ann"
+    hover-class="ann-hover"
+    hover-stay-time="80"
     data-index="{{index}}"
     bindtap="onTapItem"
   >

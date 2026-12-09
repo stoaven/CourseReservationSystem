@@ -92,3 +92,8 @@
   color: #8a949c;
   margin-top: 18rpx;
 }
+
+/* 公告卡按压反馈：点按查看/标记已读时的视觉响应 */
+.ann-hover {
+  background: #f4f8fa;
+}
