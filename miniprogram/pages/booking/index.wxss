@@ -422,6 +422,11 @@
 }
 
 /* ── 自定义导航栏（tab 页自绘，支持返回箭头） ── */
+/* 根节点满屏覆盖：内容较矮的步骤（形式/我的位置）下方死区也能接收右滑手势 */
+.booking {
+  min-height: 100vh;
+}
+
 .custom-nav {
   position: fixed;
   top: 0;
@@ -445,7 +450,7 @@
   justify-content: flex-end;
 }
 .nav-back {
-  padding: 0 12px;            /* 与系统导航返回箭头一致：距左缘约 12px，44px 栏内垂直居中 */
+  padding: 0 14px;            /* 与系统导航返回箭头一致：距左缘约 12px，44px 栏内垂直居中 */
   height: 44px;
   display: flex;
   align-items: center;
