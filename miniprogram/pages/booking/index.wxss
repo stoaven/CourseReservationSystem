@@ -69,11 +69,11 @@
   background: #e8f0f6;
 }
 
-/* 选择行按压反馈：比常态灰深一档（与公告板卡片按压反馈同思路）。
+/* 选择行按压反馈：明显深于常态 #f2f5f7、区分于选中 #e8f0f6。
    必须位于全部 .sel 定义之后，同权重才能在按压时覆盖常态底色 */
 .slot-hover,
 .type-hover {
-  background: #e9eef2;
+  background: #dce4e9;
 }
 .type.disabled {
   opacity: 0.5;
