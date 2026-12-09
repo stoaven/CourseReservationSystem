@@ -1192,29 +1192,39 @@ Page({
         this.showHint('请选择艇号');
         return;
       }
-      // 拉到艇属性后动态裁剪步骤：已认领的艇形式随艇长，跳过「选择形式」
-      this.fetchSeatMap()
-        .then(() => {
-          var nature = this.data.boatNature;
-          var etM = this.editTask();
-          var kindIdx = this.data.typeIndex;
-          var steps2 = this.data.steps;
-          if (!etM && nature === 'private') {
-            // 非编辑模式加入已认领艇：形式/教练随艇长已定，裁剪步骤
-            kindIdx = 1;
-            steps2 = JOIN_PRIVATE_STEPS;
-          } else if (!etM && nature === 'free') {
-            kindIdx = 0;
-            steps2 = JOIN_FREE_STEPS;
-          } else {
-            // 编辑模式不裁剪：艇长可改形式/教练/教练位置
-            steps2 = kindIdx === 1 ? PRIVATE_STEPS : FREE_STEPS;
-          }
-          this.setData({ step: 3, typeIndex: kindIdx, steps: steps2 });
-          // 裁剪后的流程含教练步骤时，补拉教练列表（原由形式步骤触发）
-          if (steps2.indexOf('选择教练') >= 0) { this.fetchCoaches(); }
-        })
-        .catch(() => this.setData({ step: 3 }));
+      // 步骤裁剪用 boats 列表自带的组属性判定（与座位图同语义），
+      // boat-seats 仅在下一步就是「我的位置」时才拉：
+      //   加入已认领艇 → 裁剪直达座位图，须先拉；空艇新组/编辑 →
+      //   下一步是形式/教练，座位图推迟到进入位置步骤前再拉（省一次请求）
+      var bSel = this.data.boats[boatIndex];
+      var natureSel = bSel ? bSel.nature : null;
+      var etM = this.editTask();
+      var kindIdx = this.data.typeIndex;
+      var steps2 = this.data.steps;
+      var nextIsSeat = false;
+      if (!etM && natureSel === 'private') {
+        // 非编辑模式加入已认领私教艇：形式/教练随艇长已定，裁剪步骤
+        kindIdx = 1;
+        steps2 = JOIN_PRIVATE_STEPS;
+        nextIsSeat = true;
+      } else if (!etM && natureSel === 'free') {
+        kindIdx = 0;
+        steps2 = JOIN_FREE_STEPS;
+        nextIsSeat = true;
+      } else {
+        // 编辑模式不裁剪：艇长可改形式/教练/教练位置
+        steps2 = kindIdx === 1 ? PRIVATE_STEPS : FREE_STEPS;
+      }
+      this.setData({ typeIndex: kindIdx, steps: steps2 });
+      // 裁剪后的流程含教练步骤时，补拉教练列表（原由形式步骤触发）
+      if (steps2.indexOf('选择教练') >= 0) { this.fetchCoaches(); }
+      if (nextIsSeat) {
+        this.fetchSeatMap()
+          .then(() => this.setData({ step: 3 }))
+          .catch(() => this.setData({ step: 3 }));
+      } else {
+        this.setData({ step: 3 });
+      }
       return;
     }
     // step 3 起按步骤名驱动（不同流程步骤数不同）
