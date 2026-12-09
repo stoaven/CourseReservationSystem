@@ -57,12 +57,6 @@
 .slot.sel {
   background: #e8f0f6;
 }
-/* 选择行按压反馈：比常态灰深一档（与公告板卡片按压反馈同思路） */
-.slot-hover,
-.type-hover {
-  background: #e9eef2;
-}
-
 /* 选中手感与时段行/课表弹窗一致：浅湖蓝底、无描边、180ms 过渡 */
 .type {
   padding: 24rpx;
@@ -73,6 +67,13 @@
 }
 .type.sel {
   background: #e8f0f6;
+}
+
+/* 选择行按压反馈：比常态灰深一档（与公告板卡片按压反馈同思路）。
+   必须位于全部 .sel 定义之后，同权重才能在按压时覆盖常态底色 */
+.slot-hover,
+.type-hover {
+  background: #e9eef2;
 }
 .type.disabled {
   opacity: 0.5;
