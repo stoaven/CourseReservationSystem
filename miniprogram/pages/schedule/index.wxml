@@ -49,7 +49,7 @@
         </view>
         </block>
       </scroll-view>
-      <view class="err-btn {{canBook ? '' : 'btn-off'}}" bindtap="goBooking">去约课</view>
+      <view class="err-btn {{canBook ? '' : 'btn-off'}}" hover-class="go-book-hover" hover-stay-time="80" bindtap="goBooking">去约课</view>
     </view>
   </view>
 </view>
