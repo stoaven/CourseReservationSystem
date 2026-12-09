@@ -727,6 +727,10 @@ Page({
       moved.occupied = true; moved.occupant = to.occupant;
       moved.booking_id = to.booking_id; moved.ghost = true;
       to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
+      // 临时诊断：定位挤占后名字消失问题（成员拖拽路径）
+      console.log('[drag-displace-m] seats =', JSON.stringify(seats.map(function (r) {
+        return { label: r.label, name: r.occupant, occ: r.occupied, ghost: r.ghost };
+      })), 'from =', d.from, 'hint =', hint);
       this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
     }
