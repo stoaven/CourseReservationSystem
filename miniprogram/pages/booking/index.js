@@ -472,6 +472,8 @@ Page({
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
     this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {}, seatLocked: false });
+    // 选定艇号后直接进入下一步（形式/座位），无需点「下一步」
+    this.next();
   },
 
   // 座位选择（step 3）：只能点空座
