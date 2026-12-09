@@ -124,6 +124,7 @@ Page({
         count: g.members ? g.members.length : 0,
         bookings: (g.members || []).map((m) => ({
           id: m.id,
+          create_time: m.create_time,
           actual_name: m.actual_name,
           actual_is_guest: m.actual_is_guest,
           booked_by_name: m.booked_by_name,
