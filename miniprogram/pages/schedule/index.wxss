@@ -182,11 +182,7 @@
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 /* 上午/下午分段标签 */
 .dlg-time-group {
-  border-bottom: 1rpx solid #eef1f3;
   padding: 12rpx 0 16rpx;
-}
-.dlg-time-group:last-child {
-  border-bottom: 0;
 }
 .dlg-time-group {
   display: flex;
