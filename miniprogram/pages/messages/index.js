@@ -16,13 +16,14 @@ Page({
       this.getTabBar().setData({ selected: 3 });
       this.getTabBar().refreshBadge();
     }
-    this.fetchList();
-    this.fetchImportantNotices();
+    // 列表与重要提醒共用一次请求：列表就绪后在其数据上扫描提醒
+    this.fetchList().then(() => this.scanImportantNotices());
   },
 
   onPullDownRefresh() {
-    this.fetchImportantNotices();  // 下拉刷新同时重新检查未读的取消/改约提醒
-    this.fetchList().finally(() => wx.stopPullDownRefresh());
+    this.fetchList()
+      .then(() => this.scanImportantNotices())   // 重新检查未读的取消/改约提醒
+      .finally(() => wx.stopPullDownRefresh());
   },
 
   fetchList() {
@@ -57,22 +58,17 @@ Page({
     }
   },
 
-  /** 未读的取消/改约消息：在消息页逐条弹窗提醒（每条记录单独提醒一次） */
-  fetchImportantNotices() {
+  /** 未读的取消/改约消息：逐条弹窗提醒（每条一次）；复用列表数据不另发请求 */
+  scanImportantNotices() {
     const { getToken } = require('../../utils/request.js');
     if (!getToken()) return;
     if (this.data.noticeShow) return;  // 已有提醒在展示，关闭后接续
-    api
-      .messages({ limit: 50 })
-      .then((data) => {
-        const items = (data.items || []).filter(
-          (m) => !m.read_at && (m.type === 'booking_cancelled' || m.type === 'reschedule_offer')
-        );
-        if (!items.length) return;
-        this._pendingNotices = items;
-        this.tryShowNotices();
-      })
-      .catch(() => {});
+    const items = (this.data.list || []).filter(
+      (m) => !m.read_at && (m.type === 'booking_cancelled' || m.type === 'reschedule_offer')
+    );
+    if (!items.length) return;
+    this._pendingNotices = items;
+    this.tryShowNotices();
   },
 
   tryShowNotices() {
