@@ -88,7 +88,10 @@
 
   <view wx:if="{{drag.show}}" class="drag-chip" style="left:{{drag.left}}px;top:{{drag.y}}px;width:{{drag.width}}px">
     <text class="drag-chip-label">{{drag.label}}</text>
-    <text class="drag-chip-name">{{drag.name}}</text>
+    <view class="drag-chip-name {{drag.me ? 'me' : ''}}">
+      <text class="drag-chip-name-text">{{drag.name}}</text>
+      <text class="drag-chip-ico">⠿</text>
+    </view>
   </view>
 
   <view class="actions">

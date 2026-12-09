@@ -544,7 +544,8 @@ Page({
         left: geo.left,
         width: geo.width,
         label: row.label,
-        name: this._drag.name
+        name: this._drag.name,
+        me: this._drag.isMe
       },
       ['seats[' + idx + '].dragging']: true
     });
