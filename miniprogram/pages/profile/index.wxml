@@ -12,7 +12,7 @@
   </view>
 
   <block wx:if="{{member}}">
-    <view class="card member-card" bindlongpress="goEdit">
+    <view class="card member-card" hover-class="card-hover" hover-stay-time="80" bindlongpress="goEdit">
       <view class="head-row">
         <image wx:if="{{member.avatar_url}}" class="avatar" src="{{member.avatar_url}}" mode="aspectFill" binderror="onAvatarError" />
         <view wx:else class="avatar avatar-default">👤</view>
