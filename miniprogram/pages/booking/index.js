@@ -372,13 +372,14 @@ Page({
   onKindChange(e) {
     const index = Number(e.currentTarget.dataset.index);
     const type = this.data.types[index];
-    // 私教课用艇：形式锁定为私教课——点私教课保持选中，点自由训练提示不可改
+    // 私教课用艇：形式锁定为私教课——点私教课保持选中并前进，点自由训练提示不可改
     if (this.data.boatNature === 'private') {
       if (type.key === 'free') {
         this.showHint('本艇是私教课用艇，形式为私教课，不可更改');
         return;
       }
       this.setData({ typeIndex: index });
+      this.next();
       return;
     }
     // 修改预约不改变训练形式：点选非当前形式时拦截（当前形式保持选中）
@@ -393,6 +394,7 @@ Page({
     }
     const steps = type.key === 'private' ? PRIVATE_STEPS : FREE_STEPS;
     this.setData({ typeIndex: index, coachIndex: -1, positionIndex: -1, steps });
+    this.next();   // 选定形式后直接进入下一步（我的位置）
   },
 
   onCoachTap(e) {

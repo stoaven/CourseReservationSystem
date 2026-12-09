@@ -77,8 +77,6 @@
   <view wx:if="{{drag.show}}" class="drag-chip" style="left:{{drag.x}}px;top:{{drag.y}}px">{{drag.name}}</view>
 
   <view class="actions">
-    <view wx:if="{{step > 2}}" class="ghost-btn" bindtap="prev">上一步</view>
-    <view wx:if="{{step > 2 && step < steps.length - 1}}" class="primary-btn" bindtap="next">下一步</view>
     <view wx:elif="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '预约')}}</view>
   </view>
 
