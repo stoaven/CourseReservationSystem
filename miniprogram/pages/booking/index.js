@@ -367,12 +367,7 @@ Page({
     this.setData({ conflictShow: false });
   },
 
-  selectSlot(index) {
-    this.setData({ slotIndex: index, boatTypeIndex: -1 });
-    this.refreshBoatTypes();
-  },
 
-  noop() {},
 
   onKindChange(e) {
     const index = Number(e.currentTarget.dataset.index);
