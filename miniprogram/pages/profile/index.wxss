@@ -179,15 +179,15 @@
 }
 .menu-chip {
   width: 56rpx;
-  height: 44rpx;
+  height: 40rpx;
   border-radius: 12rpx;
-  background: #eaf3f8;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .menu-ico {
-  font-size: 28rpx;
+  font-size: 34rpx;
   color: #0f3d5c;
   line-height: 1;
 }
