@@ -534,25 +534,34 @@ Page({
       bookingId: isMe ? (et ? et.id : null) : row.booking_id,
       name: isMe ? (this.data.meName || '我') : row.occupant
     };
+    // 整行抬起跟随手指：几何取自该行实际位置；原行置灰示意
+    var rect = (this._seatRects || [])[idx] || null;
+    var geo = rect ? { left: rect.left, width: rect.width } : { left: 12, width: 351 };
+    this.setData({
+      drag: {
+        show: true,
+        y: t.clientY,
+        left: geo.left,
+        width: geo.width,
+        label: row.label,
+        name: this._drag.name
+      },
+      ['seats[' + idx + '].dragging']: true
+    });
     var self = this;
     wx.createSelectorQuery().selectAll('.seat-slot').boundingClientRect(function (rs) {
       self._seatRects = rs || [];
+      // 首次拖拽 rects 异步到达后校正浮层行的水平位置与宽度
+      if (self._drag && rs && rs[idx]) {
+        self.setData({ 'drag.left': rs[idx].left, 'drag.width': rs[idx].width });
+      }
     }).exec();
-    this.setData({ drag: { show: true, x: t.clientX, y: t.clientY, name: this._drag.name } });
   },
 
   onSeatDragMove(e) {
     if (!this._drag) return;
-    var t = e.touches[0];
-    var hint = this._hitSeatIndex(t.clientY);
-    var patch = { 'drag.x': t.clientX, 'drag.y': t.clientY };
-    // 仅在提示行变化时更新该两行（路径语法），避免整表重渲染
-    if (hint !== this._lastHint) {
-      if (this._lastHint != null) { patch['seats[' + this._lastHint + '].dropHint'] = false; }
-      if (hint != null) { patch['seats[' + hint + '].dropHint'] = true; }
-      this._lastHint = hint;
-    }
-    this.setData(patch);
+    // 整行只随手指纵向移动，水平位置固定（iOS 列表重排手感）
+    this.setData({ 'drag.y': e.touches[0].clientY });
   },
 
   onSeatDragEnd(e) {
@@ -561,8 +570,8 @@ Page({
     var hint = this._hitSeatIndex(e.changedTouches[0].clientY);
     var seats = this.data.seats;
     this._lastHint = null;
-    seats.forEach(function (r) { r.dropHint = false; });
-    var patch = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
+    if (d) { seats[d.from].dragging = false; }   // 归位：解除抬起置灰
+    var patch = { seats: seats, drag: { show: false, y: 0 } };
     if (!d || hint == null || hint === d.from) { this.setData(patch); return; }
     var from = seats[d.from];
     var to = seats[hint];
