@@ -190,7 +190,8 @@
 .dlg-time-group.no-bt {
   border-top: 0;
 }
-.dlg-time-group {
+/* 组内交互行（时段列 | 航道线 | 课次）横向排布；胶囊独占组内首行 */
+.dlg-time-row {
   display: flex;
   align-items: stretch;
 }

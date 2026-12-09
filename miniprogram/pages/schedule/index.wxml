@@ -31,6 +31,7 @@
         <block wx:for="{{dlgTimeGroups}}" wx:for-item="tg" wx:for-index="ti" wx:key="start">
           <view class="dlg-time-group {{tg.halfLabel ? 'no-bt' : ''}}">
           <view wx:if="{{tg.halfLabel}}" class="dlg-half">{{tg.halfLabel}}</view>
+          <view class="dlg-time-row">
           <view class="dlg-time-side {{dlgSel.type === 'time' && dlgSel.ti === ti ? 'dlg-time-sel' : ''}}" data-ti="{{ti}}" bindtap="onTimeTap">
             <view class="dlg-time-start">{{tg.start}}</view>
             <view class="dlg-time-end">{{tg.end}}</view>
@@ -45,6 +46,7 @@
                 <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.text === '我' || n.text.indexOf('*我') === 0 ? 'mate-self' : ''}}">{{n.text}}</text>
               </view>
             </view>
+          </view>
           </view>
         </view>
         </block>
