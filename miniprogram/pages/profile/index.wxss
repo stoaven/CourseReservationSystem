@@ -213,6 +213,8 @@
   padding: 24rpx 0 40rpx;
   box-shadow: -8rpx 0 24rpx rgba(15, 61, 92, 0.18);
   animation: drawer-in 240ms ease-out;
+  display: flex;
+  flex-direction: column;
 }
 @keyframes drawer-in {
   from { transform: translateX(100%); }
@@ -242,7 +244,7 @@
   font-size: 26rpx;
 }
 .drawer-logout {
+  margin-top: auto;   // 退出登录钉在抽屉底部
   color: #c0392b;
-  margin-top: 24rpx;
   border-top: 2rpx solid #f2f6f8;
 }
