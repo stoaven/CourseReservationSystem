@@ -210,14 +210,6 @@ Page({
     wx.navigateTo({ url: '/pages/my-bookings/index' });
   },
 
-  goCoach() {
-    wx.navigateTo({ url: '/pages/coach/daily/index' });
-  },
-
-  goCoachAvailability() {
-    wx.navigateTo({ url: '/pages/coach/availability/index' });
-  },
-
   logout() {
     clearToken();
     // 显式退出后不再微信自动登录；手动登录成功时清除该标记
