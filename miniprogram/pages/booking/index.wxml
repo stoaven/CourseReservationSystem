@@ -56,7 +56,7 @@
     <view wx:if="{{boatNature === 'private'}}" class="muted">本艇是私教课用艇，形式为私教课（教练已绑定），不可更改</view>
     <view wx:if="{{editBookingId && boatNature === 'free'}}" class="muted">修改预约不可改变训练形式，请重新预约。</view>
     <view wx:elif="{{boatNature === 'free' && !isMeCaptain}}" class="muted">本艇是自由训练用艇，转私教课需由艇长操作</view>
-    <view wx:for="{{types}}" wx:key="key" class="type type-flex {{index === typeIndex ? 'sel' : ''}} {{(item.key === 'free' && (boatNature === 'private' || (editBookingId && editKind === 'private'))) || (item.key === 'private' && (boatNature === 'free' || (editBookingId && editKind !== 'private'))) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onKindChange">
+    <view wx:for="{{types}}" wx:key="key" wx:if="{{item.key !== 'private' || (editBookingId && editKind === 'private')}}" class="type type-flex {{index === typeIndex ? 'sel' : ''}} {{(item.key === 'free' && (boatNature === 'private' || (editBookingId && editKind === 'private'))) || (item.key === 'private' && (boatNature === 'free' || (editBookingId && editKind !== 'private'))) ? 'disabled' : ''}}" data-index="{{index}}" bindtap="onKindChange">
       <view class="type-label">{{item.label}}</view>
       <text class="muted">{{item.desc}}</text>
     </view>
