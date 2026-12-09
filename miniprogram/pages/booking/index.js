@@ -1211,7 +1211,8 @@ Page({
           var etC2 = this.editTask();
           var picked = this.data.coaches[this.data.coachIndex];
           if (etC2 && etC2.coach_id && picked && picked.id !== etC2.coach_id) {
-            this._pendingCoachSeat = 'follow';
+            // 换教练默认跟船；但保留用户已在座位图拖拽分配的位置
+            if (!this._pendingCoachSeat) { this._pendingCoachSeat = 'follow'; }
             var sts = this.data.seats;
             var changed = false;
             for (var i2 = 0; i2 < sts.length; i2++) {
@@ -1396,12 +1397,12 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           });
           return;
         }
-        // 预约成功改白色弹窗（与全站弹窗一致），点「知道了」回到步骤1
+        // 预约成功弹窗：点「知道了」跳转我的约课
         this.setData({
           submitting: false,
           requireConfirm: false,
           okShow: true,
-          okMsg: '预约已完成，将回到第一步继续预约'
+          okMsg: '预约已完成，请前往我的约课查看'
         });
       })
       .catch((e) => {
@@ -1434,7 +1435,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     this.setData({ hintShow: false });
   },
 
-  /** 预约成功弹窗确认：回步骤1并刷新时段余量 */
+  /** 预约成功弹窗确认：跳转我的约课（修改成功同此） */
   okConfirm() {
     if (this._editMode) {
       this.exitEditMode();
@@ -1442,8 +1443,10 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
       wx.navigateTo({ url: '/pages/my-bookings/index' });
       return;
     }
+    // 新预约：重置流程后跳转我的约课（返回时落在步骤1的全新流程）
     this.setData({ okShow: false, step: 0, slotIndex: -1 });
     this.fetchSlots();
+    wx.navigateTo({ url: '/pages/my-bookings/index' });
   },
 
   noop() {}
