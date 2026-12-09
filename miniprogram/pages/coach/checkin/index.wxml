@@ -2,7 +2,7 @@
   <!-- 日期选择框 -->
   <view class="card">
     <view class="field-label">日期</view>
-    <picker mode="date" value="{{dateStr}}" start="{{pickerStart}}" end="{{pickerEnd}}" bindchange="onDatePick">
+    <picker mode="selector" range="{{dateLabels}}" value="{{dateIndex}}" bindchange="onDatePick">
       <view class="field-value">{{dateText}}</view>
     </picker>
   </view>

@@ -8,8 +8,8 @@ Page({
     slotIndex: 0,
     dateStr: '',
     dateText: '',
-    pickerStart: '',
-    pickerEnd: '',
+    dateLabels: [],
+    dateIndex: 0,
     boats: [],
     loading: true,
     freeBoats: [],
@@ -21,20 +21,32 @@ Page({
     adjBoats: []
   },
 
-  onLoad(options) {
-    var today = this._todayStr();
-    var past = new Date(); past.setDate(past.getDate() - 7);
-    var fut = new Date(); fut.setDate(fut.getDate() + 6);
-    var fmt = function (d) {
-      return d.getFullYear() + '-' +
+  /** 日期可选窗口：今天-7 ~ 今天+6，共 14 天（标签对齐约课页「12月10日 星期四」） */
+  _buildDateOptions() {
+    var labels = [];
+    var values = [];
+    for (var off = -7; off <= 6; off++) {
+      var d = new Date();
+      d.setDate(d.getDate() + off);
+      var str = d.getFullYear() + '-' +
         String(d.getMonth() + 1).padStart(2, '0') + '-' +
         String(d.getDate()).padStart(2, '0');
-    };
+      values.push(str);
+      labels.push(this._fmtDate(str));
+    }
+    this._dateValues = values;
+    var idx = values.indexOf(this._todayStr());
+    return { labels: labels, idx: idx >= 0 ? idx : 7 };
+  },
+
+  onLoad(options) {
+    var today = this._todayStr();
+    var opts = this._buildDateOptions();
     this.setData({
       dateStr: today,
       dateText: this._fmtDate(today),
-      pickerStart: fmt(past),
-      pickerEnd: fmt(fut)
+      dateLabels: opts.labels,
+      dateIndex: opts.idx
     });
     const slotId = Number(options.slot_id);
     if (slotId) {
@@ -98,9 +110,10 @@ Page({
 
   /** 日期选择框：切换日期后时段与点名联动刷新 */
   onDatePick(e) {
-    var v = e.detail.value;
+    var idx = Number(e.detail.value);
+    var v = (this._dateValues || [])[idx];
     if (!v || v === this.data.dateStr) return;
-    this.setData({ dateStr: v, dateText: this._fmtDate(v) });
+    this.setData({ dateStr: v, dateText: this._fmtDate(v), dateIndex: idx });
     this.loadDate(v);
   },
 
