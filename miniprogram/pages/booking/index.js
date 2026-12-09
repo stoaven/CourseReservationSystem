@@ -46,6 +46,8 @@ Page({
     editBookingId: null,   // 非空 = 编辑模式
     editKind: '',          // 被编辑预约的训练形式（形式步骤置灰判定用）
     meName: '',            // 我的昵称（座位图名字牌）
+    statusBarH: 20,        // 状态栏高度（自定义导航用）
+    navOffset: 64,         // 自定义导航总高
     drag: { show: false, x: 0, y: 0, name: '' },
     // 确认预约弹层
     confirmShow: false,
@@ -65,6 +67,12 @@ Page({
   },
 
   onLoad() {
+    var win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    var statusBarH = win.statusBarHeight || 20;
+    this.setData({
+      statusBarH: statusBarH,
+      navOffset: statusBarH + 44   // 自定义导航总高（状态栏 + 44px 栏体）
+    });
     var me = getApp().globalData.member;
     if (me) { this.setData({ meName: me.nickname || me.name || '' }); }
     this.buildDates();

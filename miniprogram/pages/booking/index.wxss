@@ -420,3 +420,42 @@
   pointer-events: none;
   box-shadow: 0 6rpx 16rpx rgba(15, 61, 92, 0.35);
 }
+
+/* ── 自定义导航栏（tab 页自绘，支持返回箭头） ── */
+.custom-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #0f3d5c;
+  z-index: 500;
+}
+.nav-inner {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.nav-side {
+  width: 200rpx;
+  display: flex;
+  align-items: center;
+}
+.nav-side-r {
+  justify-content: flex-end;
+}
+.nav-back {
+  padding: 0 20rpx;
+  color: #ffffff;
+  font-size: 44rpx;
+  line-height: 44px;
+}
+.nav-title {
+  position: absolute;
+  left: 200rpx;
+  right: 200rpx;
+  text-align: center;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 600;
+}

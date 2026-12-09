@@ -1,4 +1,13 @@
-<view class="booking" bindtouchstart="pageTouchStart" bindtouchend="pageTouchEnd">
+<view class="custom-nav" style="padding-top:{{statusBarH}}px">
+  <view class="nav-inner">
+    <view class="nav-side">
+      <view wx:if="{{step > 0}}" class="nav-back" bindtap="prev">‹</view>
+    </view>
+    <view class="nav-title">约课</view>
+    <view class="nav-side nav-side-r"></view>
+  </view>
+</view>
+<view class="booking" style="padding-top:{{navOffset}}px" bindtouchstart="pageTouchStart" bindtouchend="pageTouchEnd">
   <view class="steps">
     <view wx:for="{{steps}}" wx:key="*this" class="step {{index <= step ? 'on' : ''}}">
       <text class="step-no">{{index + 1}}</text>
