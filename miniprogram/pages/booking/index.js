@@ -347,6 +347,13 @@ Page({
   },
 
   selectSlot(index) {
+    // 课表预选保留到用户主动偏离：换到非预选时段才失效；
+    // 重选预选时段（确认前进）时保留，艇型/艇号预选在刷新链里重新套用
+    var pf = this._prefill;
+    if (pf && pf.time_slot_id && this.data.slots[index] &&
+        this.data.slots[index].id !== pf.time_slot_id) {
+      this._prefill = null;
+    }
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
     this.refreshBoatTypes();
     // 选定时段后直接进入下一步（艇型），无需点「下一步」
@@ -453,6 +460,11 @@ Page({
     }
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
+    // 课表预选：手选其他艇型即失效；仍选预选艇型则保留（艇号预选在 fetchBoats 重套用）
+    var pfT = this._prefill;
+    if (pfT && pfT.boat_type_code && item.code !== pfT.boat_type_code) {
+      this._prefill = null;
+    }
     this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false, seatLocked: false });
     // 选定艇型后直接进入下一步（艇号），无需点「下一步」
     this.fetchBoats()
@@ -481,6 +493,11 @@ Page({
     }
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
+    // 课表预选：手选其他艇号即失效
+    var pfB2 = this._prefill;
+    if (pfB2 && pfB2.boat_code && item.code !== pfB2.boat_code) {
+      this._prefill = null;
+    }
     this.setData({ boatIndex: index, seatIndex: -1, seats: [], seatMap: {}, seatLocked: false });
     // 选定艇号后直接进入下一步（形式/座位），无需点「下一步」
     this.next();
@@ -754,7 +771,7 @@ Page({
           // 课表带入：按艇号默认选中（已满则退回默认规则）
           var bk = boats.findIndex((b) => b.code === pfK.boat_code);
           if (bk >= 0 && boats[bk].remaining_seats > 0 && !boats[bk]._small) { boatIndex = bk; }
-          this._prefill = null;   // 链路末端：用完即清，不影响后续手动选择
+          // 预选保留：用户手选其他艇号/艇型/时段时才清除（selectSlot/onBoatTap/onShipTap）
         } else if (this.data.boatIndex >= 0 && this.data.boats[this.data.boatIndex]) {
           // 已有选中：按艇号在新列表中保持（next() 重进该步会再次拉取）
           var curBoat = this.data.boats[this.data.boatIndex].code;
@@ -1369,6 +1386,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
       api
         .modifyBooking(this.editTask().id, payload)
         .then(() => {
+          this._prefill = null;   // 流程结束：清课表预选
           this.setData({
             submitting: false,
             okShow: true,
@@ -1411,6 +1429,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           return;
         }
         // 预约成功弹窗：点「知道了」跳转我的约课
+        this._prefill = null;   // 流程结束：清课表预选
         this.setData({
           submitting: false,
           requireConfirm: false,
