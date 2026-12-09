@@ -27,7 +27,7 @@
           </view>
           <view class="acts">
             <view class="mini ok {{mb.status === 'attended' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="attended" bindtap="mark">到</view>
-            <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺勤</view>
+            <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺</view>
           </view>
         </view>
       </view>
