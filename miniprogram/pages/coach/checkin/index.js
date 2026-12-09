@@ -6,6 +6,10 @@ Page({
     slotText: '',
     slotOptions: [],
     slotIndex: 0,
+    dateStr: '',
+    dateText: '',
+    pickerStart: '',
+    pickerEnd: '',
     boats: [],
     loading: true,
     freeBoats: [],
@@ -18,6 +22,20 @@ Page({
   },
 
   onLoad(options) {
+    var today = this._todayStr();
+    var past = new Date(); past.setDate(past.getDate() - 7);
+    var fut = new Date(); fut.setDate(fut.getDate() + 6);
+    var fmt = function (d) {
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    };
+    this.setData({
+      dateStr: today,
+      dateText: this._fmtDate(today),
+      pickerStart: fmt(past),
+      pickerEnd: fmt(fut)
+    });
     const slotId = Number(options.slot_id);
     if (slotId) {
       this.setData({ slotId });
@@ -27,7 +45,7 @@ Page({
     }
     // 无 slot_id 进入（如「我的」页入口）：自动选定今天的时段，
     // 同一份课表数据兼作时段选择框选项
-    this.pickDefaultSlot();
+    this.loadDate(today);
   },
 
   _todayStr() {
@@ -37,37 +55,53 @@ Page({
       String(d.getDate()).padStart(2, '0');
   },
 
-  /** 今日课表一次拿到：无参进入自动选时段；同时构建时段选择框选项 */
-  pickDefaultSlot() {
-    var today = this._todayStr();
+  /** 2026-12-10 → 12月10日 星期四 */
+  _fmtDate(str) {
+    var d = new Date(str + 'T00:00:00');
+    var week = '日一二三四五六'[d.getDay()];
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + week;
+  },
+
+  /** 某日课表一次拿到：自动选时段并进入点名；同时刷新时段选择框选项 */
+  loadDate(dateStr) {
     api
-      .scheduleDaily({ date: today })
+      .scheduleDaily({ date: dateStr })
       .then((data) => {
         this._applySlotOptions(data);
-        const items = data.slots || [];
-        if (!items.length) {
-          this.showDlg('提示', '今日没有可点名的时段');
-          return;
-        }
-        // 优先正在进行的时段；其次第一个未开始的；全天已结束则取最后一个
-        var now = new Date();
-        var pick = null;
-        for (var i = 0; i < items.length; i++) {
-          var st = new Date(today + 'T' + items[i].start_text + ':00');
-          var en = new Date(today + 'T' + items[i].end_text + ':00');
-          if (now >= st && now <= en) { pick = items[i]; break; }
-        }
+        var pick = this._pickSlot(data.slots || [], dateStr);
         if (!pick) {
-          for (var j = 0; j < items.length; j++) {
-            var st2 = new Date(today + 'T' + items[j].start_text + ':00');
-            if (now < st2) { pick = items[j]; break; }
-          }
-          if (!pick) { pick = items[items.length - 1]; }
+          this.showDlg('提示', '该日期没有可点名的时段');
+          this.setData({ boats: [], slotText: this.data.dateText });
+          return;
         }
         this.setData({ slotId: pick.id });
         this.fetchRollcall();
       })
       .catch(() => {});
+  },
+
+  /** 选时段策略：进行中 > 第一个未开始 > 全天最后一个 */
+  _pickSlot(items, dateStr) {
+    if (!items.length) return null;
+    var now = new Date();
+    for (var i = 0; i < items.length; i++) {
+      var st = new Date(dateStr + 'T' + items[i].start_text + ':00');
+      var en = new Date(dateStr + 'T' + items[i].end_text + ':00');
+      if (now >= st && now <= en) { return items[i]; }
+    }
+    for (var j = 0; j < items.length; j++) {
+      var st2 = new Date(dateStr + 'T' + items[j].start_text + ':00');
+      if (now < st2) { return items[j]; }
+    }
+    return items[items.length - 1];
+  },
+
+  /** 日期选择框：切换日期后时段与点名联动刷新 */
+  onDatePick(e) {
+    var v = e.detail.value;
+    if (!v || v === this.data.dateStr) return;
+    this.setData({ dateStr: v, dateText: this._fmtDate(v) });
+    this.loadDate(v);
   },
 
   /** 时段选择框数据：今日各课次 + 预约人数（带 slot_id 进入时补拉） */

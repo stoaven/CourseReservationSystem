@@ -128,3 +128,17 @@
   font-weight: 400;
   color: #8a949c;
 }
+
+/* 日期选择字段：标签 + 圆角取值框（对齐登录页表单样式） */
+.field-label {
+  font-size: 25rpx;
+  color: #8a949c;
+  margin-bottom: 12rpx;
+}
+.field-value {
+  background: #f2f5f7;
+  border-radius: 12rpx;
+  padding: 22rpx;
+  font-size: 30rpx;
+  color: #1f2d3d;
+}
