@@ -135,15 +135,6 @@
 
 /* ── 成员卡：本人档案一体卡 ── */
 .member-card .head-row { margin-bottom: 20rpx; }
-.edit-chip {
-  margin-left: auto;
-  align-self: flex-start;
-  font-size: 24rpx;
-  color: #0f3d5c;
-  background: #eaf3f8;
-  border-radius: 999rpx;
-  padding: 8rpx 22rpx;
-}
 .info-section {
   border-top: 4rpx solid #eaf3f8;
   padding-top: 18rpx;

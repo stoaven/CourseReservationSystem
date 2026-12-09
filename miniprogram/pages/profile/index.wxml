@@ -12,7 +12,7 @@
   </view>
 
   <block wx:if="{{member}}">
-    <view class="card member-card">
+    <view class="card member-card" bindlongpress="goEdit">
       <view class="head-row">
         <image wx:if="{{member.avatar_url}}" class="avatar" src="{{member.avatar_url}}" mode="aspectFill" binderror="onAvatarError" />
         <view wx:else class="avatar avatar-default">👤</view>
@@ -22,7 +22,6 @@
         </view>
         <view class="head-actions">
           <view class="menu-chip" bindtap="toggleDrawer"><text class="menu-ico">☰</text></view>
-          <view class="edit-chip" bindtap="goEdit">编辑</view>
         </view>
       </view>
 
