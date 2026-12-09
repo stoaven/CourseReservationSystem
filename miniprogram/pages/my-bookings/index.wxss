@@ -62,15 +62,15 @@
   font-weight: 600;
 }
 
-/* ── 训练详情弹窗底部：修改=红色强调，取消=深蓝 ── */
+/* ── 训练详情弹窗底部：修改=红色强调，取消=深蓝（均 90% 不透明） ── */
 .mates-actions { margin-top: 24rpx; }
 .mates-btn-edit {
-  background: #c0392b;
+  background: rgba(192, 57, 43, 0.9);
   color: #ffffff;
   font-weight: 600;
 }
 .mates-btn-cancel {
-  background: #0f3d5c;
+  background: rgba(15, 61, 92, 0.9);
   color: #ffffff;
   font-weight: 600;
 }
