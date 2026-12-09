@@ -797,8 +797,7 @@ Page({
           }
         }
         this.setData({ boats, boatIndex });
-        // 编辑模式带出座位
-        if (boatIndex >= 0) { this.fetchSeatMap(); }
+        // 座位图不在此时拉取：进入「我的位置」前（next/形式/教练分支）按需拉取
       })
       .catch(() => {});
   },
