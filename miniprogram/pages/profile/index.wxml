@@ -61,7 +61,7 @@
       </view>
     </view>
 
-    <view class="card" wx:if="{{isCoach}}" bindtap="goCoachBookings">
+    <view class="card" wx:if="{{isCoach}}" hover-class="card-hover" hover-stay-time="80" bindtap="goCoachBookings">
       <view class="card-title training-title">我的私教预约</view>
       <block wx:if="{{coachDays.length}}">
         <view wx:for="{{coachDays}}" wx:key="date" class="recent-day">
@@ -82,7 +82,7 @@
       <view wx:else class="muted">最近没有私教预约</view>
     </view>
 
-    <view class="card" wx:if="{{isCoach ? recentDays.length : true}}" bindtap="goMyBookings">
+    <view class="card" wx:if="{{isCoach ? recentDays.length : true}}" hover-class="card-hover" hover-stay-time="80" bindtap="goMyBookings">
       <view class="card-title training-title">我的预约</view>
       <block wx:if="{{recentDays.length}}">
         <view wx:for="{{recentDays}}" wx:key="date" class="recent-day">

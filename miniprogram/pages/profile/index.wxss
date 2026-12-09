@@ -252,3 +252,8 @@
   font-size: 28rpx;
 }
 
+
+/* 可点卡片按压反馈：淡湖蓝底（同公告板卡片思路） */
+.card-hover {
+  background: #f4f8fa;
+}
