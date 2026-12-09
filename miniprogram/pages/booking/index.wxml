@@ -5,7 +5,7 @@
         <view class="nav-back-arrow"></view>
       </view>
     </view>
-    <view class="nav-title">约课</view>
+    <view class="nav-title">预约</view>
     <view class="nav-side nav-side-r"></view>
   </view>
 </view>

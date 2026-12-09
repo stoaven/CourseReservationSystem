@@ -512,7 +512,7 @@
   right: 200rpx;
   text-align: center;
   color: #ffffff;
-  font-size: 32rpx;
+  font-size: 17px;      /* 与微信系统导航标题一致 */
   font-weight: 600;
 }
 
