@@ -156,8 +156,8 @@
   text-align: center;
   line-height: 84rpx;
   border-radius: 999rpx;
-  border: 2rpx solid #cfd8de;
-  color: #5a6b7d;
+  background: #0f3d5c;
+  color: #ffffff;
   font-size: 30rpx;
 }
 .confirm-ok {
@@ -165,7 +165,7 @@
   text-align: center;
   line-height: 84rpx;
   border-radius: 999rpx;
-  background: #0f3d5c;
+  background: #c0392b;
   color: #ffffff;
   font-size: 30rpx;
   font-weight: 600;
