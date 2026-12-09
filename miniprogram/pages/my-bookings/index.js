@@ -376,7 +376,7 @@ Page({
     api
       .cancelBooking(this.data.crewId, '艇长代为取消', ids)
       .then(() => {
-        this.fetchList();
+        this.fetchList({ silent: true });   // 原位刷新，避免 loading 态闪屏
       })
       .catch((err) => {
         this.setData({
@@ -396,8 +396,8 @@ Page({
     api
       .cancelBooking(id, '会员主动取消')
       .then(() => {
-        // 刷新后该课次显示「已取消」徽章，即天然反馈
-        this.fetchList();
+        // 静默刷新：列表原位更新，该课次显示「已取消」徽章，即天然反馈
+        this.fetchList({ silent: true });
       })
       .catch((err) => {
         wx.showModal({
