@@ -3,8 +3,6 @@ const seatLabel = require('../../../utils/seat.js').seatLabel;
 
 Page({
   data: {
-    slotId: null,
-    slotTimeText: '',
     dayChip: '',
     dateStr: '',
     dateText: '',
@@ -61,21 +59,6 @@ Page({
       dateStr: today,
       dateText: this._fmtDate(today)
     });
-    const slotId = Number(options.slot_id);
-    if (slotId) {
-      this.setData({ slotId });
-      this.refreshDay();
-      this._buildDateOptions().then((opts) => {
-        var idx = (this._dateValues || []).indexOf(this.data.dateStr);
-        this.setData({
-          dateLabels: opts.labels,
-          dateIndex: idx >= 0 ? idx : opts.idx
-        });
-      });
-      return;
-    }
-    // 无 slot_id 进入（如「我的」页入口）：自动选定今天的时段
-    this.loadDate(today);
     // 日期选择框选项来自 slots/dates（异步）：就绪后对齐当前选中日期
     this._buildDateOptions().then((opts) => {
       var idx = (this._dateValues || []).indexOf(this.data.dateStr);
@@ -84,6 +67,8 @@ Page({
         dateIndex: idx >= 0 ? idx : opts.idx
       });
     });
+    // 展示当天全部课次（名单不再限定单一时段）
+    this.loadDate(today);
   },
 
   _todayStr() {
@@ -100,89 +85,53 @@ Page({
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + week;
   },
 
-  /** 某日课表一次拿到：自动选时段（或沿用指定的今日时段）并渲染名单 */
-  loadDate(dateStr, fixedSlotId) {
+  /** 某日课表一次拿到：展示该日全部课次 */
+  loadDate(dateStr) {
     this.setData({ loading: true });
     api
       .scheduleDaily({ date: dateStr })
-      .then((data) => {
-        var slots = data.slots || [];
-        var pick = null;
-        if (fixedSlotId) {
-          for (var k = 0; k < slots.length; k++) {
-            if (slots[k].id === fixedSlotId) { pick = { id: fixedSlotId }; break; }
-          }
-        }
-        if (!pick) { pick = this._pickSlot(slots, dateStr); }
-        if (!pick) {
-          this.showDlg('提示', '该日期没有可点名的时段');
-          this.setData({ boats: [], loading: false });
-          return;
-        }
-        this.setData({ slotId: pick.id });
-        this._deriveBoats(data, pick.id);
-      })
+      .then((data) => this._deriveBoats(data))
       .catch(() => this.setData({ loading: false }));
   },
 
-  /** 保时段刷新：签到/改派等写操作后按当前时段重渲染（仍走 schedule/daily） */
+  /** 全天刷新：签到/改派等写操作后重渲染（仍走 schedule/daily） */
   refreshDay() {
     this.setData({ loading: true });
     api
       .scheduleDaily({ date: this.data.dateStr })
-      .then((data) => this._deriveBoats(data, this.data.slotId))
+      .then((data) => this._deriveBoats(data))
       .catch(() => this.setData({ loading: false }));
   },
 
-  /** 从课表日视图派生名单：当前时段的艇组卡片数据（不再请求 rollcall） */
-  _deriveBoats(data, slotId) {
-    var boats = (data.groups || [])
-      .filter((g) => g.slot_id === slotId)
-      .map((g) => ({
-        boat_id: g.boat_id,
-        boat_code: g.boat_code,
-        kind_text: g.kind_text,
-        boat_type_name:
-          g.members && g.members[0] ? g.members[0].boat_type_name : '',
-        count: g.members ? g.members.length : 0,
-        bookings: (g.members || []).map((m) => ({
-          id: m.id,
-          actual_name: m.actual_name,
-          actual_is_guest: m.actual_is_guest,
-          booked_by_name: m.booked_by_name,
-          is_proxy: m.is_proxy,
-          seat_no: m.seat_no,
-          seat_label: seatLabel(m.seat_no, g.boat_type_code),
-          status: m.status,
-          status_text: m.status_text
-        }))
-      }));
-    var s = null;
-    for (var i = 0; i < (data.slots || []).length; i++) {
-      if (data.slots[i].id === slotId) { s = data.slots[i]; break; }
-    }
+  /** 从课表日视图派生名单：全天各（时段×艇）课次卡（不再请求 rollcall） */
+  _deriveBoats(data) {
+    var boats = (data.groups || []).map((g) => ({
+      key: g.slot_id + '_' + g.boat_id,
+      slot_id: g.slot_id,
+      boat_id: g.boat_id,
+      boat_code: g.boat_code,
+      kind_text: g.kind_text,
+      timeText: (g.slot_text || '').replace('-', ' - '),
+      boat_type_name:
+        g.members && g.members[0] ? g.members[0].boat_type_name : '',
+      count: g.members ? g.members.length : 0,
+      bookings: (g.members || []).map((m) => ({
+        id: m.id,
+        actual_name: m.actual_name,
+        actual_is_guest: m.actual_is_guest,
+        booked_by_name: m.booked_by_name,
+        is_proxy: m.is_proxy,
+        seat_no: m.seat_no,
+        seat_label: seatLabel(m.seat_no, g.boat_type_code),
+        status: m.status,
+        status_text: m.status_text
+      }))
+    }));
     this.setData({
       boats: boats,
-      slotTimeText: s ? s.start_text + ' - ' + s.end_text : '',
       dayChip: (this.data.dateText || '').replace('星期', '周'),
       loading: false
     });
-  },
-
-  /** 选时段策略：进行中 > 第一个未开始 > 全天最后一个 */
-  _pickSlot(items, dateStr) {
-    if (!items.length) return null;
-    var now = new Date();
-    for (var i = 0; i < items.length; i++) {
-      var st = new Date(dateStr + 'T' + items[i].start_text + ':00');
-      var en = new Date(dateStr + 'T' + items[i].end_text + ':00');
-      if (now >= st && now <= en) { return items[i]; }
-    }
-    for (var j = 0; j < items.length; j++) {
-      var st2 = new Date(dateStr + 'T' + items[j].start_text + ':00');
-      if (now < st2) { return items[j]; }
-    }
-    return items[items.length - 1];
   },
 
   /** 日期选择框：切换日期后时段与点名联动刷新 */
@@ -219,9 +168,10 @@ Page({
 
   adjust(e) {
     const id = e.currentTarget.dataset.id;
-    // 改派候选按需拉取：该时段空闲艇（独立轻量接口，不再依赖 rollcall）
+    const slotId = e.currentTarget.dataset.slot;
+    // 改派候选按需拉取：该课次时段的空闲艇（独立轻量接口，不再依赖 rollcall）
     api
-      .coachFreeBoats(this.data.slotId)
+      .coachFreeBoats(slotId)
       .then((data) => {
         const list = data.free_boats || [];
         if (!list.length) {
