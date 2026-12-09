@@ -100,7 +100,6 @@
 .mate-header-name {
   font-size: 24rpx;
   color: #5a6b7d;
-  font-weight: 600;
 }
 .mate-names {
   display: flex;
