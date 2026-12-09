@@ -188,6 +188,10 @@ Page({
 
   drawerGo(e) {
     this.setData({ drawerShow: false });
+    // 历史预约入口：我的约课页按历史模式渲染（仅历史分组）
+    if (e.currentTarget.dataset.history) {
+      getApp().globalData.bookingHistoryOnly = true;
+    }
     wx.navigateTo({ url: e.currentTarget.dataset.url });
   },
 

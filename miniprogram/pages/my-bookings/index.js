@@ -28,6 +28,17 @@ Page({
     swipeId: null
   },
 
+  onLoad() {
+    // 抽屉「历史预约」入口：仅渲染历史分组，标题同步改为「历史预约」
+    var hist = getApp().globalData.bookingHistoryOnly;
+    getApp().globalData.bookingHistoryOnly = null;
+    if (hist) {
+      this._historyOnly = true;
+      this.setData({ historyOnly: true });
+      wx.setNavigationBarTitle({ title: '历史预约' });
+    }
+  },
+
   onShow() {
     this.fetchList();
   },
@@ -167,7 +178,10 @@ Page({
           groups: [
             { key: 'upcoming', label: '即将开始', count: upcoming.length, days: byDate(upcoming, true) },
             { key: 'history', label: '历史预约', count: history.length, days: byDateProx(history) }
-          ].filter((x) => x.days.length > 0)
+          ]
+            // 历史入口只看历史分组；普通入口只看即将开始（历史移到抽屉菜单）
+            .filter((x) => (this._historyOnly ? x.key === 'history' : x.key === 'upcoming'))
+            .filter((x) => x.days.length > 0)
         });
       })
       .catch((e) => {

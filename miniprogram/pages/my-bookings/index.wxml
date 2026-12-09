@@ -1,6 +1,6 @@
 <view class="mine">
   <view wx:if="{{loading}}" class="empty">加载中…</view>
-  <view wx:elif="{{groups.length === 0}}" class="empty">还没有约课记录</view>
+  <view wx:elif="{{groups.length === 0}}" class="empty">{{historyOnly ? '暂无历史预约' : '还没有约课记录'}}</view>
 
   <block wx:for="{{groups}}" wx:key="key" wx:for-item="grp">
     <view class="group-title">{{grp.label}}<text class="group-count">{{grp.count}}</text></view>

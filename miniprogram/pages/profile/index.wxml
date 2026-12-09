@@ -123,6 +123,10 @@
           <text class="row-label">我的约课</text>
           <text class="row-chev">›</text>
         </view>
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/my-bookings/index" data-history="1">
+          <text class="row-label">历史预约</text>
+          <text class="row-chev">›</text>
+        </view>
       </view>
       <view class="drawer-card" wx:if="{{isCoach}}">
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/bookings/index">
