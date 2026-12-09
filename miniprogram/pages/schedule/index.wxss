@@ -154,16 +154,13 @@
   color: #0f3d5c;
   margin-bottom: 20rpx;
 }
-/* 去约课按钮：淡蓝底 + 航道蓝文字（与弹窗淡色系一致） */
-.dlg-card .err-btn {
+.err-btn {
   line-height: 84rpx;
   text-align: center;
   border-radius: 999rpx;
-  background: #eaf3f8;
-  color: #0f3d5c;
+  background: #0f3d5c;
+  color: #ffffff;
   font-size: 30rpx;
-  font-weight: 600;
-}
 
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 /* 上午/下午分段标签：蓝色胶囊 */
@@ -256,9 +253,9 @@
   opacity: 0.45;
 }
 
-/* 去约课按钮按压态：淡蓝加深一档（hover-class 触发） */
+/* 去约课按钮按压态：深一档航道蓝（hover-class 触发） */
 .go-book-hover {
-  background: #dce9f2;
+  background: #0b2f47;
 }
 
 /* 图例：蓝=上午，橙=下午 */
