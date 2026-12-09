@@ -154,13 +154,16 @@
   color: #0f3d5c;
   margin-bottom: 20rpx;
 }
-.err-btn {
+/* 去约课按钮：淡蓝底 + 航道蓝文字（与弹窗淡色系一致） */
+.dlg-card .err-btn {
   line-height: 84rpx;
   text-align: center;
   border-radius: 999rpx;
-  background: #0f3d5c;
-  color: #ffffff;
+  background: #eaf3f8;
+  color: #0f3d5c;
   font-size: 30rpx;
+  font-weight: 600;
+}
   font-weight: 600;
   margin-top: 20rpx;
 }
@@ -235,7 +238,7 @@
   margin-bottom: 12rpx;
   /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
   padding: 8rpx 12rpx;
-  transition: background-color 180ms ease-out;
+  transition: background-color 60ms ease-out;
 }
 .dlg-boat:last-child {
   margin-bottom: 0;
@@ -256,9 +259,9 @@
   opacity: 0.45;
 }
 
-/* 去约课按钮按压态：深一档航道蓝（hover-class 触发） */
+/* 去约课按钮按压态：淡蓝加深一档（hover-class 触发） */
 .go-book-hover {
-  background: #0b2f47;
+  background: #dce9f2;
 }
 
 /* 图例：蓝=上午，橙=下午 */
