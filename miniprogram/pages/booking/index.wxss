@@ -126,7 +126,6 @@
 }
 .confirm-value {
   font-size: 29rpx;
-  font-weight: 600;
   color: #1f2d3d;
   text-align: right;
   margin-left: 24rpx;
