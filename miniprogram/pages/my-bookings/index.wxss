@@ -355,8 +355,9 @@
 }
 
 /* ── 训练详情：深蓝日期块（与预约信息弹窗一致） ── */
+/* 弹窗头部横幅：淡蓝底（与按钮淡色系一致） */
 .mate-hero {
-  background: #0f3d5c;
+  background: #eaf3f8;
   border-radius: 20rpx;
   padding: 34rpx 24rpx 30rpx;
   text-align: center;
@@ -365,12 +366,12 @@
 .mate-hero-date {
   font-size: 40rpx;
   font-weight: 700;
-  color: #ffffff;
+  color: #0f3d5c;
 }
 .mate-hero-time {
   font-size: 28rpx;
   font-weight: 500;
-  color: #cfe2ee;
+  color: #5a6b7d;
   margin-top: 10rpx;
   letter-spacing: 6rpx;
 }
