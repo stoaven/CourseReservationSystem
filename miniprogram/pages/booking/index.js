@@ -1428,14 +1428,11 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           });
           return;
         }
-        // 预约成功弹窗：点「知道了」跳转我的约课
+        // 预约成功：不弹提示窗，重置流程后直接回到我的约课
         this._prefill = null;   // 流程结束：清课表预选
-        this.setData({
-          submitting: false,
-          requireConfirm: false,
-          okShow: true,
-          okMsg: '预约已完成，请前往我的约课查看'
-        });
+        this.setData({ submitting: false, requireConfirm: false, okShow: false, step: 0, slotIndex: -1 });
+        this.fetchSlots();
+        wx.navigateTo({ url: '/pages/my-bookings/index' });
       })
       .catch((e) => {
         this.setData({ submitting: false });
