@@ -1,7 +1,9 @@
 <view class="custom-nav" style="padding-top:{{statusBarH}}px">
   <view class="nav-inner">
     <view class="nav-side">
-      <view wx:if="{{step > 0}}" class="nav-back" bindtap="prev">‹</view>
+      <view wx:if="{{step > 0}}" class="nav-back" bindtap="prev">
+        <view class="nav-back-arrow"></view>
+      </view>
     </view>
     <view class="nav-title">约课</view>
     <view class="nav-side nav-side-r"></view>
