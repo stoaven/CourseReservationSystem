@@ -10,7 +10,7 @@
         <view class="swipe-actions">
           <text wx:if="{{b.status === 'booked'}}" class="swipe-btn act-cancel" data-id="{{b.id}}" data-title="{{day.label}} {{b.start_text}}" catchtap="onCancel">取消预约</text>
         </view>
-        <view class="card bk swipe-item {{swipeId === b.id ? 'swiped' : ''}}" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" data-boatcode="{{b.boat_code}}" data-typename="{{b.boat_type_name}}" data-id="{{b.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtap="viewMates">
+        <view class="card bk swipe-item {{swipeId === b.id ? 'swiped' : ''}}" hover-class="bk-hover" hover-stay-time="80" data-slot="{{b.time_slot_id}}" data-boat="{{b.boat_id}}" data-text="{{day.label}} {{b.start_text}} - {{b.end_text}}" data-date="{{day.label}}" data-time="{{b.start_text}} - {{b.end_text}}" data-boatcode="{{b.boat_code}}" data-typename="{{b.boat_type_name}}" data-id="{{b.id}}" bindtouchstart="onCardTouchStart" bindtouchmove="onCardTouchMove" bindtouchend="onCardTouchEnd" bindtap="viewMates">
           <view class="bk-head">
             <text class="bk-time">{{b.start_text}} - {{b.end_text}}</text>
             <text wx:if="{{b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>

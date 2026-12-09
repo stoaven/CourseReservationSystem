@@ -271,3 +271,8 @@
   /* 滑开时右缘直角，与抽屉左缘拼成一体 */
   border-radius: 16rpx 0 0 16rpx;
 }
+
+/* 课次卡按压反馈：淡湖蓝底（与我的约课一致） */
+.bk-hover {
+  background: #f4f8fa;
+}
