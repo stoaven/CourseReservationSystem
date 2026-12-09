@@ -68,8 +68,8 @@
       </view>
     </view>
     <view class="cfm-row">
-      <view class="cfm-btn cfm-yes" bindtap="editConfirm">修改</view>
       <view class="cfm-btn cfm-no" bindtap="closeEdit">再想想</view>
+      <view class="cfm-btn cfm-yes" bindtap="editConfirm">确定</view>
     </view>
   </view>
 </view>
