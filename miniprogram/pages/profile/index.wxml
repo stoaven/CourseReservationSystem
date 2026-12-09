@@ -122,11 +122,33 @@
   <view wx:if="{{drawerShow}}" class="drawer-mask" bindtap="closeDrawer">
     <view class="drawer-panel" catchtap="noop">
       <view class="drawer-card">
-        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/my-bookings/index">我的约课</view>
-        <view class="drawer-row" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/bookings/index">我的私教预约</view>
-        <view class="drawer-row" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/daily/index">预约与点名</view>
-        <view class="drawer-row" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/availability/index">我的私教时段</view>
-        <view class="drawer-row drawer-logout" bindtap="logout">退出登录</view>
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/my-bookings/index">
+          <text class="row-label">我的约课</text>
+          <text class="row-chev">›</text>
+        </view>
+      </view>
+      <view class="drawer-card" wx:if="{{isCoach}}">
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/bookings/index">
+          <text class="row-ico">🚣</text>
+          <text class="row-label">我的私教预约</text>
+          <text class="row-chev">›</text>
+        </view>
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/daily/index">
+          <text class="row-ico">📋</text>
+          <text class="row-label">预约与点名</text>
+          <text class="row-chev">›</text>
+        </view>
+        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/availability/index">
+          <text class="row-ico">⚙️</text>
+          <text class="row-label">我的私教时段</text>
+          <text class="row-chev">›</text>
+        </view>
+      </view>
+      <view class="drawer-card drawer-card-last">
+        <view class="drawer-row" bindtap="logout">
+          <text class="row-label">退出登录</text>
+          <text class="row-chev">›</text>
+        </view>
       </view>
     </view>
   </view>

@@ -226,28 +226,40 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/* 菜单面板：白色圆角卡片包裹菜单行 */
+/* 菜单分组卡片：图标 + 标签 + 右箭头 */
 .drawer-card {
-  flex: 1;
-  margin: 32rpx 32rpx 40rpx;
+  margin: 0 24rpx 24rpx;
   background: #ffffff;
   border-radius: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(15, 61, 92, 0.06);
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
 }
+.drawer-panel {
+  padding: 24rpx 0 calc(24rpx + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+.drawer-card-last {
+  margin-top: auto;   /* 退出登录卡钉在底部 */
+}
 .drawer-row {
-  padding: 30rpx 36rpx;
-  font-size: 28rpx;
+  display: flex;
+  align-items: center;
+  padding: 30rpx 32rpx;
+  font-size: 30rpx;
   color: #1f2d3d;
-  border-bottom: 2rpx solid #f2f6f8;
 }
 .drawer-row:active {
-  background: #eef3f8;
+  background: #f2f6f8;
 }
-.drawer-logout {
-  margin-top: auto;   /* 退出登录钉在面板底部 */
-  color: #c0392b;
-  border-bottom: none;
+.row-ico {
+  margin-right: 24rpx;
+  font-size: 34rpx;
 }
+.row-label {
+  flex: 1;
+}
+.row-chev {
+  color: #b0b9c2;
+  font-size: 28rpx;
+}
+
