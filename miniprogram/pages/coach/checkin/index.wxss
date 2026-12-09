@@ -121,13 +121,6 @@
   border: 2rpx solid #0f3d5c;
 }
 
-/* 头部时段选择框：右缘切换提示 */
-.slot-switch {
-  float: right;
-  font-size: 24rpx;
-  font-weight: 400;
-  color: #8a949c;
-}
 
 /* 日期选择字段：标签 + 圆角取值框（对齐登录页表单样式） */
 .field-label {

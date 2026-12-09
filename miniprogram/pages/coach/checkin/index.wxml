@@ -7,13 +7,6 @@
     </picker>
   </view>
 
-  <!-- 时间选择框：点头部卡片切换当日课次 -->
-  <picker mode="selector" range="{{slotOptions}}" value="{{slotIndex}}" bindchange="onSlotPick">
-    <view class="card">
-      <view class="card-title">{{slotText}}<text class="slot-switch" wx:if="{{slotOptions.length}}">切换 ›</text></view>
-      <view class="muted">按艇逐条勾选到 / 缺勤，可将会员改派到空闲艇。</view>
-    </view>
-  </picker>
 
   <view wx:if="{{loading}}" class="empty">加载中…</view>
   <view wx:if="{{!loading && !boats.length}}" class="empty">该时段暂无预约</view>

@@ -3,9 +3,6 @@ const api = require('../../../utils/api.js');
 Page({
   data: {
     slotId: null,
-    slotText: '',
-    slotOptions: [],
-    slotIndex: 0,
     dateStr: '',
     dateText: '',
     dateLabels: [],
@@ -66,7 +63,6 @@ Page({
     if (slotId) {
       this.setData({ slotId });
       this.fetchRollcall();
-      this.loadSlotOptions();
       this._buildDateOptions().then((opts) => {
         var idx = (this._dateValues || []).indexOf(this.data.dateStr);
         this.setData({
@@ -103,16 +99,15 @@ Page({
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + week;
   },
 
-  /** 某日课表一次拿到：自动选时段并进入点名；同时刷新时段选择框选项 */
+  /** 某日课表一次拿到：自动选时段并进入点名 */
   loadDate(dateStr) {
     api
       .scheduleDaily({ date: dateStr })
       .then((data) => {
-        this._applySlotOptions(data);
         var pick = this._pickSlot(data.slots || [], dateStr);
         if (!pick) {
           this.showDlg('提示', '该日期没有可点名的时段');
-          this.setData({ boats: [], slotText: this.data.dateText });
+          this.setData({ boats: [] });
           return;
         }
         this.setData({ slotId: pick.id });
@@ -146,41 +141,6 @@ Page({
     this.loadDate(v);
   },
 
-  /** 时段选择框数据：今日各课次 + 预约人数（带 slot_id 进入时补拉） */
-  loadSlotOptions() {
-    api
-      .scheduleDaily({ date: this._todayStr() })
-      .then((data) => this._applySlotOptions(data))
-      .catch(() => {});
-  },
-
-  _applySlotOptions(data) {
-    var counts = {};
-    (data.items || []).forEach((x) => {
-      counts[x.time_slot_id] = (counts[x.time_slot_id] || 0) + 1;
-    });
-    var opts = (data.slots || []).map((s) => ({
-      id: s.id,
-      label: s.start_text + '-' + s.end_text +
-        (counts[s.id] ? ' · ' + counts[s.id] + ' 人' : ' · 空闲')
-    }));
-    this._slotIds = opts.map((o) => o.id);
-    var idx = this._slotIds.indexOf(this.data.slotId);
-    this.setData({
-      slotOptions: opts.map((o) => o.label),
-      slotIndex: idx >= 0 ? idx : 0
-    });
-  },
-
-  /** 时间选择框：切换点名时段 */
-  onSlotPick(e) {
-    var idx = Number(e.detail.value);
-    var id = this._slotIds ? this._slotIds[idx] : null;
-    if (!id || id === this.data.slotId) return;
-    this.setData({ slotId: id, slotIndex: idx });
-    this.fetchRollcall();
-  },
-
   fetchRollcall() {
     this.setData({ loading: true });
     api
@@ -188,14 +148,8 @@ Page({
       .then((data) => {
         this.setData({
           boats: data.boats || [],
-          slotText: data.slot_text || '',
           freeBoats: data.free_boats || []
         });
-        // 选择框选中位与当前时段对齐（带参进入/自动选定后同步）
-        var idx = (this._slotIds || []).indexOf(this.data.slotId);
-        if (idx >= 0 && idx !== this.data.slotIndex) {
-          this.setData({ slotIndex: idx });
-        }
       })
       .catch(() => {})
       .finally(() => this.setData({ loading: false }));
