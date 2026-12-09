@@ -29,8 +29,8 @@
       <scroll-view scroll-y class="dlg-scroll">
         <view wx:if="{{dlgTimeGroups.length === 0}}" class="muted mates-empty">当日暂无预约</view>
         <block wx:for="{{dlgTimeGroups}}" wx:for-item="tg" wx:for-index="ti" wx:key="start">
+          <view class="dlg-time-group {{tg.halfLabel ? 'no-bt' : ''}}">
           <view wx:if="{{tg.halfLabel}}" class="dlg-half">{{tg.halfLabel}}</view>
-          <view class="dlg-time-group">
           <view class="dlg-time-side {{dlgSel.type === 'time' && dlgSel.ti === ti ? 'dlg-time-sel' : ''}}" data-ti="{{ti}}" bindtap="onTimeTap">
             <view class="dlg-time-start">{{tg.start}}</view>
             <view class="dlg-time-end">{{tg.end}}</view>
