@@ -137,16 +137,6 @@
 }
 
 /* ── 名单展示形式：与「我的约课」样式值完全一致 ── */
-.date-chip {
-  display: inline-block;
-  background: #eaf3f8;
-  color: #0f3d5c;
-  font-size: 25rpx;
-  font-weight: 600;
-  padding: 8rpx 22rpx;
-  border-radius: 999rpx;
-  margin: 24rpx 0 14rpx;
-}
 .bk { padding: 22rpx 24rpx; }
 .bk-head {
   display: flex;

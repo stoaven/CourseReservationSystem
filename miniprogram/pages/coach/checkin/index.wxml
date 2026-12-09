@@ -13,7 +13,6 @@
 
   <!-- 名单展示形式与「我的约课」完全一致：date-chip + card bk -->
   <block wx:if="{{!loading && boats.length}}">
-    <view class="date-chip">{{dayChip}}</view>
     <view wx:for="{{boats}}" wx:key="key" wx:for-item="g" class="card bk">
       <view class="bk-head">
         <text class="bk-time">{{g.timeText}}</text>

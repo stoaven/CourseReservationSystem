@@ -3,7 +3,6 @@ const seatLabel = require('../../../utils/seat.js').seatLabel;
 
 Page({
   data: {
-    dayChip: '',
     dateStr: '',
     dateText: '',
     dateLabels: [],
@@ -129,7 +128,6 @@ Page({
     }));
     this.setData({
       boats: boats,
-      dayChip: (this.data.dateText || '').replace('星期', '周'),
       loading: false
     });
   },
