@@ -145,7 +145,8 @@
   overflow: hidden;
 }
 .dlg-scroll {
-  height: calc(66vh - 241rpx);   /* 66vh 减去上下内边距、标题、按钮 */
+  flex: 1;
+  min-height: 0;                 /* flex 子项可收缩，滚动区精确占据剩余空间 */
 }
 .err-title {
   text-align: center;
@@ -153,6 +154,11 @@
   font-weight: 600;
   color: #0f3d5c;
   margin-bottom: 20rpx;
+}
+/* 弹窗纵向弹性布局：标题/按钮固定，滚动区自动占剩余空间（按钮永不重叠） */
+.dlg-card {
+  display: flex;
+  flex-direction: column;
 }
 .err-btn {
   line-height: 84rpx;
