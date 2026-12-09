@@ -125,7 +125,7 @@ Page({
         const map = {};
         var halfSeen = { am: false, pm: false };
         (data.groups || []).forEach((g) => {
-          var boatHeader = (g.boat_type_code || '-') + ' · ' + g.kind_text;
+          var boatHeader = (g.kind_text || '-') + ' · ' + (g.boat_type_code || '-');
           // 课表弹窗只展示名字（含我*/昵称*），不带座位编号
           const names = (g.names || []).map((n) => ({ text: n.text }));
           var parts = (g.slot_text || '-').split('-');
