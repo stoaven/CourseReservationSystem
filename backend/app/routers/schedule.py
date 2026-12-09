@@ -150,6 +150,9 @@ def _booking_view(db: Session, b: Booking, slot: TimeSlot) -> dict:
         "is_proxy": b.is_proxy,
         "status": b.status,
         "status_text": booking_service._status_text(b.status),
+        "create_time": (
+            b.created_at.strftime("%Y-%m-%d %H:%M:%S") if b.created_at else None
+        ),
     }
 
 
