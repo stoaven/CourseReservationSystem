@@ -197,7 +197,8 @@
   top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
+  /* 底部停在 tab 栏顶部（tab 高 104rpx + 底部安全区） */
+  bottom: calc(104rpx + env(safe-area-inset-bottom));
   background: rgba(15, 61, 92, 0.45);
   z-index: 200;
   animation: drawer-fade 200ms ease-out;
@@ -206,7 +207,8 @@
   position: fixed;
   top: 0;
   right: 0;
-  bottom: 0;
+  /* 底部停在 tab 栏顶部（tab 高 104rpx + 底部安全区） */
+  bottom: calc(104rpx + env(safe-area-inset-bottom));
   width: 460rpx;
   background: #f7f7f7;
   z-index: 201;
