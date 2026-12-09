@@ -244,7 +244,8 @@
   font-size: 26rpx;
 }
 .drawer-logout {
-  margin-top: auto;   // 退出登录钉在抽屉底部
+  /* 退出登录钉在抽屉底部 */
+  margin-top: auto;
   color: #c0392b;
   border-top: 2rpx solid #f2f6f8;
 }
