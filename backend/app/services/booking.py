@@ -93,10 +93,30 @@ def slot_availability(db: Session, slot: TimeSlot) -> dict:
     ).all()
     by_type = {u.boat_type_id: u for u in usages}
     types = db.scalars(select(BoatType).order_by(BoatType.display_order)).all()
+    from app.models import Boat, BoatUnavailability
+    from app.services import boat_group
+
+    unavailable = {
+        r.boat_id
+        for r in db.scalars(
+            select(BoatUnavailability).where(BoatUnavailability.date == slot.date)
+        ).all()
+    }
     items = []
     for bt in types:
         usage = by_type.get(bt.id)
         remaining = 0 if usage is None else max(0, usage.capacity - usage.used)
+        # 可约艇数：仍有空位的在役艇（当日不可用标记的艇不计）
+        free_boats = 0
+        for boat in db.scalars(
+            select(Boat).where(
+                Boat.boat_type_id == bt.id, Boat.status == "in_service"
+            )
+        ).all():
+            if boat.id in unavailable:
+                continue
+            if bt.seat_count - boat_group.seats_used(db, slot.id, boat.id) > 0:
+                free_boats += 1
         items.append(
             {
                 "id": bt.id,
@@ -105,6 +125,7 @@ def slot_availability(db: Session, slot: TimeSlot) -> dict:
                 "seat_count": bt.seat_count,
                 "remaining": remaining,
                 "capacity": 0 if usage is None else usage.capacity,
+                "free_boats": free_boats,
             }
         )
     return {"slot_id": slot.id, "items": items}
@@ -659,9 +680,18 @@ def modify_booking(
             boat_group.convert_nature(db, booking, nature="free")
         db.flush()
 
-    # ---- 2) 教练位号（艇长；整组生效）----
+    # ---- 艇变更判定（教练位号/成员迁移都依赖）----
+    boat_change_now = (
+        slot_id != booking.time_slot_id
+        or type_id != booking.boat_type_id
+        or (boat_id is not None and boat_id != booking.boat_id)
+    )
+
+    # ---- 2) 教练位号（艇长；整组生效；不换艇时才在原艇上改位号）----
+    # 换艇/成员迁移时教练位随迁移落到目标艇，由成员分支处理
     if (
         coach_position is not None
+        and not boat_change_now
         and coach_position != boat_group.get_state(
             db, booking.time_slot_id, booking.boat_id
         ).coach_position
@@ -670,11 +700,6 @@ def modify_booking(
         _change_coach_position(db, booking, coach_position)
 
     # ---- 3) 艇变更 ----
-    boat_change_now = (
-        slot_id != booking.time_slot_id
-        or type_id != booking.boat_type_id
-        or (boat_id is not None and boat_id != booking.boat_id)
-    )
     if member_booking_ids:
         # 艇长勾选成员（可含自己）整组按原座位迁移；目标须同型或更大（既有规则）
         if (
@@ -696,6 +721,14 @@ def modify_booking(
         booking.checked_in_at = None
         db.flush()
         boat_group.resync_usage(db, booking.time_slot_id, booking.boat_type_id)
+        # 教练位号落目标艇：该座若已被成员占（迁移后布局）则拒绝
+        if (
+            kind == "private"
+            and coach_travels
+            and coach_position not in (None, "", "follow")
+            and boat_group.seat_occupied(db, slot_id, boat_id, int(coach_position))
+        ):
+            raise Conflict("该座位已被成员占用，教练位号请选空座")
         # 私教随迁：确立目标组状态并落教练位号（follow 或座位号）
         if (
             kind == "private"
