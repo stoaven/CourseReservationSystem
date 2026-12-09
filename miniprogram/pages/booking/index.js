@@ -652,7 +652,7 @@ Page({
           free2 = -1;
           for (var f2 = 0; f2 < seats.length; f2++) {
             var r2 = seats[f2];
-            if (r2.isFollow || f2 === hint) { continue; }
+            if (r2.isFollow || f2 === hint || f2 === this.data.seatIndex) { continue; }
             if (!r2.occupied && !r2.ghost) { free2 = f2; break; }
           }
         }
@@ -713,7 +713,8 @@ Page({
       var free = -1;
       for (var f = 0; f < seats.length; f++) {
         var rr = seats[f];
-        if (rr.isFollow || f === hint) { continue; }
+        // 选中座位渲染恒为己名：写入别人名字会视觉消失并污染数据
+        if (rr.isFollow || f === hint || f === this.data.seatIndex) { continue; }
         if (!rr.occupied && !rr.ghost) { free = f; break; }
       }
       if (free < 0) {
