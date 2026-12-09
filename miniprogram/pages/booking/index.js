@@ -668,10 +668,6 @@ Page({
         mv2.booking_id = to.booking_id; mv2.ghost = true;
         to.occupied = false; to.occupant = d.name;
         to.booking_id = et ? et.id : null; to.ghost = false;
-        // 临时诊断：定位非艇长挤占的名字消失问题
-        console.log('[drag-displace] seats =', JSON.stringify(seats.map(function (r) {
-          return { label: r.label, name: r.occupant, occ: r.occupied, ghost: r.ghost, dragging: !!r.dragging };
-        })), 'seatIndex =', hint);
         this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
@@ -728,10 +724,6 @@ Page({
       moved.occupied = true; moved.occupant = to.occupant;
       moved.booking_id = to.booking_id; moved.ghost = true;
       to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
-      // 临时诊断：定位挤占后名字消失问题（成员拖拽路径）
-      console.log('[drag-displace-m] seats =', JSON.stringify(seats.map(function (r) {
-        return { label: r.label, name: r.occupant, occ: r.occupied, ghost: r.ghost };
-      })), 'from =', d.from, 'hint =', hint);
       this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
     }
