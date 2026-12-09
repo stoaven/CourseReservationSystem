@@ -42,6 +42,11 @@
   background: #f2f5f7;
   border-radius: 12rpx;
   padding: 24rpx;
+  transition: background-color 180ms ease-out;
+}
+/* 日期字段按压反馈：灰底加深一档 */
+.picker-hover {
+  background: #e9edf0;
 }
 /* 选中手感与课表弹窗一致：浅湖蓝底、无描边、180ms 平滑过渡 */
 .slot {
