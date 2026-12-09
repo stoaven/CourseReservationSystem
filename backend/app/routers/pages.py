@@ -946,6 +946,11 @@ def attendance(
                     b.created_at.strftime("%Y-%m-%d %H:%M:%S")
                     if b.created_at else ""
                 ),
+                "slot_text": (
+                    slot.start_time.strftime("%H:%M")
+                    + " - "
+                    + slot.end_time.strftime("%H:%M")
+                ),
             }
             rows.append(row)
             if days and days[-1]["date"] == slot.date:
