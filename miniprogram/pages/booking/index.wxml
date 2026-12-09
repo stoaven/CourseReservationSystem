@@ -77,7 +77,7 @@
   <view wx:if="{{drag.show}}" class="drag-chip" style="left:{{drag.x}}px;top:{{drag.y}}px">{{drag.name}}</view>
 
   <view class="actions">
-    <view wx:elif="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '预约')}}</view>
+    <view wx:if="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '预约')}}</view>
   </view>
 
   <!-- 确认预约弹层 -->
