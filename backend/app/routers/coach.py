@@ -155,15 +155,6 @@ def rollcall(
     )
 
 
-@router.get("/slots/{slot_id}/free-boats")
-def slot_free_boats(
-    slot_id: int,
-    db: Session = Depends(get_db),
-    coach: Member = Depends(current_coach),
-):
-    """改派候选：该时段空闲艇（独立轻量接口，供签到页按需拉取）。"""
-    slot = scheduling_service.get_slot(db, slot_id)
-    return ok({"free_boats": _free_boats(db, slot)})
 
 
 def _free_boats(db: Session, slot: TimeSlot) -> list[dict]:

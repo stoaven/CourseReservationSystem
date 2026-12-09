@@ -11,10 +11,7 @@ Page({
     loading: true,
     dlgShow: false,
     dlgTitle: '',
-    dlgMsg: '',
-    adjShow: false,
-    adjBookingId: null,
-    adjBoats: []
+    dlgMsg: ''
   },
 
   /** 日期选项数据源：/api/booking/slots/dates，今日起 15 天（含今日）；
@@ -171,43 +168,5 @@ Page({
       .catch((err) => {
         this.showDlg('无法签到', (err && err.message) || '请稍后重试');
       });
-  },
-
-  adjust(e) {
-    const id = e.currentTarget.dataset.id;
-    const slotId = e.currentTarget.dataset.slot;
-    // 改派候选按需拉取：该课次时段的空闲艇（独立轻量接口，不再依赖 rollcall）
-    api
-      .coachFreeBoats(slotId)
-      .then((data) => {
-        const list = data.free_boats || [];
-        if (!list.length) {
-          this.showDlg('无法改派', '本课次没有空闲艇可改派');
-          return;
-        }
-        this.setData({ adjShow: true, adjBookingId: id, adjBoats: list });
-      })
-      .catch((err) => {
-        this.showDlg('无法改派', (err && err.message) || '请稍后重试');
-      });
-  },
-
-  pickAdjust(e) {
-    const boatId = e.currentTarget.dataset.id;
-    const bookingId = this.data.adjBookingId;
-    this.setData({ adjShow: false });
-    api
-      .coachAdjust(bookingId, { boat_id: boatId })
-      .then(() => {
-        this.refreshDay();
-        this.showDlg('操作成功', '已改派到空闲艇');
-      })
-      .catch((err) => {
-        this.showDlg('无法改派', (err && err.message) || '请稍后重试');
-      });
-  },
-
-  closeAdjust() {
-    this.setData({ adjShow: false });
   }
 });
