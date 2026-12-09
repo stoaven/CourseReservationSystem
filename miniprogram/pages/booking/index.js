@@ -1138,11 +1138,8 @@ Page({
           if (idx >= 0 && !items[idx].sold_out) boatTypeIndex = idx;
         }
         this.setData({ boatTypes: items, boatTypeIndex });
-        // 编辑模式/课表带入：选中艇型后链到艇号回填
-        var etC = this.editTask();
-        if (boatTypeIndex >= 0 && ((etC && etC.boat_type_id) || (pfB && pfB.boat_type_code))) {
-          this.fetchBoats();
-        }
+        // 艇号列表不在此时拉取：点艇型前进时 onBoatTap 会先拉再切步，
+        // 编辑回填原艇/课表预选艇号在那时由同分支处理
       })
       .catch(() => {});
   },
