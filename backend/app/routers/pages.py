@@ -942,6 +942,10 @@ def attendance(
                 "boat_label": boat_label,
                 "status_text": booking_service._status_text(b.status),
                 "checker_name": checker.name if checker else "",
+                "create_time": (
+                    b.created_at.strftime("%Y-%m-%d %H:%M:%S")
+                    if b.created_at else ""
+                ),
             }
             rows.append(row)
             if days and days[-1]["date"] == slot.date:

@@ -24,15 +24,17 @@
     <span class="day-name">{{ d.date.strftime('%m月%d日') }} 周{{ '一二三四五六日'[d.date.weekday()] }}</span>
     <span class="day-count">{{ d.rows | length }} 人次</span>
   </div>
-  <table>
-    <tr><th>时段</th><th>课程类型</th><th>教练</th><th>会员</th><th>艇型</th><th>结果</th><th>签到人</th><th class="ops">操作</th></tr>
+  <table class="table-aligned today-table">
+    <colgroup><col style="width:9em"><col style="width:7em"><col style="width:8em"><col style="width:9em"><col style="width:9em"><col style="width:13em"><col style="width:7em"><col style="width:8em"><col></colgroup>
+    <tr><th>时段</th><th>艇号·座位</th><th>会员</th><th>艇型</th><th>课程类型</th><th>预约时间</th><th>结果</th><th>签到人</th><th class="ops">操作</th></tr>
     {% for r in d.rows %}
     <tr>
-      <td>{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
-      <td>{{ r.course_type }}</td>
-      <td>{{ r.coach_name or '-' }}</td>
+      <td style="white-space:nowrap">{{ r.slot.start_time.strftime('%H:%M') }} - {{ r.slot.end_time.strftime('%H:%M') }}</td>
+      <td>{{ r.boat_label or '-' }}</td>
       <td>{{ r.member_name }}</td>
-      <td>{{ r.boat_type }}{% if r.boat_label %}（{{ r.boat_label }}）{% endif %}</td>
+      <td>{{ r.boat_type }}</td>
+      <td>{{ r.course_type }}</td>
+      <td style="white-space:nowrap">{{ r.create_time or '-' }}</td>
       <td>{{ r.status_text }}</td>
       <td>{{ r.checker_name or '-' }}</td>
       <td class="ops">
