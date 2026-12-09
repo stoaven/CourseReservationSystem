@@ -6,6 +6,12 @@
     <view class="cal-arrow" bindtap="nextMonth">›</view>
   </view>
 
+  <!-- 图例：胶囊颜色含义（蓝=上午，橙=下午） -->
+  <view class="cal-legend">
+    <text class="cal-legend-item"><text class="lg-dot lg-am"></text>上午</text>
+    <text class="cal-legend-item"><text class="lg-dot lg-pm"></text>下午</text>
+  </view>
+
   <!-- 星期表头 -->
   <view class="cal-week">
     <view class="cal-week-cell" wx:for="{{weekHeader}}" wx:key="*this">{{item}}</view>

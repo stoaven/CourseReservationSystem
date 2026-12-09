@@ -71,7 +71,7 @@
   margin: 12rpx 0 0;
   padding: 2rpx 6rpx;
   border-radius: 999rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   line-height: 1.4;
   text-align: center;
   white-space: nowrap;
@@ -241,7 +241,7 @@
   margin-bottom: 0;
 }
 .dlg-boat-header {
-  font-size: 28rpx;
+  font-size: 26rpx;
   color: #5a6b7d;
   margin-bottom: 4rpx;
 }
@@ -260,3 +260,25 @@
 .go-book-hover {
   background: #0b2f47;
 }
+
+/* 图例：蓝=上午，橙=下午 */
+.cal-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24rpx;
+  padding: 0 24rpx 8rpx;
+}
+.cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  font-size: 22rpx;
+  color: #5a6b7d;
+}
+.lg-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  margin-right: 8rpx;
+}
+.lg-dot.lg-am { background: #e3edf5; border: 1rpx solid #c7dcea; }
+.lg-dot.lg-pm { background: #fdeedd; }
