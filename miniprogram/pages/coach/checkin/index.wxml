@@ -3,7 +3,7 @@
   <view class="card date-card">
     <view class="field-label">日期</view>
     <picker mode="selector" range="{{dateLabels}}" value="{{dateIndex}}" bindchange="onDatePick">
-      <view class="field-value">{{dateText}}</view>
+      <view class="field-value" hover-class="field-hover" hover-stay-time="80">{{dateText}}</view>
     </picker>
   </view>
 
@@ -26,8 +26,8 @@
             <text wx:if="{{mb.actual_is_guest}}" class="tag tag-warn">访客</text>
           </view>
           <view class="acts">
-            <view class="mini ok {{mb.status === 'attended' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="attended" bindtap="mark">到</view>
-            <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺</view>
+            <view class="mini ok {{mb.status === 'attended' ? 'on' : ''}}" hover-class="mini-hover" hover-stay-time="80" data-id="{{mb.id}}" data-status="attended" bindtap="mark">到</view>
+            <view class="mini no {{mb.status === 'absent' ? 'on' : ''}}" hover-class="mini-hover" hover-stay-time="80" data-id="{{mb.id}}" data-status="absent" bindtap="mark">缺</view>
           </view>
         </view>
       </view>

@@ -41,7 +41,18 @@
   border: 2rpx solid #cfd8de;
   color: #5a6b7d;
 }
-.mini.ok.on {
+/* 到/缺按钮按压态：淡湖蓝底（未选中态下明显；已选中实底色时几乎不可见属预期） */
+.mini-hover {
+  background: #eaf3f8;
+}
+.mini.ok.on.mini-hover {
+  background: #27904f;
+}
+.mini.no.on.mini-hover {
+  background: #a93328;
+}
+
+/* ── 签到失败弹窗（与预约确认/失败弹窗同一家族，宽高一致） ── */
   background: #2e9e5b;
   border-color: #2e9e5b;
   color: #fff;
@@ -122,6 +133,9 @@
 }
 
 /* 日期选择字段：标签 + 圆角取值框（对齐登录页表单样式） */
+.field-hover {
+  background: #e9edf0;
+}
 .field-label {
   font-size: 25rpx;
   color: #8a949c;
