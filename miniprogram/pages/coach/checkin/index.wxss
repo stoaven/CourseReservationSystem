@@ -41,6 +41,11 @@
   border: 2rpx solid #cfd8de;
   color: #5a6b7d;
 }
+/* 课次卡按压反馈：淡湖蓝底（触碰卡内任意位置即响应） */
+.bk-hover {
+  background: #f4f8fa;
+}
+
 /* 到/缺按钮按压态：淡湖蓝底（未选中态下明显；已选中实底色时几乎不可见属预期） */
 .mini-hover {
   background: #eaf3f8;

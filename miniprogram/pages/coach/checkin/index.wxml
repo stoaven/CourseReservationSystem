@@ -15,7 +15,7 @@
   <block wx:if="{{!loading && slotGroups.length}}">
     <block wx:for="{{slotGroups}}" wx:for-item="sg" wx:key="key">
       <view class="time-chip">{{sg.timeText}}</view>
-      <view wx:for="{{sg.boats}}" wx:key="key" wx:for-item="g" class="card bk">
+      <view wx:for="{{sg.boats}}" wx:key="key" wx:for-item="g" class="card bk" hover-class="bk-hover" hover-stay-time="80">
         <view class="bk-meta-row">
           <view class="bk-meta">{{g.kind_text}} · {{g.boat_type_name}}<text wx:if="{{g.boat_code}}" class="muted"> {{g.boat_code}}</text><text class="muted"> · {{g.count}} 人</text></view>
         </view>
