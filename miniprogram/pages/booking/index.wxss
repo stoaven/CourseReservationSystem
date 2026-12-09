@@ -43,23 +43,32 @@
   border-radius: 12rpx;
   padding: 24rpx;
 }
+/* 可选态=白底浅描边；冲突/禁用=置灰；选中=浅蓝底深蓝描边。
+   全状态带 border + border-box：选中切换不引起行高跳动 */
 .slot {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 24rpx;
   border-radius: 12rpx;
-  background: #f2f5f7;
+  background: #ffffff;
+  border: 2rpx solid #e3e9ee;
+  box-sizing: border-box;
   margin-bottom: 16rpx;
 }
 .slot.sel {
   background: #e8f0f6;
   border: 2rpx solid #0f3d5c;
 }
+.slot.disabled {
+  opacity: 0.5;
+}
 .type {
   padding: 24rpx;
   border-radius: 12rpx;
-  background: #f2f5f7;
+  background: #ffffff;
+  border: 2rpx solid #e3e9ee;
+  box-sizing: border-box;
   margin-top: 16rpx;
 }
 .type.sel {
