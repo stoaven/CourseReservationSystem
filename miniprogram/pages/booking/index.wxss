@@ -96,7 +96,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48rpx 48rpx 400rpx;
+  padding: 48rpx 48rpx 200rpx;
 }
 .confirm-card {
   width: 620rpx;
@@ -472,4 +472,9 @@
   color: #ffffff;
   font-size: 32rpx;
   font-weight: 600;
+}
+
+/* 我的位置步骤提交按钮（确定/修改预约）：红色强调，页内覆盖全局深蓝 */
+.primary-btn {
+  background: #c0392b;
 }
