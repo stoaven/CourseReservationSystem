@@ -444,6 +444,10 @@ Page({
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
     this.setData({ boatTypeIndex: index, boatIndex: -1, seats: [], seatIndex: -1, seatMap: {}, boatNature: null, isMeCaptain: false, seatLocked: false });
+    // 选定艇型后直接进入下一步（艇号），无需点「下一步」
+    this.fetchBoats()
+      .then(() => this.setData({ step: 2 }))
+      .catch(() => this.setData({ step: 2 }));
   },
 
   // 艇号选择（step 2）
@@ -1446,5 +1450,22 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     wx.navigateTo({ url: '/pages/my-bookings/index' });
   },
 
-  noop() {}
+  noop() {},
+
+  /** 右滑屏幕回到上一步（座位拖拽步骤禁用，避免与名字牌拖拽冲突） */
+  pageTouchStart(e) {
+    this._swipeFrom = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  },
+
+  pageTouchEnd(e) {
+    if (!this._swipeFrom) return;
+    var dx = e.changedTouches[0].clientX - this._swipeFrom.x;
+    var dy = e.changedTouches[0].clientY - this._swipeFrom.y;
+    this._swipeFrom = null;
+    var lastStep = this.data.steps.length - 1;
+    if (this.data.step > 0 && this.data.step < lastStep &&
+        dx > 80 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      this.prev();
+    }
+  },
 });
