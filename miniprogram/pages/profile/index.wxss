@@ -208,7 +208,7 @@
   right: 0;
   bottom: 0;
   width: 460rpx;
-  background: #ffffff;
+  background: #f7f7f7;
   z-index: 201;
   padding: 24rpx 0 40rpx;
   box-shadow: -8rpx 0 24rpx rgba(15, 61, 92, 0.18);
@@ -228,16 +228,16 @@
   padding: 30rpx 36rpx;
   font-size: 28rpx;
   color: #1f2d3d;
-  border-bottom: 2rpx solid #f2f6f8;
+  border-bottom: 2rpx solid #e9edf0;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 .drawer-item-first {
-  border-top: 2rpx solid #f2f6f8;
+  border-top: 2rpx solid #e9edf0;
 }
 .drawer-item:active {
-  background: #eef3f8;
+  background: #eceff1;
 }
 .drawer-chev {
   color: #b0b9c2;
@@ -247,5 +247,5 @@
   /* 退出登录钉在抽屉底部 */
   margin-top: auto;
   color: #c0392b;
-  border-top: 2rpx solid #f2f6f8;
+  border-top: 2rpx solid #e9edf0;
 }
