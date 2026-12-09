@@ -314,13 +314,13 @@ Page({
                 conflictShow: true,
                 conflictText: '该时段已有您的预约，不可重复预约；可在「我的约课」中查看或先取消后再改约'
               });
-              this.refreshBoatTypes();
               return;
             }
             var atP = slots.findIndex((s) => s.id === pfS.time_slot_id);
             if (atP >= 0) {
               this.setData({ slots, slotIndex: atP });
-              this.refreshBoatTypes();
+              // 艇型不在此时拉取：点时段前进时 selectSlot 先拉艇型再切步，
+              // 预选艇型在那时由预选分支重新勾上
               return;
             }
           }
