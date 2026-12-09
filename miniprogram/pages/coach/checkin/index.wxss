@@ -52,7 +52,7 @@
   background: #a93328;
 }
 
-/* ── 签到失败弹窗（与预约确认/失败弹窗同一家族，宽高一致） ── */
+.mini.ok.on {
   background: #2e9e5b;
   border-color: #2e9e5b;
   color: #fff;
