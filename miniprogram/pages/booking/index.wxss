@@ -72,8 +72,13 @@
   margin-top: 16rpx;
   transition: background-color 180ms ease-out;
 }
+/* 选中态与时段行一致：深一档底色 + 航道蓝加粗文字 */
 .type.sel {
-  background: #e8f0f6;
+  background: #dce9f2;
+}
+.type.sel .type-label {
+  color: #0f3d5c;
+  font-weight: 600;
 }
 
 /* 选择行按压反馈：明显深于常态 #f2f5f7、区分于选中 #e8f0f6。
