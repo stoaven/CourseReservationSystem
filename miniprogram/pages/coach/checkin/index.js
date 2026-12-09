@@ -31,10 +31,11 @@ Page({
     var today = d.getFullYear() + '-' +
       String(d.getMonth() + 1).padStart(2, '0') + '-' +
       String(d.getDate()).padStart(2, '0');
+    // 课表日视图：一次拿到今日全部课次（含空时段），不再请求 booking 侧 slots
     api
-      .slots(today)
+      .scheduleDaily({ date: today })
       .then((data) => {
-        const items = data.items || [];
+        const items = data.slots || [];
         if (!items.length) {
           this.showDlg('提示', '今日没有可点名的时段');
           return;
