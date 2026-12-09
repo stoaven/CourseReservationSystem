@@ -77,7 +77,7 @@
     <view wx:for="{{seats}}" wx:key="seat_no" class="type type-flex seat-slot {{index === seatIndex ? 'sel' : ''}} {{(item.occupied && !item.ghost && (!item.coachChip || !coachDraggable)) || (seatLocked && index !== seatIndex) ? 'disabled' : ''}} {{seatLocked && index === seatIndex ? 'locked' : ''}} {{item.dragging ? 'dragging' : ''}}" data-index="{{index}}" bindtap="onSeatTap" bindtouchstart="onSeatDragStart" catchtouchmove="onSeatDragMove" bindtouchend="onSeatDragEnd">
       <view class="type-label">{{item.label}}</view>
       <text class="muted" wx:if="{{seatLocked && index === seatIndex}}">兼教练位</text>
-      <view class="seat-name {{index === seatIndex ? 'seat-name-me' : ''}} {{item.ghost || item.coachChip ? 'seat-name-ghost' : ''}}" wx:if="{{index === seatIndex || item.occupied}}">
+      <view class="seat-name {{index === seatIndex ? 'seat-name-me' : ''}} {{item.ghost || item.coachChip ? 'seat-name-ghost' : ''}}" wx:if="{{index === seatIndex || item.occupied || item.occupant}}">
         <text class="seat-name-text">{{index === seatIndex ? meName : item.occupant}}</text>
         <text wx:if="{{index === seatIndex || item.ghost || (item.coachChip && coachDraggable)}}" class="seat-drag-ico">⠿</text>
       </view>
