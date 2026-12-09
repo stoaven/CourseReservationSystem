@@ -112,6 +112,10 @@ def index(
                 "boat_code": boat.code if boat else "",
                 "seat_no": b.seat_no,
                 "status_text": booking_service._status_text(b.status),
+                "create_time": (
+                    b.created_at.strftime("%Y-%m-%d %H:%M:%S")
+                    if b.created_at else ""
+                ),
             }
             rows.append(row)
             if boat is None:
