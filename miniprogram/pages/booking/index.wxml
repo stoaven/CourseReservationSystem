@@ -85,7 +85,6 @@
       <text class="seat-free" wx:else>空</text>
     </view>
   </view>
-  <view wx:if="{{drag.show}}" class="drag-chip" style="left:{{drag.x}}px;top:{{drag.y}}px">{{drag.name}}</view>
 
   <view class="actions">
     <view wx:if="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '确定')}}</view>
