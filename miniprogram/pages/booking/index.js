@@ -644,13 +644,17 @@ Page({
       }
       if (to.occupied && !to.ghost) { this.setData(patch); return; }   // 非本组成员占用=拒绝
       if (to.ghost) {
-        // 挤占顺延：我占该成员座位，成员顺延到第一个空位（我原座位腾空可作去处）
+        // 挤占顺延：我占该成员座位；被挤成员优先坐到我腾出的原座位
+        //（最可预期、就在视线处），原座位不可用时顺延到第一个空位
         from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
-        var free2 = -1;
-        for (var f2 = 0; f2 < seats.length; f2++) {
-          var r2 = seats[f2];
-          if (r2.isFollow || f2 === hint) { continue; }
-          if (!r2.occupied && !r2.ghost) { free2 = f2; break; }
+        var free2 = d.from;
+        if (seats[free2] && (seats[free2].occupied || seats[free2].ghost)) {
+          free2 = -1;
+          for (var f2 = 0; f2 < seats.length; f2++) {
+            var r2 = seats[f2];
+            if (r2.isFollow || f2 === hint) { continue; }
+            if (!r2.occupied && !r2.ghost) { free2 = f2; break; }
+          }
         }
         if (free2 < 0) {
           from.occupied = true; from.occupant = d.name;
@@ -664,6 +668,10 @@ Page({
         mv2.booking_id = to.booking_id; mv2.ghost = true;
         to.occupied = false; to.occupant = d.name;
         to.booking_id = et ? et.id : null; to.ghost = false;
+        // 临时诊断：定位非艇长挤占的名字消失问题
+        console.log('[drag-displace] seats =', JSON.stringify(seats.map(function (r) {
+          return { label: r.label, name: r.occupant, occ: r.occupied, ghost: r.ghost, dragging: !!r.dragging };
+        })), 'seatIndex =', hint);
         this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
