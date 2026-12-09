@@ -355,9 +355,13 @@ Page({
       this._prefill = null;
     }
     this.setData({ slotIndex: index, boatTypeIndex: -1 });
-    this.refreshBoatTypes();
-    // 选定时段后直接进入下一步（艇型），无需点「下一步」
-    this.setData({ step: 1 });
+    // 选定时段后直接进入下一步（艇型）；数据到位再切步，避免旧列表闪一帧
+    var pT = this.refreshBoatTypes();
+    if (pT && pT.then) {
+      pT.then(() => this.setData({ step: 1 })).catch(() => this.setData({ step: 1 }));
+    } else {
+      this.setData({ step: 1 });
+    }
   },
 
 
@@ -506,6 +510,7 @@ Page({
   // 座位选择（step 3）：只能点空座
   // ── 拖拽排座：按住名字拖到目标座位行 ──
   onSeatDragStart(e) {
+    this._lastHint = null;
     var idx = Number(e.currentTarget.dataset.index);
     var row = this.data.seats[idx];
     if (!row) return;
@@ -538,14 +543,13 @@ Page({
     if (!this._drag) return;
     var t = e.touches[0];
     var hint = this._hitSeatIndex(t.clientY);
-    var seats = this.data.seats;
-    var changed = false;
-    seats.forEach(function (r, i) {
-      var want = i === hint;
-      if (r.dropHint !== want) { r.dropHint = want; changed = true; }
-    });
     var patch = { 'drag.x': t.clientX, 'drag.y': t.clientY };
-    if (changed) { patch.seats = seats; }
+    // 仅在提示行变化时更新该两行（路径语法），避免整表重渲染
+    if (hint !== this._lastHint) {
+      if (this._lastHint != null) { patch['seats[' + this._lastHint + '].dropHint'] = false; }
+      if (hint != null) { patch['seats[' + hint + '].dropHint'] = true; }
+      this._lastHint = hint;
+    }
     this.setData(patch);
   },
 
@@ -554,6 +558,7 @@ Page({
     this._drag = null;
     var hint = this._hitSeatIndex(e.changedTouches[0].clientY);
     var seats = this.data.seats;
+    this._lastHint = null;
     seats.forEach(function (r) { r.dropHint = false; });
     var patch = { seats: seats, drag: { show: false, x: 0, y: 0, name: '' } };
     if (!d || hint == null || hint === d.from) { this.setData(patch); return; }
@@ -1092,8 +1097,8 @@ Page({
 
   refreshBoatTypes() {
     const slot = this.currentSlot();
-    if (!slot) return;
-    api
+    if (!slot) return null;
+    return api
       .boatTypes(slot.id)
       .then((data) => {
         // 就地补 sold_out，不用对象展开（真机兼容）
@@ -1161,8 +1166,12 @@ Page({
         this.showHint('请选择时段');
         return;
       }
-      this.refreshBoatTypes();
-      this.setData({ step: 1 });
+      var pN = this.refreshBoatTypes();
+      if (pN && pN.then) {
+        pN.then(() => this.setData({ step: 1 })).catch(() => this.setData({ step: 1 }));
+      } else {
+        this.setData({ step: 1 });
+      }
       return;
     }
     if (step === 1) {

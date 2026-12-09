@@ -404,8 +404,9 @@
   font-size: 26rpx;
   color: #b0b9c2;
 }
+/* 用 inset 阴影描边：不占布局空间，提示行变化时表格不抖动 */
 .drop-hint {
-  border: 2rpx solid #0f3d5c !important;
+  box-shadow: inset 0 0 0 2rpx #0f3d5c !important;
   background: #eef4f8 !important;
 }
 .drag-chip {
