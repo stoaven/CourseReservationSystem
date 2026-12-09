@@ -49,7 +49,7 @@ Page({
           this.showDlg('提示', '今日没有可点名的时段');
           return;
         }
-        // 优先选正在进行的时段，其次取第一个未开始的
+        // 优先正在进行的时段；其次第一个未开始的；全天已结束则取最后一个
         var now = new Date();
         var pick = null;
         for (var i = 0; i < items.length; i++) {
@@ -57,7 +57,13 @@ Page({
           var en = new Date(today + 'T' + items[i].end_text + ':00');
           if (now >= st && now <= en) { pick = items[i]; break; }
         }
-        if (!pick) { pick = items[0]; }
+        if (!pick) {
+          for (var j = 0; j < items.length; j++) {
+            var st2 = new Date(today + 'T' + items[j].start_text + ':00');
+            if (now < st2) { pick = items[j]; break; }
+          }
+          if (!pick) { pick = items[items.length - 1]; }
+        }
         this.setData({ slotId: pick.id });
         this.fetchRollcall();
       })

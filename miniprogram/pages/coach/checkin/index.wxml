@@ -8,6 +8,7 @@
   </picker>
 
   <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:if="{{!loading && !boats.length}}" class="empty">该时段暂无预约</view>
 
   <view wx:for="{{boats}}" wx:key="id" class="card boat">
     <view class="boat-head">
