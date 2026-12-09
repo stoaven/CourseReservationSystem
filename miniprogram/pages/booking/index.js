@@ -642,7 +642,31 @@ Page({
         this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
         return;
       }
-      if (to.occupied) { this.setData(patch); return; }
+      if (to.occupied && !to.ghost) { this.setData(patch); return; }   // 非本组成员占用=拒绝
+      if (to.ghost) {
+        // 挤占顺延：我占该成员座位，成员顺延到第一个空位（我原座位腾空可作去处）
+        from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+        var free2 = -1;
+        for (var f2 = 0; f2 < seats.length; f2++) {
+          var r2 = seats[f2];
+          if (r2.isFollow || f2 === hint) { continue; }
+          if (!r2.occupied && !r2.ghost) { free2 = f2; break; }
+        }
+        if (free2 < 0) {
+          from.occupied = true; from.occupant = d.name;
+          from.booking_id = et ? et.id : null; from.ghost = false;
+          this.showHint('船上没有空位了，无法挤占');
+          this.setData(patch);
+          return;
+        }
+        var mv2 = seats[free2];
+        mv2.occupied = true; mv2.occupant = to.occupant;
+        mv2.booking_id = to.booking_id; mv2.ghost = true;
+        to.occupied = false; to.occupant = d.name;
+        to.booking_id = et ? et.id : null; to.ghost = false;
+        this.setData({ seats: seats, seatIndex: hint, drag: { show: false, x: 0, y: 0, name: '' } });
+        return;
+      }
       if (!to.occupied && !to.ghost) {
         from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
         to.occupied = false; to.occupant = d.name; to.booking_id = et ? et.id : null; to.ghost = false;
@@ -675,9 +699,26 @@ Page({
       return;
     }
     if (to.ghost) {
-      var tmpName = from.occupant, tmpBid = from.booking_id;
-      from.occupant = to.occupant; from.booking_id = to.booking_id;
-      to.occupant = tmpName; to.booking_id = tmpBid;
+      // 挤占顺延：拖入者占目标座位，被挤成员顺延到第一个空位
+      //（拖出者原座位腾空，可作顺延去处；无空位则保持原状并提示）
+      from.occupied = false; from.occupant = ''; from.booking_id = null; from.ghost = false;
+      var free = -1;
+      for (var f = 0; f < seats.length; f++) {
+        var rr = seats[f];
+        if (rr.isFollow || f === hint) { continue; }
+        if (!rr.occupied && !rr.ghost) { free = f; break; }
+      }
+      if (free < 0) {
+        from.occupied = true; from.occupant = d.name;
+        from.booking_id = d.bookingId; from.ghost = true;
+        this.showHint('船上没有空位了，无法挤占');
+        this.setData(patch);
+        return;
+      }
+      var moved = seats[free];
+      moved.occupied = true; moved.occupant = to.occupant;
+      moved.booking_id = to.booking_id; moved.ghost = true;
+      to.occupied = true; to.occupant = d.name; to.booking_id = d.bookingId; to.ghost = true;
       this.setData({ seats: seats, drag: { show: false, x: 0, y: 0, name: '' } });
       return;
     }
