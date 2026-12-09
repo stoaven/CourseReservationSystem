@@ -224,28 +224,20 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* 菜单项：白底描边胶囊（同页面 ghost 按钮家族），钉底项自动沉底 */
 .drawer-item {
-  padding: 30rpx 36rpx;
-  font-size: 28rpx;
-  color: #1f2d3d;
-  border-bottom: 2rpx solid #e9edf0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.drawer-item-first {
-  border-top: 2rpx solid #e9edf0;
+  margin: 0 32rpx 24rpx;
+  padding: 24rpx;
+  font-size: 30rpx;
+  color: #0f3d5c;
+  background: #ffffff;
+  border: 2rpx solid #0f3d5c;
+  border-radius: 999rpx;
+  text-align: center;
 }
 .drawer-item:active {
-  background: #eceff1;
-}
-.drawer-chev {
-  color: #b0b9c2;
-  font-size: 26rpx;
+  background: #eaf3f8;
 }
 .drawer-logout {
-  /* 退出登录钉在抽屉底部 */
   margin-top: auto;
-  color: #c0392b;
-  border-top: 2rpx solid #e9edf0;
 }

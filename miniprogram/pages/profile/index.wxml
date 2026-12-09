@@ -121,19 +121,11 @@
   <!-- 右侧抽屉：身份带 + 菜单 -->
   <view wx:if="{{drawerShow}}" class="drawer-mask" bindtap="closeDrawer">
     <view class="drawer-panel" catchtap="noop">
-      <view class="drawer-item drawer-item-first" bindtap="drawerGo" data-url="/pages/my-bookings/index">
-        我的约课<text class="drawer-chev">›</text>
-      </view>
-      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/bookings/index">
-        我的私教预约<text class="drawer-chev">›</text>
-      </view>
-      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/daily/index">
-        预约与点名<text class="drawer-chev">›</text>
-      </view>
-      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/availability/index">
-        我的私教时段<text class="drawer-chev">›</text>
-      </view>
-      <view class="drawer-item drawer-logout" bindtap="logout">退出登录</view>
+      <view class="drawer-item" bindtap="drawerGo" data-url="/pages/my-bookings/index">我的约课</view>
+      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/bookings/index">我的私教预约</view>
+      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/daily/index">预约与点名</view>
+      <view class="drawer-item" wx:if="{{isCoach}}" bindtap="drawerGo" data-url="/pages/coach/availability/index">我的私教时段</view>
+      <view class="drawer-item" bindtap="logout">退出登录</view>
     </view>
   </view>
 </view>
