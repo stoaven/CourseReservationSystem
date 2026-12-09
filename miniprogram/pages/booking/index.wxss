@@ -422,17 +422,18 @@
   box-shadow: inset 0 0 0 2rpx #0f3d5c !important;
   background: #eef4f8 !important;
 }
+/* 拖拽跟随名牌：白底半透明，无深色块无阴影——名字随手指移动 */
 .drag-chip {
   position: fixed;
   z-index: 300;
-  padding: 10rpx 28rpx;
+  padding: 6rpx 20rpx;
   border-radius: 999rpx;
-  background: #0f3d5c;
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f3d5c;
   font-size: 28rpx;
+  font-weight: 600;
   transform: translate(-50%, -130%);
   pointer-events: none;
-  box-shadow: 0 6rpx 16rpx rgba(15, 61, 92, 0.35);
 }
 
 /* ── 自定义导航栏（tab 页自绘，支持返回箭头） ── */

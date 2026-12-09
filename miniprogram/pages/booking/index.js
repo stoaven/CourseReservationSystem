@@ -538,20 +538,21 @@ Page({
     wx.createSelectorQuery().selectAll('.seat-slot').boundingClientRect(function (rs) {
       self._seatRects = rs || [];
     }).exec();
-    // 拖拽不再显示跟随浮层：目标行以高亮提示落点
+    this.setData({ drag: { show: true, x: t.clientX, y: t.clientY, name: this._drag.name } });
   },
 
   onSeatDragMove(e) {
     if (!this._drag) return;
-    var hint = this._hitSeatIndex(e.touches[0].clientY);
+    var t = e.touches[0];
+    var hint = this._hitSeatIndex(t.clientY);
+    var patch = { 'drag.x': t.clientX, 'drag.y': t.clientY };
     // 仅在提示行变化时更新该两行（路径语法），避免整表重渲染
     if (hint !== this._lastHint) {
-      var patch = {};
       if (this._lastHint != null) { patch['seats[' + this._lastHint + '].dropHint'] = false; }
       if (hint != null) { patch['seats[' + hint + '].dropHint'] = true; }
-      this.setData(patch);
       this._lastHint = hint;
     }
+    this.setData(patch);
   },
 
   onSeatDragEnd(e) {
