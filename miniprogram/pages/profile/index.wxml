@@ -62,7 +62,7 @@
     </view>
 
     <view class="card" wx:if="{{isCoach}}" bindtap="goCoachBookings">
-      <view class="card-title training-title">我的私教预约</view>
+      <view class="card-title training-title">私教预约</view>
       <block wx:if="{{coachDays.length}}">
         <view wx:for="{{coachDays}}" wx:key="date" class="recent-day">
           <view class="day-chip">{{item.date}} {{item.weekText}}</view>
@@ -106,12 +106,6 @@
       </block>
     </view>
 
-    <view class="card" wx:if="{{isCoach}}">
-      <view class="card-title">教练工作台</view>
-      <view class="ghost-btn mt" bindtap="goCoach">预约与点名</view>
-      <view class="ghost-btn mt" bindtap="goCoachAvailability">我的私教时段</view>
-    </view>
-
   </block>
 
 
@@ -130,7 +124,7 @@
       </view>
       <view class="drawer-card" wx:if="{{isCoach}}">
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/bookings/index">
-          <text class="row-label">我的私教预约</text>
+          <text class="row-label">私教预约</text>
           <text class="row-chev">›</text>
         </view>
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/daily/index">
