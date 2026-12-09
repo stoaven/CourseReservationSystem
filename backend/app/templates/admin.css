@@ -7,6 +7,13 @@ body:not(.show-cancelled) .day-band:has(+ .only-desktop > .today-table:not(:has(
   display: none;
 }
 
+/* 周设置合并行：星期内多个时段胶囊换行排列 */
+.slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
 /* 键盘焦点可见性：Tab 导航时交互元素显示焦点圈（focus-states） */
 a:focus-visible, button:focus-visible, input:focus-visible,
 select:focus-visible, textarea:focus-visible {

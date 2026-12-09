@@ -24,18 +24,17 @@
     <div><button type="submit">新增窗口</button></div>
   </form>
   <table class="table-aligned">
-    <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>
-    <tr><th>星期</th><th colspan="2">时段</th><th>启用</th><th colspan="2" class="ops">操作</th></tr>
-    {% for w in weekly_windows %}
+    <colgroup><col style="width:14%"><col style="width:62%"><col style="width:24%"></colgroup>
+    <tr><th>星期</th><th>时段</th><th>启用</th></tr>
+    {% for weekday, ws in weekly_windows | groupby('weekday') %}
     <tr>
-      <td>{{ weekdays[w.weekday] }}</td>
-      <td colspan="2">{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}</td>
-      <td>{{ '是' if w.enabled else '否' }}</td>
-      <td colspan="2" class="ops">
-        <form class="inline" method="post" action="/admin/hours/{{ w.id }}/delete">
-          <button class="ghost" type="submit">删除</button>
-        </form>
+      <td>{{ weekdays[weekday] }}</td>
+      <td class="slot-chips">
+        {% for w in ws %}
+        <span class="slot-chip">{{ w.start_time.strftime('%H:%M') }} - {{ w.end_time.strftime('%H:%M') }}<form class="inline slot-del" method="post" action="/admin/hours/{{ w.id }}/delete"><button class="slot-del-btn" type="submit" title="删除该时段">×</button></form></span>
+        {% endfor %}
       </td>
+      <td>{{ '是' if ws | selectattr('enabled') | list else '否' }}</td>
     </tr>
     {% endfor %}
   </table>
