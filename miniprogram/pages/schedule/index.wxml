@@ -45,13 +45,13 @@
           <view class="dlg-time-divider"></view>
           <view class="dlg-time-body">
             <block wx:for="{{tg.typeGroups}}" wx:for-item="tgr" wx:for-index="gi" wx:key="tkey">
-            <!-- 不同艇型之间：通栏长线 -->
+            <!-- 不同艇型之间：通栏细线 -->
             <view wx:if="{{gi > 0}}" class="dlg-div dlg-div-type"></view>
             <view class="dlg-tg">
               <text class="dlg-boat-type">{{tgr.header}}</text>
               <view class="dlg-tg-boats">
                 <block wx:for="{{tgr.boats}}" wx:for-item="b" wx:for-index="j" wx:key="key">
-                <!-- 同艇型的艇之间：从名字列起的短线 -->
+                <!-- 同艇型的艇之间：通栏细线 -->
                 <view wx:if="{{j > 0}}" class="dlg-div dlg-div-boat"></view>
                 <view class="dlg-boat {{dlgSel.type === 'boat' && dlgSel.ti === ti && dlgSel.bi === b.bi ? 'dlg-boat-sel' : ''}}"
                       data-ti="{{ti}}" data-bi="{{b.bi}}" bindtap="onBoatTap">

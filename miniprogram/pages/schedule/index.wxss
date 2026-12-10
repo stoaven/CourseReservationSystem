@@ -255,7 +255,7 @@
 .dlg-boat:last-child {
   margin-bottom: 0;
 }
-/* 艇间分隔线：不同艇型之间通栏；同艇型的艇之间从名字列起（缩进） */
+/* 艇间分隔线：均为通栏细线（上下留白因相邻行的外边距不同而略有差别） */
 .dlg-div {
   height: 1rpx;
   background: #e3e9ee;
@@ -264,7 +264,7 @@
   margin: 12rpx 0 4rpx;
 }
 .dlg-div-boat {
-  margin: 0 12rpx 4rpx 76rpx;
+  margin: 0 0 4rpx;
 }
 /* 选中态：将被带入约课流程的艇分组（仅变底色，尺寸不变） */
 .dlg-boat-sel {
