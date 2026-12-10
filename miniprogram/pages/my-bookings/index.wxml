@@ -17,8 +17,8 @@
             <text wx:if="{{!b.can_cancel && b.status !== 'booked'}}" class="status-pill {{b.status}}">{{b.status_text}}</text>
           </view>
           <view class="bk-meta-row">
-            <!-- 信息行：艇型名（深色）· 位置 · 艇长（灰色） -->
-            <view class="bk-meta"><text class="bk-type">{{b.boat_type_name}}</text><text wx:if="{{b.seat_no}}" class="muted"> · {{b.seat_label}}</text><text wx:if="{{b.is_captain}}" class="muted"> · 艇长</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
+            <!-- 信息行：只显示艇型名（深色）；代约时附代约人 -->
+            <view class="bk-meta"><text class="bk-type">{{b.boat_type_name}}</text><text wx:if="{{b.is_proxy}}" class="muted"> (代{{b.booked_by_name}})</text></view>
           </view>
         </view>
       </view>
