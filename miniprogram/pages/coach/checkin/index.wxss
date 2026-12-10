@@ -46,26 +46,27 @@
   background: #f4f8fa;
 }
 
-/* 到/缺按钮按压态：淡湖蓝底（未选中态下明显；已选中实底色时几乎不可见属预期） */
+/* 到/缺按钮按压态：未选中=淡湖蓝底；已选中=同色系底色加深一档 */
 .mini-hover {
   background: #eaf3f8;
 }
 .mini.ok.on.mini-hover {
-  background: #27904f;
+  background: #f2ccc9;
 }
 .mini.no.on.mini-hover {
-  background: #a93328;
+  background: #c2dfce;
 }
 
+/* 选中态：浅底 + 同色系文字与描边——「到」淡红，「缺」淡绿 */
 .mini.ok.on {
-  background: #2e9e5b;
-  border-color: #2e9e5b;
-  color: #fff;
+  background: #fdecec;
+  border-color: #e8ada8;
+  color: #c0392b;
 }
 .mini.no.on {
-  background: #c0392b;
-  border-color: #c0392b;
-  color: #fff;
+  background: #e6f5ec;
+  border-color: #a0cab2;
+  color: #1f7a45;
 }
 
 /* ── 签到失败弹窗（与预约确认/失败弹窗同一家族，宽高一致） ── */
