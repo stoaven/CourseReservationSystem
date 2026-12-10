@@ -56,7 +56,7 @@
                 <view class="dlg-boat {{dlgSel.type === 'boat' && dlgSel.ti === ti && dlgSel.bi === b.bi ? 'dlg-boat-sel' : ''}}"
                       data-ti="{{ti}}" data-bi="{{b.bi}}" bindtap="onBoatTap">
                   <view class="mate-names">
-                    <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.text === '我' || n.text.indexOf('*我') === 0 ? 'mate-self' : ''}}">{{n.text}}</text>
+                    <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.text === '我' || n.text === '我*' ? 'mate-self' : ''}}">{{n.text}}</text>
                   </view>
                 </view>
                 </block>
