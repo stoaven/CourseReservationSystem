@@ -146,6 +146,7 @@ Page({
             key: 'b' + g.boat_id,   // 列表键用艇 id：同时段同型艇的 header 相同，不能用 header 作键
             header: boatHeader,
             names: names,
+            boatId: g.boat_id,
             // 选中后「去约课」带入：日期/时段/艇型/艇号/形式
             prefill: {
               date: cell.date,
@@ -154,6 +155,14 @@ Page({
               boat_code: g.boat_code,
               nature: g.kind_text === '私教课' ? 'private' : 'free'
             }
+          });
+        });
+        // 同时段内按艇型归并：同艇型的艇排在一起，艇型码只在首条艇显示（sameType 标记）
+        tgroups.forEach((tg) => {
+          tg.boats.sort((a, b) =>
+            a.header < b.header ? -1 : (a.header > b.header ? 1 : a.boatId - b.boatId));
+          tg.boats.forEach((b, i) => {
+            b.sameType = i > 0 && tg.boats[i - 1].header === b.header;
           });
         });
         this.setData({ dlgTimeGroups: tgroups });

@@ -229,19 +229,38 @@
   flex: 1;
   min-width: 0;
 }
+/* 时段内逐艇：左列艇型码（同艇型只在首条艇显示），右列名字 */
 .dlg-boat {
+  display: flex;
+  align-items: flex-start;
   margin-bottom: 12rpx;
   /* 常驻内边距：点选只变色不改变行高，避免膨胀收缩 */
   padding: 8rpx 12rpx;
+  line-height: 40rpx;   /* 艇型码与名字统一行高，首行对齐 */
   transition: background-color 60ms ease-out;
 }
 .dlg-boat:last-child {
   margin-bottom: 0;
 }
-.dlg-boat-header {
+.dlg-boat-type {
+  flex-shrink: 0;
+  width: 64rpx;
   font-size: 26rpx;
   color: #5a6b7d;
+}
+.dlg-boat-body {
+  flex: 1;
+  min-width: 0;
+}
+/* 艇间分隔线：不同艇型之间通栏；同艇型的艇之间从名字列起（缩进） */
+.dlg-div {
+  height: 1rpx;
+  background: #e3e9ee;
   margin-bottom: 4rpx;
+}
+.dlg-div-boat {
+  margin-left: 76rpx;
+  margin-right: 12rpx;
 }
 /* 选中态：将被带入约课流程的艇分组（仅变底色，尺寸不变） */
 .dlg-boat-sel {
