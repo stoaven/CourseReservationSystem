@@ -23,8 +23,9 @@
           class="cal-cell {{item.inMonth ? '' : 'cal-out'}} {{item.isToday ? 'cal-today' : ''}} {{item.selected ? 'cal-sel' : ''}}"
           data-index="{{index}}" bindtap="onDayTap">
       <view class="cal-day">{{item.day || ''}}</view>
-      <view wx:if="{{item.day && item.amPeople > 0}}" class="cal-pill cal-am">{{item.amPeople}}人{{item.amBoats}}艇</view>
-      <view wx:if="{{item.day && item.pmPeople > 0}}" class="cal-pill cal-pm">{{item.pmPeople}}人{{item.pmBoats}}艇</view>
+      <!-- 当日摘要：人数 / 艇数（如 5 / 5） -->
+      <view wx:if="{{item.day && item.amPeople > 0}}" class="cal-pill cal-am">{{item.amPeople}} / {{item.amBoats}}</view>
+      <view wx:if="{{item.day && item.pmPeople > 0}}" class="cal-pill cal-pm">{{item.pmPeople}} / {{item.pmBoats}}</view>
     </view>
   </view>
 
