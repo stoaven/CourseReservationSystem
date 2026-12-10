@@ -189,13 +189,15 @@ Page({
     return this._editMode ? this._editTask : null;
   },
 
-  /** 约课流程是否进行中（非编辑模式且已越过第一步）：切 tab 拦截用 */
+  /** 约课流程是否进行中（非编辑模式且已越过第一步）：切 tab 时据此决定是否清空 */
   bookingFlowActive() {
     return !this._editMode && this.data.step > 0;
   },
 
-  /** 中断本次约课：回到第一步并清空已选（切 tab 确认后调用） */
+  /** 中断本次约课：回到第一步并清空已选（切 tab 离开时调用） */
   resetBookingFlow() {
+    // 流程序号 +1：发起中的提交请求回来时发现序号变了，就知道流程已被清空
+    this._flowSeq = (this._flowSeq || 0) + 1;
     this._prefill = null;
     this._pendingCoachSeat = null;
     this._coachIsSelf = false;
@@ -1447,13 +1449,24 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     this.doSubmit(payload);
   },
 
+  /** 提交请求已结束：tab 栏若还挂着「提交中离开」提示，关掉它（提示的原因已不存在） */
+  _closeLeavePrompt() {
+    const bar = typeof this.getTabBar === 'function' ? this.getTabBar() : null;
+    if (bar && bar.data && bar.data.modifyShow) {
+      bar.setData({ modifyShow: false });
+    }
+  },
+
   /** 第二步：落库（含「约完不可取消」的二次确认） */
   doSubmit(payload) {
     this.setData({ submitting: true });
+    // 发起提交时的流程序号：回调里发现变了 = 提交期间用户确认离开、流程已被清空
+    const seq = this._flowSeq;
     if (this._editMode) {
       api
         .modifyBooking(this.editTask().id, payload)
         .then(() => {
+          this._closeLeavePrompt();
           // 修改成功：不弹提示窗，退出编辑态后直接回到我的约课
           this._prefill = null;   // 流程结束：清课表预选
           this.setData({ submitting: false });
@@ -1461,7 +1474,13 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
           wx.navigateTo({ url: '/pages/my-bookings/index' });
         })
         .catch((e) => {
+          this._closeLeavePrompt();
           this.setData({ submitting: false });
+          if (seq !== this._flowSeq) {
+            // 流程已被清空：不把页面送回座位步骤，只提示结果
+            wx.showToast({ title: (e && e.message) || '修改未成功', icon: 'none' });
+            return;
+          }
           if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
             this.fetchSeatMap();
             this.setData({ step: 3, confirmShow: false });
@@ -1478,6 +1497,7 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
     api
       .submitBooking(payload)
       .then((data) => {
+        this._closeLeavePrompt();
         if (data.requires_confirm) {
           this.setData({ requireConfirm: true });
           wx.showModal({
@@ -1502,7 +1522,13 @@ if (isPrivate && coach) { rows2.push({ label: '教练', value: coach.name }); }
         wx.navigateTo({ url: '/pages/my-bookings/index' });
       })
       .catch((e) => {
+        this._closeLeavePrompt();
         this.setData({ submitting: false });
+        if (seq !== this._flowSeq) {
+          // 流程已被清空：不把页面送回座位步骤，只提示结果
+          wx.showToast({ title: (e && e.message) || '预约未成功', icon: 'none' });
+          return;
+        }
         if (e && e.message && e.message.indexOf('该座位刚被预约') >= 0) {
           this.fetchSeatMap();
           this.setData({ step: 3, confirmShow: false });
