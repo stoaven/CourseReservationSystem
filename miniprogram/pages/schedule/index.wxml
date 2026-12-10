@@ -44,16 +44,22 @@
           </view>
           <view class="dlg-time-divider"></view>
           <view class="dlg-time-body">
-            <block wx:for="{{tg.boats}}" wx:for-item="b" wx:for-index="bi" wx:key="key">
-            <!-- 艇间分隔线：不同艇型之间通栏长线，同艇型的艇之间缩进短线 -->
-            <view wx:if="{{bi > 0}}" class="dlg-div {{b.sameType ? 'dlg-div-boat' : 'dlg-div-type'}}"></view>
-            <view class="dlg-boat {{dlgSel.type === 'boat' && dlgSel.ti === ti && dlgSel.bi === bi ? 'dlg-boat-sel' : ''}}"
-                  data-ti="{{ti}}" data-bi="{{bi}}" bindtap="onBoatTap">
-              <text class="dlg-boat-type">{{b.sameType ? '' : b.header}}</text>
-              <view class="dlg-boat-body">
-                <view class="mate-names">
-                  <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.text === '我' || n.text.indexOf('*我') === 0 ? 'mate-self' : ''}}">{{n.text}}</text>
+            <block wx:for="{{tg.typeGroups}}" wx:for-item="tgr" wx:for-index="gi" wx:key="tkey">
+            <!-- 不同艇型之间：通栏长线 -->
+            <view wx:if="{{gi > 0}}" class="dlg-div dlg-div-type"></view>
+            <view class="dlg-tg">
+              <text class="dlg-boat-type">{{tgr.header}}</text>
+              <view class="dlg-tg-boats">
+                <block wx:for="{{tgr.boats}}" wx:for-item="b" wx:for-index="j" wx:key="key">
+                <!-- 同艇型的艇之间：从名字列起的短线 -->
+                <view wx:if="{{j > 0}}" class="dlg-div dlg-div-boat"></view>
+                <view class="dlg-boat {{dlgSel.type === 'boat' && dlgSel.ti === ti && dlgSel.bi === b.bi ? 'dlg-boat-sel' : ''}}"
+                      data-ti="{{ti}}" data-bi="{{b.bi}}" bindtap="onBoatTap">
+                  <view class="mate-names">
+                    <text wx:for="{{b.names}}" wx:for-item="n" wx:key="text" class="mate-name {{n.text === '我' || n.text.indexOf('*我') === 0 ? 'mate-self' : ''}}">{{n.text}}</text>
+                  </view>
                 </view>
+                </block>
               </view>
             </view>
             </block>

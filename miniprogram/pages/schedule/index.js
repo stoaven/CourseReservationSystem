@@ -157,13 +157,22 @@ Page({
             }
           });
         });
-        // 同时段内按艇型归并：同艇型的艇排在一起，艇型码只在首条艇显示（sameType 标记）
+        // 同时段内按艇型归并：同艇型的艇排成一个艇型组（艇型码整组只显示一次，
+        // 并在组的高度内垂直居中）；bi 为该艇在时段内的序号，点选/带入约课按它取数
         tgroups.forEach((tg) => {
           tg.boats.sort((a, b) =>
             a.header < b.header ? -1 : (a.header > b.header ? 1 : a.boatId - b.boatId));
+          var typeGroups = [];
           tg.boats.forEach((b, i) => {
-            b.sameType = i > 0 && tg.boats[i - 1].header === b.header;
+            b.bi = i;
+            var last = typeGroups[typeGroups.length - 1];
+            if (!last || last.header !== b.header) {
+              last = { tkey: b.key, header: b.header, boats: [] };
+              typeGroups.push(last);
+            }
+            last.boats.push(b);
           });
+          tg.typeGroups = typeGroups;
         });
         this.setData({ dlgTimeGroups: tgroups });
       })
