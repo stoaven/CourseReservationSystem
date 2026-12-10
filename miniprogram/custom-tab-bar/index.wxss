@@ -45,6 +45,7 @@
   align-items: center;
   justify-content: center;
   padding-bottom: 120rpx;   /* 整体上移 60px */
+  padding: 0 48rpx;
 }
 .modify-card {
   width: 620rpx;

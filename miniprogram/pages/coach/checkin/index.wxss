@@ -23,11 +23,11 @@
 }
 .who {
   flex: 1;
-  font-size: 27rpx;
+  font-size: 28rpx;
   color: #1f2d3d;
 }
 .small {
-  font-size: 22rpx;
+  font-size: 24rpx;
   margin-left: 8rpx;
 }
 /* 状态按钮（原「到/缺」按钮处，胶囊形）。沿用应用的状态语言「浅底 + 同色系文字」：

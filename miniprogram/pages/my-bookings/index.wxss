@@ -161,7 +161,7 @@
   justify-content: space-between;
   margin-top: 10rpx;
 }
-.bk-meta { font-size: 24rpx; color: #8a949c; }
+.bk-meta { font-size: 26rpx; color: #8a949c; }
 .bk-type { color: #1f2d3d; }   /* 信息行里的艇型名用深色 */
 
 /* ── 同时段伙伴列表 ── */
