@@ -26,7 +26,7 @@ def schedule_daily(
     """某日的全部预约（课表，对所有登录用户可见）。
 
     groups 为按（时段×艇）分组的成品展示视图：名字按查看者上下文渲染
-    （自己=我、自己兼艇长=我*、他人=昵称、他人兼艇长=昵称*、按位次降序），
+    （自己=我、他人=昵称、艇长排首位、其余按位次降序），
     私教组组头带教练名，教练上船时进名单，跟船不进。
     """
     slots = scheduling_service.list_slots(db, date)
@@ -89,17 +89,20 @@ def schedule_daily(
                     nickname = mm.nickname or mm.name
                     who = nickname
             is_cap = bool(cap is not None and cap.id == b.id)
+            # 艇长不加任何标记，靠排在首位来表达（is_captain 仅供排序）
             if b.actual_user_id == member.id:
-                text = "我*" if is_cap else "我"
+                text = "我"
             else:
-                text = (nickname + "*") if is_cap else nickname
-            g["names"].append({"text": text, "seat_no": b.seat_no})
+                text = nickname
+            g["names"].append(
+                {"text": text, "seat_no": b.seat_no, "is_captain": is_cap}
+            )
             if b.actual_user_id is not None:
                 g["member_ids"].add(b.actual_user_id)
             view = dict(_booking_view(db, b, slot))
             view["seat_no"] = b.seat_no
             g["members"].append(view)
-        # 私教组教练上船（位号为座位编号）时进名单；全组按位次从大到小展示
+        # 私教组教练上船（位号为座位编号）时进名单；艇长排首位，其余按位次从大到小展示
         for g in by_boat.values():
             if (
                 g["kind_text"] == "私教课"
@@ -108,7 +111,12 @@ def schedule_daily(
                 and g["coach_id"] not in g["member_ids"]
             ):
                 g["names"].append({"text": g["coach_name"], "seat_no": g["coach_position"]})
-            g["names"].sort(key=lambda n: -(int(n["seat_no"]) if n["seat_no"] else 0))
+            g["names"].sort(
+                key=lambda n: (
+                    not n.get("is_captain"),   # 艇长在前
+                    -(int(n["seat_no"]) if n["seat_no"] else 0),   # 其余位次降序
+                )
+            )
             groups.append(g)
     return ok(
         {
