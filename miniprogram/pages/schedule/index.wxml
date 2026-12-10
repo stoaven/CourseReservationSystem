@@ -44,7 +44,7 @@
           </view>
           <view class="dlg-time-divider"></view>
           <view class="dlg-time-body">
-            <view wx:for="{{tg.boats}}" wx:for-item="b" wx:for-index="bi" wx:key="header"
+            <view wx:for="{{tg.boats}}" wx:for-item="b" wx:for-index="bi" wx:key="key"
                   class="dlg-boat {{dlgSel.type === 'boat' && dlgSel.ti === ti && dlgSel.bi === bi ? 'dlg-boat-sel' : ''}}"
                   data-ti="{{ti}}" data-bi="{{bi}}" bindtap="onBoatTap">
               <view class="dlg-boat-header">{{b.header}}</view>

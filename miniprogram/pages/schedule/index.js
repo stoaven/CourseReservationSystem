@@ -125,7 +125,7 @@ Page({
         const map = {};
         var halfSeen = { am: false, pm: false };
         (data.groups || []).forEach((g) => {
-          var boatHeader = (g.kind_text || '-') + ' · ' + (g.boat_type_code || '-');
+          var boatHeader = g.boat_type_code || '-';   // 副行只显示艇型码（不展示训练形式）
           // 课表弹窗只展示名字（含我*/昵称*），不带座位编号
           const names = (g.names || []).map((n) => ({ text: n.text }));
           var parts = (g.slot_text || '-').split('-');
@@ -143,6 +143,7 @@ Page({
             tgroups.push({ start: parts[0] || '', end: parts[1] || '', halfLabel: halfLabel, slotId: g.slot_id, boats: [] });
           }
           tgroups[map[t]].boats.push({
+            key: 'b' + g.boat_id,   // 列表键用艇 id：同时段同型艇的 header 相同，不能用 header 作键
             header: boatHeader,
             names: names,
             // 选中后「去约课」带入：日期/时段/艇型/艇号/形式
