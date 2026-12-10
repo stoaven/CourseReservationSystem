@@ -160,13 +160,13 @@ Page({
 
   noop() {},
 
+  /** 点名：成功后静默刷新名单，按钮选中态即反馈（不弹成功提示）；失败弹原因 */
   mark(e) {
     const { id, status } = e.currentTarget.dataset;
     api
       .coachMark(id, status)
       .then(() => {
         this.refreshDay();
-        this.showDlg('操作成功', status === 'attended' ? '已签到' : '已记缺勤');
       })
       .catch((err) => {
         this.showDlg('无法签到', (err && err.message) || '请稍后重试');
