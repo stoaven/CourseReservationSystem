@@ -40,13 +40,18 @@ Component({
         const active =
           wasEdit ||
           (typeof cur.bookingFlowActive === 'function' && cur.bookingFlowActive());
-        if (active && cur.data.submitting) {
-          // 提交请求进行中：弹提示等用户决定——确认（先清状态再切换）/ 取消（留在本页）
+        // 提交阶段：确认弹窗（预约信息/修改预约）已打开，或请求正在提交中。
+        // 弹提示等用户决定——确认（先清状态再切换）/ 取消（留在弹窗，可继续提交）
+        if (active && (cur.data.confirmShow || cur.data.submitting)) {
           this.setData({
             modifyShow: true, modifyTarget: path, modifyIndex: index,
             modifyText: wasEdit
-              ? '修改正在提交中，切换 tab 会离开本页'
-              : '预约正在提交中，切换 tab 会离开本页',
+              ? (cur.data.submitting
+                ? '修改正在提交中，切换 tab 会离开本页'
+                : '修改内容尚未提交，切换 tab 会离开本页')
+              : (cur.data.submitting
+                ? '预约正在提交中，切换 tab 会离开本页'
+                : '预约信息尚未提交，切换 tab 会离开本页'),
             modifyNoText: '取消', modifyYesText: '确认'
           });
           return;
@@ -73,7 +78,7 @@ Component({
       this.setData({ permitShow: false });
     },
 
-    /** 提交中选择留在本页：关闭提示，提交继续 */
+    /** 提交阶段选择留下：关闭提示，确认弹窗/提交保持原样 */
     tapModifyNo() {
       this.setData({ modifyShow: false });
     },
