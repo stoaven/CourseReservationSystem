@@ -7,8 +7,8 @@
   font-size: 24rpx;
   margin-left: 8rpx;
 }
-/* 状态按钮（原「到/缺」按钮处，胶囊形）。沿用应用的状态语言「浅底 + 同色系文字」：
-   未点名=浅灰底 #f0f2f4 + 灰字「签」、不显示描边，到=淡绿底 +「到」，缺=淡红底 +「缺」 */
+/* 状态按钮（原「到/缺」按钮处，胶囊形）。沿用应用的状态语言「浅底 + 同色系文字与描边」：
+   未点名=浅灰底 #f0f2f4 + 灰字「签」+ 灰描边，到=淡绿底 +「到」+ 绿描边，缺=淡红底 +「缺」+ 红描边 */
 .dot-hit {
   /* 可点区域向左扩 28rpx、上下各扩 14rpx；上下用负外边距抵消，行高不变 */
   margin: -14rpx 0 -14rpx 24rpx;
@@ -19,7 +19,7 @@
   height: 40rpx;
   box-sizing: border-box;
   border-radius: 999rpx;
-  border: 3rpx solid transparent;   /* 未点名不显示描边；保留宽度，「到/缺」的描边和整体尺寸才不变 */
+  border: 3rpx solid #646f7b;      /* 描边与文字同色（三种状态一致），宽度统一 3rpx */
   background: #f0f2f4;
   color: #646f7b;                   /* 「签」字：在 #f0f2f4 上 4.6:1，同缺勤徽章的搭配 */
   display: flex;
