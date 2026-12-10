@@ -6,7 +6,8 @@ Page({
     dateIndex: 0,
     list: [],
     selected: [],
-    loading: true
+    loading: true,
+    isCoach: false   // 批量取消/勾选/进入点名仅教练可见（入口对所有会员开放）
   },
 
   onLoad() {
@@ -22,6 +23,10 @@ Page({
     }
     this.setData({ dates });
     this.fetchList();
+    api
+      .me()
+      .then((data) => this.setData({ isCoach: !!data.is_coach }))
+      .catch(() => {});
   },
 
   onDateChange(e) {
