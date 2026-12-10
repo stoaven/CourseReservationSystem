@@ -80,7 +80,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 27 / `.label` 25 / `.status-badge` 22 |
 | auth/login 登录 | `.input` 30 / `.err-title` 30 / `.label` 26 / `.form-grid`（表单）27 / 24 |
 | coach/daily 每日预约 | `.slot-time` 32 / `.bname` 29 / `.bk-line` 26 / `.bmeta`、`.status`、`.slot-count` 24 / `.chk` 20 |
-| coach/checkin 点名 | `.boat-code` 34 / `.who` 27 / `.adj-item` 29 / `.mini` 24 / `.small` 22 |
+| coach/checkin 点名 | `.boat-code` 34 / `.who` 27 / `.adj-item` 29 / `.small` 22 |
 | coach/bookings 私教详情 | `.bk-date` 30 / `.bk-line` 26 / `.group-title` 26 / `.status-pill` 22 |
 | coach/availability 可约时段 | `.time` 28 / `.state` 24 |
 

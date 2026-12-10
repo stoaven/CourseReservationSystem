@@ -30,43 +30,27 @@
   font-size: 22rpx;
   margin-left: 8rpx;
 }
-.acts {
-  display: flex;
+/* 状态圆圈（原「到/缺」按钮处）：深灰=未点名，浅绿=到，淡红=缺 */
+.dot-hit {
+  /* 可点区域向左扩 40rpx、上下各扩 16rpx；上下用负外边距抵消，行高不变 */
+  margin: -16rpx 0 -16rpx 24rpx;
+  padding: 16rpx 0 16rpx 40rpx;
 }
-.mini {
-  margin-left: 12rpx;
-  padding: 8rpx 20rpx;
-  border-radius: 999rpx;
-  font-size: 24rpx;
-  border: 2rpx solid #cfd8de;
-  color: #5a6b7d;
+.dot {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: #5b6670;
+  transition: background-color 0.15s, transform 0.12s;
 }
+.dot-hover .dot {
+  transform: scale(0.85);
+}
+.dot-ok { background: #8fd8a8; }
+.dot-no { background: #f3aaa1; }
 /* 课次卡按压反馈：淡湖蓝底（触碰卡内任意位置即响应） */
 .bk-hover {
   background: #f4f8fa;
-}
-
-/* 到/缺按钮按压态：未选中=淡湖蓝底；已选中=同色系底色加深一档 */
-.mini-hover {
-  background: #eaf3f8;
-}
-.mini.ok.on.mini-hover {
-  background: #f2ccc9;
-}
-.mini.no.on.mini-hover {
-  background: #c2dfce;
-}
-
-/* 选中态：浅底 + 同色系文字与描边——「到」淡红，「缺」淡绿 */
-.mini.ok.on {
-  background: #fdecec;
-  border-color: #e8ada8;
-  color: #c0392b;
-}
-.mini.no.on {
-  background: #e6f5ec;
-  border-color: #a0cab2;
-  color: #1f7a45;
 }
 
 /* ── 签到失败弹窗（与预约确认/失败弹窗同一家族，宽高一致） ── */
