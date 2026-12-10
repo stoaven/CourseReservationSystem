@@ -90,17 +90,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | 页面 | 关键类 → 字号 |
 |---|---|
-| board 公告板 | `.ann-title` 32 / `.alert-title` 32 / `.ann-body`、`.safety-body` 28 / `.ann-foot` 24 |
-| booking 约课 | `.hero-date` 40 / `.hero-time` 28 / `.confirm-value` 28 / `.confirm-label` 26 / `.confirm-title` 32 / `.type-label` 30 / `.step-label` 24 / `.label` 26 |
-| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 26 / `.date-chip` 26 / `.group-title` 32 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 / `.mate-label` 26 / `.mate-value` 28 |
-| profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 28 / `.info-label` 26 / `.day-chip` 26 / `.session-sub` 24 / `.t-end` 24 / `.label` 25 / `.status-badge` 24 |
+| board 公告板 | `.ann-title` 32 / `.alert-title` 32 / `.ann-body`、`.alert-body`、`.safety-body` 28 / `.pin-chip` 24 / `.ann-foot` 24 |
+| booking 预约 | `.hero-date` 40 / `.confirm-title` 32 / `.type-label` 30 / `.hero-time` 28 / `.confirm-value` 28 / `.confirm-label` 26 / `.label` 26 / `.step-label` 24 / `.confirm-tip` 24 |
+| my-bookings 我的预约 | `.group-title` 32 / `.bk-time` 30 / `.date-chip` 26 / `.bk-meta` 26 / `.mate-label` 26 / `.mate-value` 28 / `.status-pill` 24 / `.group-count` 24 / `.cfm-btn` 30 |
+| messages 消息 | `.msg-title` 30 / `.msg-body` 28 / `.link` 26 / `.swipe-btn` 26 |
+| schedule 课表 | `.cal-month` 32 / `.cal-day` 28 / `.dlg-time-start` 28 / `.dlg-boat-type` 26 / `.cal-pill`、`.cal-week-cell`、`.cal-legend-item`、`.dlg-half` 24 |
+| profile 我的 | `.nickname` 36 / `.drawer-row` 30 / `.t-start` 30 / `.session-main` 28 / `.info-value` 28 / `.info-label` 26 / `.day-chip` 26 / `.head-id`、`.session-sub`、`.t-end`、`.status-badge` 24 |
+| profile/edit 编辑资料 | `.section` 30 / `.input` 30 / `.save-btn` 30 / `.label` 26 / `.avatar-chip` 24 |
 | auth/login 登录 | `.input` 30 / `.err-title` 32 / `.label` 26 / `.form-grid`（表单）30 / 26 |
-| coach/daily 每日预约 | `.slot-time` 32 / `.bname` 29 / `.bk-line` 26 / `.bmeta`、`.status`、`.slot-count` 24 / `.chk` 20 |
-| coach/checkin 点名 | `.boat-code` 34 / `.who` 28 / `.adj-item` 29 / `.small` 24 / `.bk-meta` 26 / `.time-chip` 26 / `.field-label` 26 |
-| coach/bookings 私教详情 | `.group-title` 32 / `.status-pill` 24 / `.bk-meta` 26 / `.date-chip` 26 / `.mate-label` 26 / `.mate-value` 28 |
+| coach/checkin 点名 | `.err-title` 32 / `.field-value` 30 / `.who` 28 / `.time-chip` 26 / `.field-label` 26 / `.bk-meta` 26 / `.dot`（到/缺胶囊）、`.small` 24 |
+| coach/bookings 私教预约 | `.group-title` 32 / `.bk-time` 30 / `.date-chip` 26 / `.bk-meta` 26 / `.mate-label` 26 / `.mate-value` 28 / `.status-pill` 24 |
 | coach/availability 可约时段 | `.time` 28 / `.state` 24 |
+| coach/daily 每日预约 | `.bk-date` 28 / `.bk-line` 26 / `.status` 24（该页目前没有入口） |
 
-改字号前先 `grep "font-size" <页面>.wxss` 确认同名类是否有重复定义（后者覆盖前者）。
+改字号前先 `grep "font-size" <页面>.wxss` 确认同名类是否有重复定义（后者覆盖前者）。页面样式里只留模板实际用到的类；排查没用到的规则时注意：由数据绑定加上的修饰类（如 `class="status-pill {{b.status}}"` 里的 `attended`）在本页源码里搜不到字面量，但它在用。
 
 ## 管理后台 SSR
 

@@ -44,12 +44,6 @@
   margin-top: 10rpx;
 }
 .bk-meta { font-size: 26rpx; color: #646f7b; }
-.cancel-link {
-  font-size: 24rpx;
-  color: #c0392b;
-  padding: 8rpx 4rpx;
-  flex-shrink: 0;
-}
 .status-pill {
   display: inline-block;
   font-size: 24rpx;
@@ -117,23 +111,6 @@
 }
 
 /* ── 同场伙伴弹窗（家族样式） ── */
-.err-sub {
-  text-align: center;
-  font-size: 26rpx;
-  color: #646f7b;
-  margin: -8rpx 0 18rpx;
-}
-.mates-list { max-height: 44vh; }
-.mates-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20rpx 8rpx;
-  border-bottom: 2rpx solid #f2f5f7;
-}
-.mates-item:last-child { border-bottom: 0; }
-.mates-name { font-size: 26rpx; color: #0f3d5c; font-weight: 600; }
-.mates-meta { font-size: 26rpx; color: #646f7b; }
 .mates-empty { text-align: center; color: #646f7b; font-size: 26rpx; padding: 30rpx 0 26rpx; }
 .err-btn {
   line-height: 84rpx;
@@ -144,32 +121,6 @@
   font-size: 30rpx;
   font-weight: 600;
   margin-top: 20rpx;
-}
-
-/* ── 同场伙伴：按艇分组 ── */
-.mate-group {
-  border-bottom: 1rpx solid #eef1f3;
-  padding: 12rpx 4rpx;
-}
-.mate-group:last-child {
-  border-bottom: 0;
-}
-.mate-group-header {
-  margin-bottom: 6rpx;
-}
-.mate-header-name {
-  font-size: 24rpx;
-  color: #5a6b7d;
-  font-weight: 600;
-}
-.mate-names {
-  display: flex;
-  flex-wrap: wrap;
-}
-.mate-name {
-  margin-right: 20rpx;
-  font-size: 28rpx;
-  color: #1f2d3d;
 }
 
 /* ── 同船伙伴：教练/船员 行样式（参考预约信息弹窗） ── */

@@ -20,14 +20,6 @@
   justify-content: space-between;
   margin-bottom: 12rpx;
 }
-.bk-line {
-  font-size: 26rpx;
-  color: #33475b;
-  margin-top: 8rpx;
-}
-.bk-foot {
-  margin-top: 20rpx;
-}
 
 /* ── 状态徽章：淡蓝=已预约 / 淡绿=已签到 / 淡红=已取消 ── */
 .status-pill {
@@ -123,20 +115,6 @@
   font-variant-numeric: tabular-nums;
 }
 .bk-head { align-items: center; }
-.cancel-link {
-  font-size: 24rpx;
-  color: #0f3d5c;
-  padding: 8rpx 4rpx;
-  flex-shrink: 0;
-}
-/* 已过修改/取消截止：占位提示（不显示按钮时说明原因），弱化灰 */
-.lock-hint {
-  font-size: 24rpx;
-  color: #9aa7b2;
-  padding: 8rpx 4rpx;
-  flex-shrink: 0;
-}
-
 /* ── 组内按日期分块 ── */
 .date-chip {
   display: inline-block;
@@ -165,17 +143,6 @@
 .bk-type { color: #1f2d3d; }   /* 信息行里的艇型名用深色 */
 
 /* ── 同时段伙伴列表 ── */
-.mates-list { max-height: 44vh; }
-.mates-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20rpx 8rpx;
-  border-bottom: 2rpx solid #f2f5f7;
-}
-.mates-item:last-child { border-bottom: 0; }
-.mates-name { font-size: 26rpx; color: #0f3d5c; font-weight: 600; }
-.mates-meta { font-size: 26rpx; color: #646f7b; }
 .mates-empty { text-align: center; color: #646f7b; font-size: 26rpx; padding: 30rpx 0 26rpx; }
 
 /* ── 同场伙伴弹窗补全 ── */
@@ -194,14 +161,6 @@
   font-size: 26rpx;
   color: #646f7b;
   margin: -8rpx 0 18rpx;
-}
-
-/* ── 取消预约（红字，替代已预约状态胶囊） ── */
-.pill-cancel {
-  font-size: 24rpx;
-  color: #c0392b;
-  padding: 8rpx 4rpx;
-  flex-shrink: 0;
 }
 
 /* ── 艇长勾选取消弹窗：船员名单 ── */
@@ -255,40 +214,10 @@
 }
 
 /* ── 同场伙伴：按艇分组 ── */
-.mate-group {
-  border-bottom: 1rpx solid #eef1f3;
-  padding: 12rpx 4rpx;
-}
-.mate-group:last-child {
-  border-bottom: 0;
-}
-.mate-group-header {
-  margin-bottom: 6rpx;
-}
-.mate-header-name {
-  font-size: 24rpx;
-  color: #5a6b7d;
-  font-weight: 600;
-}
-.mate-line {
-  font-size: 28rpx;
-  color: #1f2d3d;
-  padding: 4rpx 0;
-}
 
 /* 同场伙伴：名字间距与艇长加粗 */
-.mate-name {
-  margin-right: 20rpx;
-}
-.mate-name-bold {
-  font-weight: 600;
-}
 
 /* 同场伙伴：名字流式排布，放不下自然换行 */
-.mate-names {
-  display: flex;
-  flex-wrap: wrap;
-}
 
 /* ── 左滑抽屉：取消/修改按钮藏于卡片右侧 ── */
 .swipe-cell {
