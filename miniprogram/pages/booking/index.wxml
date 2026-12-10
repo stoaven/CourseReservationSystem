@@ -95,6 +95,8 @@
   </view>
 
   <view class="actions">
+    <!-- 选择时段 / 选择艇型 / 选择艇号 / 训练形式 四步显示「下一步」；未选时提示 -->
+    <view wx:if="{{steps[step] === '选择时段' || steps[step] === '选择艇型' || steps[step] === '选择艇号' || steps[step] === '训练形式'}}" class="primary-btn next-btn" bindtap="next">下一步</view>
     <view wx:if="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '确定')}}</view>
   </view>
 

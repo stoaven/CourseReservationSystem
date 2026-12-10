@@ -520,3 +520,7 @@
 .primary-btn {
   background: #c0392b;
 }
+/* 四个选择步骤的「下一步」：沿用全局深蓝主色，红色只留给最后的「确定/修改预约」 */
+.next-btn {
+  background: #0f3d5c;
+}
