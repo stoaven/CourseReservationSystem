@@ -30,7 +30,8 @@
   font-size: 22rpx;
   margin-left: 8rpx;
 }
-/* 状态圆圈（原「到/缺」按钮处）：深灰=未点名，浅绿=到，淡红=缺 */
+/* 状态圈（原「到/缺」按钮处）。沿用应用的状态语言「浅底 + 同色系」：
+   未点名=空心深灰环，到=淡绿底 + 绿环 + 勾，缺=淡红底 + 红环 + 叉 */
 .dot-hit {
   /* 可点区域向左扩 40rpx、上下各扩 16rpx；上下用负外边距抵消，行高不变 */
   margin: -16rpx 0 -16rpx 24rpx;
@@ -39,15 +40,43 @@
 .dot {
   width: 44rpx;
   height: 44rpx;
+  box-sizing: border-box;
   border-radius: 50%;
-  background: #5b6670;
-  transition: background-color 0.15s, transform 0.12s;
+  border: 3rpx solid #5a6b7d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
+.dot-ok {
+  background: #e6f5ec;
+  border-color: #2e9e5b;
+}
+.dot-no {
+  background: #fdecec;
+  border-color: #c0392b;
+}
+/* 勾 / 叉：点击变色时轻微放大落定（只跟点击走；列表初次加载、切换日期时不播） */
+.dot-glyph {
+  font-size: 24rpx;
+  line-height: 1;
+  font-weight: 700;
+}
+.dot-glyph.stamp { animation: dot-stamp 160ms ease-out; }
+.dot-ok .dot-glyph { color: #2e9e5b; }
+.dot-no .dot-glyph { color: #c0392b; }
 .dot-hover .dot {
-  transform: scale(0.85);
+  transform: scale(0.88);
 }
-.dot-ok { background: #8fd8a8; }
-.dot-no { background: #f3aaa1; }
+@keyframes dot-stamp {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+/* 系统开启「减弱动态效果」时不做动画 */
+@media (prefers-reduced-motion: reduce) {
+  .dot, .dot-glyph { transition: none; animation: none; }
+}
+
 /* 课次卡按压反馈：淡湖蓝底（触碰卡内任意位置即响应） */
 .bk-hover {
   background: #f4f8fa;

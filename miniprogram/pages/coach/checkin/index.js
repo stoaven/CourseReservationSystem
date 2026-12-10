@@ -236,7 +236,8 @@ Page({
         for (var ci = 0; ci < list.length; ci++) {
           if (list[ci].id === id) {
             return {
-              path: 'slotGroups[' + si + '].boats[' + bi + '].bookings[' + ci + '].status',
+              // 该条预约在 data 里的路径（setData 用）
+              path: 'slotGroups[' + si + '].boats[' + bi + '].bookings[' + ci + ']',
               status: list[ci].status,
               open: list[ci].open
             };
@@ -247,13 +248,14 @@ Page({
     return null;
   },
 
-  /** 更新某条预约展示的状态（圆圈颜色随之变化） */
+  /** 更新某条预约展示的状态（状态圈随之变色），并标记为「点击所致」：勾/叉出现时带落定动画 */
   _paint(id, status) {
     if (status === undefined || status === null) { return; }
     var loc = this._findBooking(id);
     if (loc && loc.status !== status) {
       var patch = {};
-      patch[loc.path] = status;
+      patch[loc.path + '.status'] = status;
+      patch[loc.path + '.stamped'] = true;
       this.setData(patch);
     }
   }
