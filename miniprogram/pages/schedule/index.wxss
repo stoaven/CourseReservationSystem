@@ -175,14 +175,14 @@
   font-size: 24rpx;
   font-weight: 600;
   margin-top: 12rpx;
-  margin-bottom: 4rpx;
+  margin-bottom: 12rpx;
 }
 /* ── 弹窗：按时间分组，组内逐艇 ── */
 /* 上午/下午分段标签 */
 /* 组间分隔线画在顶边：上午/下午胶囊所在的半天起始组不带顶线——
    半天交界（红框位置）无线，同半天内的时段之间照常有线 */
 .dlg-time-group {
-  border-top: 1rpx solid #e3e9ee;
+  border-top: 2rpx solid #e3e9ee;
   padding: 12rpx 0 16rpx;
 }
 .dlg-time-group.no-bt {
@@ -221,7 +221,7 @@
 /* 航道线：实线，时间列与课次的界线 */
 .dlg-time-divider {
   width: 0;
-  border-left: 2rpx solid #b9d4e4;
+  border-left: 2rpx solid #e3e9ee;
   margin: 4rpx 20rpx 4rpx 0;
   flex-shrink: 0;
 }
@@ -239,7 +239,7 @@
   /* 竖向撑满本艇型组的高度（align-self 覆盖容器的居中），文字在其中垂直居中。
      总宽 76rpx = 原「缩进 12 + 宽 64」，文字与名字列的位置都不变 */
   align-self: stretch;
-  display: flex;
+  /* display: flex; */
   align-items: center;
   box-sizing: border-box;
   width: 76rpx;
