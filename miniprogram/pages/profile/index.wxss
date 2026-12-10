@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: center;
   font-size: 48rpx;
-  color: #8a949c;
+  color: #646f7b;
 }
 .nickname {
   font-size: 36rpx;
@@ -60,7 +60,7 @@
 }
 .head-id {
   font-size: 24rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin-top: 6rpx;
   letter-spacing: 0;
 }
@@ -95,8 +95,8 @@
   color: #0f3d5c;
 }
 .t-end {
-  font-size: 22rpx;
-  color: #8a949c;
+  font-size: 24rpx;
+  color: #646f7b;
   margin-top: 4rpx;
 }
 .session-body {
@@ -112,13 +112,13 @@
 }
 .session-sub {
   font-size: 24rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin-top: 4rpx;
 }
 .status-badge {
   align-self: center;
   margin-left: 14rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
   flex-shrink: 0;
@@ -149,7 +149,7 @@
   width: 150rpx;
   flex-shrink: 0;
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
 }
 .info-value {
   font-size: 28rpx;

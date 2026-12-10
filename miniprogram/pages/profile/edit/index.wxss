@@ -16,7 +16,7 @@
   align-items: center;
   justify-content: center;
   font-size: 56rpx;
-  color: #8a949c;
+  color: #646f7b;
 }
 .field {
   margin-bottom: 24rpx;

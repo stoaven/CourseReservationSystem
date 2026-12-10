@@ -30,7 +30,7 @@
 .status {
   margin-left: auto;
   font-size: 24rpx;
-  color: #8a949c;
+  color: #646f7b;
 }
 .bk-line {
   font-size: 26rpx;

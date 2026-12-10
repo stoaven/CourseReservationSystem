@@ -83,7 +83,7 @@
   margin: 12rpx 0 0;
   padding: 2rpx 6rpx;
   border-radius: 999rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.4;
   text-align: center;
   white-space: nowrap;
@@ -317,7 +317,7 @@
 .cal-legend-item {
   display: inline-flex;
   align-items: center;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: #5a6b7d;
 }
 .lg-dot {

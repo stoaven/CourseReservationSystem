@@ -15,7 +15,7 @@
   text-align: center;
   font-size: 30rpx;
   line-height: 104rpx;
-  color: #8a949c;
+  color: #646f7b;
 }
 .tab-item.on {
   color: #0f3d5c;

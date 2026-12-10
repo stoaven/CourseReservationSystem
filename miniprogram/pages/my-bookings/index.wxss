@@ -12,7 +12,7 @@
   margin-left: 14rpx;
   font-size: 24rpx;
   font-weight: 400;
-  color: #8a949c;
+  color: #646f7b;
 }
 .bk-head {
   display: flex;
@@ -32,14 +32,14 @@
 /* ── 状态徽章：淡蓝=已预约 / 淡绿=已签到 / 淡红=已取消 ── */
 .status-pill {
   display: inline-block;
-  font-size: 22rpx;
+  font-size: 24rpx;
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
 }
 .status-pill.booked    { background: #eaf3f8; color: #0f3d5c; }   /* 淡蓝 */
 .status-pill.attended  { background: #e6f5ec; color: #2e9e5b; }   /* 淡绿 */
 .status-pill.cancelled { background: #fdecec; color: #c0392b; }   /* 淡红 */
-.status-pill.absent    { background: #f0f2f4; color: #b0b9c2; }   /* 缺勤=中性灰 */
+.status-pill.absent    { background: #f0f2f4; color: #646f7b; }   /* 缺勤=中性灰 */
 .status-pill.adjusted  { background: #fdf6e9; color: #b7791f; }   /* 调整=淡琥珀 */
 
 /* ── 取消确认弹窗按钮行 ── */
@@ -161,7 +161,7 @@
   justify-content: space-between;
   margin-top: 10rpx;
 }
-.bk-meta { font-size: 26rpx; color: #8a949c; }
+.bk-meta { font-size: 26rpx; color: #646f7b; }
 .bk-type { color: #1f2d3d; }   /* 信息行里的艇型名用深色 */
 
 /* ── 同时段伙伴列表 ── */
@@ -175,8 +175,8 @@
 }
 .mates-item:last-child { border-bottom: 0; }
 .mates-name { font-size: 26rpx; color: #0f3d5c; font-weight: 600; }
-.mates-meta { font-size: 26rpx; color: #8a949c; }
-.mates-empty { text-align: center; color: #8a949c; font-size: 26rpx; padding: 30rpx 0 26rpx; }
+.mates-meta { font-size: 26rpx; color: #646f7b; }
+.mates-empty { text-align: center; color: #646f7b; font-size: 26rpx; padding: 30rpx 0 26rpx; }
 
 /* ── 同场伙伴弹窗补全 ── */
 .err-btn {
@@ -192,7 +192,7 @@
 .err-sub {
   text-align: center;
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin: -8rpx 0 18rpx;
 }
 
@@ -227,7 +227,7 @@
 .crew-box {
   width: 24rpx;
   height: 24rpx;
-  border: 2rpx solid #8a949c;
+  border: 2rpx solid #646f7b;
   border-radius: 6rpx;
   margin-right: 12rpx;
   flex-shrink: 0;
@@ -249,8 +249,8 @@
   flex: 1;
 }
 .crew-reason {
-  font-size: 22rpx;
-  color: #9aa7b2;
+  font-size: 24rpx;
+  color: #646f7b;
   margin-left: 8rpx;
 }
 
@@ -339,7 +339,7 @@
 }
 .mate-label {
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
   flex-shrink: 0;
   margin-right: 24rpx;
 }

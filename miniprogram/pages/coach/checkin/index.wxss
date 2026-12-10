@@ -149,7 +149,7 @@
 }
 .field-label {
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin-bottom: 12rpx;
 }
 .field-value {
@@ -180,7 +180,7 @@
   justify-content: space-between;
   margin-top: 10rpx;
 }
-.bk-meta { font-size: 26rpx; color: #8a949c; }
+.bk-meta { font-size: 26rpx; color: #646f7b; }
 .member-row {
   display: flex;
   align-items: center;

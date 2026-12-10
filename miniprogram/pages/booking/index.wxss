@@ -26,7 +26,7 @@
   background: #0f3d5c;
 }
 .step-label {
-  font-size: 22rpx;
+  font-size: 24rpx;
   margin-top: 8rpx;
 }
 .field {
@@ -142,7 +142,7 @@
 }
 .confirm-label {
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
   flex-shrink: 0;
 }
 .confirm-value {
@@ -163,8 +163,8 @@
 }
 .confirm-tip.sub {
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: #b0b9c2;
+  font-size: 24rpx;
+  color: #646f7b;
 }
 .confirm-actions {
   display: flex;
@@ -313,7 +313,7 @@
 .err-sub {
   text-align: center;
   font-size: 26rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin: -8rpx 0 18rpx;
 }
 .mates-list { max-height: 44vh; }
@@ -326,8 +326,8 @@
 }
 .mates-item:last-child { border-bottom: 0; }
 .mates-name { font-size: 26rpx; color: #0f3d5c; font-weight: 600; }
-.mates-meta { font-size: 26rpx; color: #8a949c; }
-.mates-empty { text-align: center; color: #8a949c; font-size: 26rpx; padding: 30rpx 0 26rpx; }
+.mates-meta { font-size: 26rpx; color: #646f7b; }
+.mates-empty { text-align: center; color: #646f7b; font-size: 26rpx; padding: 30rpx 0 26rpx; }
 
 /* 艇型卡片：名称左、状态右（同一行两端）；文案样式与时段列表一致 */
 .type-flex {
@@ -424,7 +424,7 @@
 }
 .seat-free {
   font-size: 26rpx;
-  color: #b0b9c2;
+  color: #646f7b;
 }
 /* 拖拽浮层 = 原选中行 1:1 复刻：背景/圆角/内边距/文案位置与样式全一致 */
 .drag-chip {

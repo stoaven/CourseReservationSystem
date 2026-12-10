@@ -23,7 +23,7 @@
 }
 .state {
   font-size: 24rpx;
-  color: #8a949c;
+  color: #646f7b;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
   background: #f0f2f4;

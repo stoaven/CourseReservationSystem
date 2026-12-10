@@ -68,7 +68,7 @@
 .pin-chip {
   background: #eaf3f8;
   color: #0f3d5c;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
@@ -89,7 +89,7 @@
 }
 .ann-foot {
   font-size: 24rpx;
-  color: #8a949c;
+  color: #646f7b;
   margin-top: 18rpx;
 }
 
