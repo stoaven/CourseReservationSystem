@@ -74,10 +74,6 @@
   color: #ffffff;
   font-weight: 600;
 }
-.mates-btn-off {
-  background: #f0f2f4;
-  color: #b0b9c2;
-}
 
 /* ── 取消确认弹窗容器（与全站弹窗家族同值） ── */
 .err-mask {

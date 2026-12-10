@@ -120,8 +120,9 @@
           </view>
         </view>
       </block>
+      <!-- 底部操作只在可取消时展示；不可取消（已开始/已过取消截止）只留「知道了」 -->
       <view wx:if="{{mateCtx && mateCtx.canCancel}}" class="cfm-row mates-actions">
-        <view class="cfm-btn {{mateCtx.cancancel ? 'mates-btn-cancel' : 'mates-btn-off'}}" catchtap="matesCancel">取消预约</view>
+        <view class="cfm-btn mates-btn-cancel" catchtap="matesCancel">取消预约</view>
         <view wx:if="{{mateCtx.canEdit}}" class="cfm-btn mates-btn-edit" catchtap="matesEdit">修改</view>
       </view>
       <view wx:else class="err-btn" bindtap="closeMates">知道了</view>

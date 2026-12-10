@@ -101,8 +101,7 @@ Page({
       .then((data) => {
         // 分组规则（手机本地时钟计算）：两大组内再按日期分块
         //   即将开始：从当前时刻起、未来 7×24 小时内开始的课次（不含已取消）
-        //   历史预约：已开始且在最近 72 小时内的课次（含已取消）
-        //             + 未来 7×24 小时内已取消的预约（便于回看，倒序）
+        //   历史预约：已开始且在最近 72 小时内的课次（不含已取消——取消的预约不再展示）
         const raw = data.groups || [];
         const uniq = {};
         raw.forEach((x) => {
@@ -167,10 +166,10 @@ Page({
           const t = toTs(b);
           return b.status !== 'cancelled' && t > upMin && t <= upMax;
         });
+        // 已取消的预约不展示（含原本为回看而保留的「未来 7 天内已取消」）
         const history = items.filter((b) => {
           const t = toTs(b);
-          if (t <= histMax) return t >= histMin;    // 已开始且在最近 72 小时内（含已取消）
-          return b.status === 'cancelled' && t > upMin && t <= upMax;  // 未来 7 天内已取消
+          return b.status !== 'cancelled' && t <= histMax && t >= histMin;
         });
 
         this.setData({
@@ -452,7 +451,9 @@ Page({
       title: d0.text || d0.date + ' ' + d0.time,
       status: status,
       canEdit: status === 'booked' && cancancel,
-      canCancel: status === 'booked'
+      // 不可取消（课次已开始的历史预约、距开始不足取消截止）时不展示「取消预约」：
+      // 此前是置灰按钮，点击只会弹提示
+      canCancel: status === 'booked' && cancancel
     };
     const slotId = d0.slot;
     const dateText = e.currentTarget.dataset.date;
