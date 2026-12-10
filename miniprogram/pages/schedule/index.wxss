@@ -232,24 +232,27 @@
 /* 时段内按艇型分组：左侧一个艇型码，右侧列出该艇型的全部艇 */
 .dlg-tg {
   display: flex;
-  align-items: center;   /* 艇型码在本组全部艇的高度内垂直居中 */
-  border-radius: 10rpx;  /* 与艇行同圆角：选中背景沿本容器通栏铺满 */
-  transition: background-color 60ms ease-out;
-}
-/* 艇型选中态（将被带入约课流程的艇型）：整个艇型组容器高亮，与艇行选中同色 */
-.dlg-tg-sel {
-  background: #e8f0f6;
+  align-items: center;
 }
 .dlg-boat-type {
   flex-shrink: 0;
-  /* 艇型码文字盒子兼点按区域（背景在容器上）。
+  /* 竖向撑满本艇型组的高度（align-self 覆盖容器的居中），文字在其中垂直居中。
      总宽 76rpx = 原「缩进 12 + 宽 64」，文字与名字列的位置都不变 */
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
   width: 76rpx;
   padding: 8rpx 12rpx;
   font-size: 26rpx;
   line-height: 40rpx;
   color: #5a6b7d;
+  border-radius: 10rpx;
+  transition: background-color 60ms ease-out;
+}
+/* 艇型选中态（将被带入约课流程的艇型）：艇型码这一列上下撑满本组高度，与艇行选中同色 */
+.dlg-type-sel {
+  background: #e8f0f6;
 }
 .dlg-tg-boats {
   flex: 1;
