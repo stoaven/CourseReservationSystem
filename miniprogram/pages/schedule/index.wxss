@@ -182,7 +182,7 @@
 /* 组间分隔线画在顶边：上午/下午胶囊所在的半天起始组不带顶线——
    半天交界（红框位置）无线，同半天内的时段之间照常有线 */
 .dlg-time-group {
-  border-top: 1rpx solid #eef1f3;
+  border-top: 1rpx solid #e3e9ee;
   padding: 12rpx 0 16rpx;
 }
 .dlg-time-group.no-bt {
@@ -267,7 +267,7 @@
 /* 艇间分隔线：均为通栏细线（上下留白因相邻行的外边距不同而略有差别） */
 .dlg-div {
   height: 1rpx;
-  background: #e3e9ee;
+  background: #e3f1f3;
 }
 .dlg-div-type {
   margin: 12rpx 0 4rpx;
