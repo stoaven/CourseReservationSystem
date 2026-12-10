@@ -112,10 +112,6 @@
   <view wx:if="{{drawerShow}}" class="drawer-mask" bindtap="closeDrawer">
     <view class="drawer-panel" catchtap="noop">
       <view class="drawer-card">
-        <view class="drawer-row" bindtap="drawerGo" data-url="/pages/coach/daily/index">
-          <text class="row-label">今日预约</text>
-          <text class="row-chev">›</text>
-        </view>
         <view class="drawer-row" bindtap="drawerGo" data-url="/pages/my-bookings/index">
           <text class="row-label">我的预约</text>
           <text class="row-chev">›</text>
