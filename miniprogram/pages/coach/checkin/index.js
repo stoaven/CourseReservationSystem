@@ -97,7 +97,7 @@ Page({
     api
       .scheduleDaily({ date: dateStr })
       .then((data) => {
-        // 丢弃过期结果：期间又点过圆圈（这次刷新带的是点击前的旧状态）、
+        // 丢弃过期结果：期间又点过状态按钮（这次刷新带的是点击前的旧状态）、
         // 又刷新过一次，或已切换日期
         if (seq !== this._refreshSeq || dateStr !== this.data.dateStr) { return; }
         this._deriveBoats(data);
@@ -184,7 +184,7 @@ Page({
 
   noop() {},
 
-  /** 点状态圆圈：深灰（未点名）→ 浅绿（到）→ 淡红（缺）→ 浅绿 … 循环。
+  /** 点状态按钮：深灰（未点名）→ 浅绿（到）→ 淡红（缺）→ 浅绿 … 循环。
    *  已开放的课次点击即变色（先显示预期状态），请求按点击先后逐个发送，
    *  全部返回后静默刷新名单；某次失败则这一条退回服务端状态并弹原因。 */
   mark(e) {
@@ -248,14 +248,13 @@ Page({
     return null;
   },
 
-  /** 更新某条预约展示的状态（状态圈随之变色），并标记为「点击所致」：勾/叉出现时带落定动画 */
+  /** 更新某条预约展示的状态（状态按钮随之变色） */
   _paint(id, status) {
     if (status === undefined || status === null) { return; }
     var loc = this._findBooking(id);
     if (loc && loc.status !== status) {
       var patch = {};
       patch[loc.path + '.status'] = status;
-      patch[loc.path + '.stamped'] = true;
       this.setData(patch);
     }
   }
