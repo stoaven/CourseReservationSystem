@@ -90,13 +90,15 @@ Page({
       .catch(() => this.setData({ loading: false }));
   },
 
-  /** 全天刷新：签到/改派等写操作后重渲染（仍走 schedule/daily） */
+  /** 全天静默刷新：签到等写操作后名单原位更新——不进加载态，列表不闪（仍走 schedule/daily） */
   refreshDay() {
-    this.setData({ loading: true });
     api
       .scheduleDaily({ date: this.data.dateStr })
       .then((data) => this._deriveBoats(data))
-      .catch(() => this.setData({ loading: false }));
+      .catch((err) => {
+        // 刷新失败：保留现有名单，不动 loading（请求层已 toast）
+        console.error('[checkin] 刷新失败:', err);
+      });
   },
 
   /** 从课表日视图派生名单：按时间段分组（时间胶囊 + 该时段课次卡） */
