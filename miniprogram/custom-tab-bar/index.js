@@ -81,10 +81,11 @@ Component({
       const cur = pages[pages.length - 1];
       if (cur && cur.route === 'pages/booking/index') {
         if (cur._editMode) {
-          cur._editMode = false;
-          cur._editTask = null;
-          cur._needResync = true;   // 回到约课页时完整重同步日期与时段
-          getApp().exitBookingEdit();
+          // 退出修改：与中断约课清得一样干净。先退出编辑态（清编辑任务、
+          // 被修改的预约编号、日期回默认），再走同一个重置（回第一步、清空已选）。
+          // 两个函数都由约课页提供；若不存在则不动编辑标记，交给页面隐藏时的退出逻辑
+          if (typeof cur.exitEditMode === 'function') { cur.exitEditMode(); }
+          if (typeof cur.resetBookingFlow === 'function') { cur.resetBookingFlow(); }
         } else if (typeof cur.resetBookingFlow === 'function') {
           cur.resetBookingFlow();   // 中断后从第一步重新约课
         }
