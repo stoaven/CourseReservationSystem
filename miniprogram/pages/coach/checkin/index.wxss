@@ -136,7 +136,7 @@
   display: inline-block;
   background: #eaf3f8;
   color: #0f3d5c;
-  font-size: 25rpx;
+  font-size: 26rpx;
   font-weight: 600;
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
@@ -148,7 +148,7 @@
   background: #e9edf0;
 }
 .field-label {
-  font-size: 25rpx;
+  font-size: 26rpx;
   color: #8a949c;
   margin-bottom: 12rpx;
 }
@@ -180,7 +180,7 @@
   justify-content: space-between;
   margin-top: 10rpx;
 }
-.bk-meta { font-size: 24rpx; color: #8a949c; }
+.bk-meta { font-size: 26rpx; color: #8a949c; }
 .member-row {
   display: flex;
   align-items: center;

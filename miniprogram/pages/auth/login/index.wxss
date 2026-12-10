@@ -1,6 +1,6 @@
 .hint {
   margin: 16rpx 0 32rpx;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .field {
   margin-bottom: 28rpx;
@@ -77,12 +77,12 @@
   width: 100%;
   margin-bottom: 18rpx;
 }
-.form-grid .label { font-size: 24rpx; color: #5a6b7d; display: block; margin-bottom: 8rpx; }
+.form-grid .label { font-size: 26rpx; color: #5a6b7d; display: block; margin-bottom: 8rpx; }
 .form-grid .input {
   border: 2rpx solid #d5dde3;
   border-radius: 10rpx;
   padding: 14rpx 16rpx;
-  font-size: 27rpx;
+  font-size: 30rpx;
   color: #1f2d3d;
 }
 .form-grid .picker-view { line-height: 1.4; color: #1f2d3d; }

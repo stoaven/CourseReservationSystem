@@ -5,7 +5,7 @@
 }
 .tip {
   margin-top: 18rpx;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .row {
   display: flex;

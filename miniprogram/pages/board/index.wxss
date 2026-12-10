@@ -34,8 +34,8 @@
 }
 .safety-body {
   max-height: 52vh;
-  font-size: 27rpx;
-  line-height: 1.75;
+  font-size: 28rpx;
+  line-height: 1.7;
   color: #33475b;
   white-space: pre-wrap;
   margin-bottom: 32rpx;
@@ -82,13 +82,13 @@
   margin-left: 10rpx;
 }
 .ann-body {
-  font-size: 27rpx;
+  font-size: 28rpx;
   line-height: 1.7;
   color: #33475b;
   white-space: pre-wrap;
 }
 .ann-foot {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #8a949c;
   margin-top: 18rpx;
 }

@@ -71,7 +71,7 @@
   display: inline-block;
   background: #eaf3f8;
   color: #0f3d5c;
-  font-size: 23rpx;
+  font-size: 26rpx;
   padding: 6rpx 18rpx;
   border-radius: 999rpx;
 }
@@ -111,7 +111,7 @@
   color: #1f2d3d;
 }
 .session-sub {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #8a949c;
   margin-top: 4rpx;
 }
@@ -152,7 +152,7 @@
   color: #8a949c;
 }
 .info-value {
-  font-size: 27rpx;
+  font-size: 28rpx;
   color: #33475b;
 }
 

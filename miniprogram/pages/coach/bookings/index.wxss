@@ -19,7 +19,7 @@
   display: inline-block;
   background: #eaf3f8;
   color: #0f3d5c;
-  font-size: 25rpx;
+  font-size: 26rpx;
   font-weight: 600;
   padding: 8rpx 22rpx;
   border-radius: 999rpx;
@@ -33,7 +33,7 @@
 }
 .bk-time {
   font-size: 30rpx;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f3d5c;
   font-variant-numeric: tabular-nums;
 }
@@ -43,7 +43,7 @@
   justify-content: space-between;
   margin-top: 10rpx;
 }
-.bk-meta { font-size: 24rpx; color: #8a949c; }
+.bk-meta { font-size: 26rpx; color: #8a949c; }
 .cancel-link {
   font-size: 24rpx;
   color: #c0392b;
@@ -181,17 +181,17 @@
   border-bottom: 1rpx solid #eef1f3;
 }
 .mate-label {
-  font-size: 27rpx;
+  font-size: 26rpx;
   color: #8a949c;
   flex-shrink: 0;
   margin-right: 24rpx;
 }
 .mate-value {
-  font-size: 29rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: #0f3d5c;
   text-align: right;
-  line-height: 1.5;
+  line-height: 1.7;
   word-break: break-all;
 }
 
@@ -222,10 +222,10 @@
   align-items: flex-end;
 }
 .mate-crew-line {
-  font-size: 29rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: #0f3d5c;
-  line-height: 1.6;
+  line-height: 1.7;
   padding: 10rpx 0;
   border-bottom: 1rpx solid #eef1f3;
 }

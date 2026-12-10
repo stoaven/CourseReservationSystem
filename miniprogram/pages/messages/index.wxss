@@ -26,8 +26,8 @@
   background: #e74c3c;
 }
 .msg-body {
-  font-size: 27rpx;
-  line-height: 1.6;
+  font-size: 28rpx;
+  line-height: 1.7;
   color: #33475b;
   white-space: pre-wrap;
 }

@@ -31,7 +31,7 @@
   background: #f2f5f7;
   border-radius: 12rpx;
   padding: 22rpx;
-  font-size: 29rpx;
+  font-size: 30rpx;
 }
 .picker {
   line-height: 1.4;
@@ -56,7 +56,7 @@
   margin-top: 12rpx;
   border: 2rpx solid #d5dde3;
   color: #5a6b7d;
-  font-size: 23rpx;
+  font-size: 24rpx;
   padding: 6rpx 20rpx;
   border-radius: 999rpx;
 }

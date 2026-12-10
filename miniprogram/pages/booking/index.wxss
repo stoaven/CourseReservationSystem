@@ -141,12 +141,12 @@
   border-bottom: 2rpx solid #f2f5f7;
 }
 .confirm-label {
-  font-size: 27rpx;
+  font-size: 26rpx;
   color: #8a949c;
   flex-shrink: 0;
 }
 .confirm-value {
-  font-size: 29rpx;
+  font-size: 28rpx;
   color: #1f2d3d;
   text-align: right;
   margin-left: 24rpx;

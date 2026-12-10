@@ -62,26 +62,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **弹窗家族**：预约确认/失败、签到失败、自动登录欢迎等弹窗共用同一套自绘样式（`err-mask/err-card/err-title/err-msg/err-btn`，卡片 620rpx），样式在每个页面的 wxss 里各自有一份同名定义（微信页面样式不共享）——改样式要注意多页同步。遮罩位置用 padding 不对称控制（哪边留白多弹窗偏反方向）；遮罩定位必须用显式 `top/left/right/bottom`，**不要用 `inset`**（真机 WebView 不支持）。
 - 教练端页面（coach/*）按角色进入；后台/小程序的角色数据源都是 `role_bits`。
 
-## 小程序字号对照表
+## 小程序字号阶梯与对照表
+
+**字号阶梯**：文字只用这 8 档（rpx），不要取阶梯外的值。
+
+| 档位 | 用于 |
+|---|---|
+| 22 | 徽章、状态胶囊、步骤名等最小文字 |
+| 24 | 辅助说明、计数、弱化文字（`.muted`） |
+| 26 | 字段标签、日期/时间胶囊、卡片说明行（`.bk-meta`）、次级文字 |
+| 28 | 正文、详情行里只读的值 |
+| 30 | 按钮、课次时间、输入框/选择框里的值 |
+| 32 | 卡片标题、弹窗标题 |
+| 36 | 页面级标题（昵称） |
+| 40 | 弹窗里的大日期 |
+
+例外（不在阶梯上）：自定义导航标题 17px（与微信原生导航一致）；头像、箭头、对勾等图标字符。多行正文的行高统一 1.7。
 
 全局基准（app.wxss）：`page` 28 / `.card-title` 32 / `.primary-btn` 30 / `.ghost-btn` 28 / `.muted` 24 / `.tag` 22 / `.empty` 26 / tabBar `.tab-item` 30（rpx，下同）。
 
-**通用弹窗家族（err-*，各页有独立同名定义）**：`.err-msg` 30、`.err-btn` 30 统一；`.err-title` 各页不一致——login 30 / booking 28+32（重复定义，后者生效）/ coach-bookings 26 / coach-checkin 32。对齐时以目标页实际值为准。
+**通用弹窗家族（err-*，各页有独立同名定义）**：`.err-title` 32、`.err-msg` 30、`.err-btn` 30，各页统一。
 
-**状态徽章与胶囊**：`.status-pill/.status-badge` 22、`.date-chip` 25、`.pin-chip` 22、`.tag`（含 tag-warn）22。
+**状态徽章与胶囊**：`.status-pill/.status-badge` 22、`.date-chip` 26（profile 的 `.day-chip`、checkin 的 `.time-chip` 同为 26）、`.pin-chip` 22、`.tag`（含 tag-warn）22。
 
 **主要页面速查**：
 
 | 页面 | 关键类 → 字号 |
 |---|---|
-| board 公告板 | `.ann-title` 32 / `.alert-title` 34 / `.ann-body`、`.safety-body` 27 / `.ann-foot` 23 |
-| booking 约课 | `.hero-date` 40 / `.hero-time` 28 / `.confirm-value` 29 / `.confirm-label` 27 / `.confirm-title` 26 / `.type-label` 30 / `.step-label` 22 / `.label` 26 |
-| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 26 / `.date-chip` 25 / `.group-title` 30 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 |
-| profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 27 / `.label` 25 / `.status-badge` 22 |
-| auth/login 登录 | `.input` 30 / `.err-title` 30 / `.label` 26 / `.form-grid`（表单）27 / 24 |
+| board 公告板 | `.ann-title` 32 / `.alert-title` 32 / `.ann-body`、`.safety-body` 28 / `.ann-foot` 24 |
+| booking 约课 | `.hero-date` 40 / `.hero-time` 28 / `.confirm-value` 28 / `.confirm-label` 26 / `.confirm-title` 32 / `.type-label` 30 / `.step-label` 22 / `.label` 26 |
+| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 26 / `.date-chip` 26 / `.group-title` 32 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 / `.mate-label` 26 / `.mate-value` 28 |
+| profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 28 / `.info-label` 26 / `.day-chip` 26 / `.session-sub` 24 / `.label` 25 / `.status-badge` 22 |
+| auth/login 登录 | `.input` 30 / `.err-title` 32 / `.label` 26 / `.form-grid`（表单）30 / 26 |
 | coach/daily 每日预约 | `.slot-time` 32 / `.bname` 29 / `.bk-line` 26 / `.bmeta`、`.status`、`.slot-count` 24 / `.chk` 20 |
-| coach/checkin 点名 | `.boat-code` 34 / `.who` 28 / `.adj-item` 29 / `.small` 24 |
-| coach/bookings 私教详情 | `.bk-date` 30 / `.bk-line` 26 / `.group-title` 26 / `.status-pill` 22 |
+| coach/checkin 点名 | `.boat-code` 34 / `.who` 28 / `.adj-item` 29 / `.small` 24 / `.bk-meta` 26 / `.time-chip` 26 / `.field-label` 26 |
+| coach/bookings 私教详情 | `.group-title` 32 / `.status-pill` 22 / `.bk-meta` 26 / `.date-chip` 26 / `.mate-label` 26 / `.mate-value` 28 |
 | coach/availability 可约时段 | `.time` 28 / `.state` 24 |
 
 改字号前先 `grep "font-size" <页面>.wxss` 确认同名类是否有重复定义（后者覆盖前者）。
