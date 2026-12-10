@@ -236,10 +236,11 @@
 }
 .dlg-boat-type {
   flex-shrink: 0;
-  width: 64rpx;
-  /* 上下内边距扩大点按区域，负外边距把它抵消：不改变文字位置和布局 */
-  margin: -14rpx 0 -14rpx 12rpx;
-  padding: 14rpx 0;
+  /* 与右侧艇行同款盒子：同内边距、同行高、同圆角，选中时观感一致。
+     总宽 76rpx = 原「缩进 12 + 宽 64」，文字与名字列的位置都不变 */
+  box-sizing: border-box;
+  width: 76rpx;
+  padding: 8rpx 12rpx;
   font-size: 26rpx;
   line-height: 40rpx;
   color: #5a6b7d;
