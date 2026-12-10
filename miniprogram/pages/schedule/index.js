@@ -60,7 +60,8 @@ Page({
         inMonth: true,
         isToday: this.fmtDate(new Date(year, month - 1, d)) === todayStr,
         people: 0,
-        boats: 0
+        boats: 0,
+        mine: 0        // 当天我还待参加的训练数（课次未结束；>0 时日期框右上角显示小红点）
       });
     }
     this.setData({ year, month, cells, selectedDate: null });
@@ -88,7 +89,8 @@ Page({
               amPeople: map[c.date].am_people || 0,
               amBoats: map[c.date].am_boats || 0,
               pmPeople: map[c.date].pm_people || 0,
-              pmBoats: map[c.date].pm_boats || 0
+              pmBoats: map[c.date].pm_boats || 0,
+              mine: map[c.date].mine || 0
             });
           }
           return c;

@@ -23,6 +23,8 @@
           class="cal-cell {{item.inMonth ? '' : 'cal-out'}} {{item.isToday ? 'cal-today' : ''}} {{item.selected ? 'cal-sel' : ''}}"
           data-index="{{index}}" bindtap="onDayTap">
       <view class="cal-day">{{item.day || ''}}</view>
+      <!-- 有我待参加的训练（课次尚未结束）：日期框右上角一个小红点 -->
+      <view wx:if="{{item.mine > 0}}" class="cal-mine"></view>
       <!-- 当日摘要：人数 / 艇数（如 5 / 5） -->
       <view wx:if="{{item.day && item.amPeople > 0}}" class="cal-pill cal-am">{{item.amPeople}} / {{item.amBoats}}</view>
       <view wx:if="{{item.day && item.pmPeople > 0}}" class="cal-pill cal-pm">{{item.pmPeople}} / {{item.pmBoats}}</view>

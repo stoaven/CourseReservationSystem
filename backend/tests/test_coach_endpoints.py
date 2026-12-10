@@ -15,7 +15,13 @@ from app.services import booking as booking_service
 from app.services import members as member_service
 from app.services import messages as message_service
 from app.services import scheduling as scheduling_service
-from tests.factories import make_boat_types, make_boats, make_member, make_usage
+from tests.factories import (
+    make_boat_types,
+    make_boats,
+    make_booking,
+    make_member,
+    make_usage,
+)
 
 FUTURE = dt.date.today() + dt.timedelta(days=3)
 YESTERDAY = dt.date.today() - dt.timedelta(days=1)
@@ -159,6 +165,112 @@ def test_daily_list_visible_to_all_members(client, club):
     )
     assert resp.status_code == 200
     assert "items" in resp.json()["data"]
+
+
+def _future_slot(db, club, day, start, end):
+    """在 day 这天建一个时间片，并同步艇池库存（供直接落预约）。"""
+    slot = TimeSlot(date=day, start_time=start, end_time=end)
+    db.add(slot)
+    db.flush()
+    make_usage(db, slot, club["types"])
+    return slot
+
+
+def test_daily_summary_counts_my_upcoming_bookings_per_day(client, club):
+    """月历摘要：每日带 mine = 我本人「还没结束」且未取消的预约数，供月历标出待参加的训练。"""
+    db = club["db"]
+    me = _member(db, name="张三", phone="13800000001")
+    other = _member(db, name="李四", phone="13800000002")
+    slot_1 = _future_slot(db, club, FUTURE, dt.time(8, 0), dt.time(10, 0))
+    slot_2 = _future_slot(db, club, FUTURE, dt.time(10, 0), dt.time(12, 0))
+    _book(club, me, "1x", 1, slot=slot_1)
+    _book(club, me, "1x", 2, slot=slot_2)
+    _book(club, other, "2x", 1, slot=slot_1, coach_id=club["coach"].id)
+    # 昨天（课次已结束）我也有预约
+    _book(club, me, "1x", 1)
+    # 再往后一天：别人有一条预约，我有一条已取消的
+    other_day = FUTURE + dt.timedelta(days=1)
+    slot_3 = _future_slot(db, club, other_day, dt.time(8, 0), dt.time(10, 0))
+    _book(club, other, "1x", 1, slot=slot_3)
+    cancelled = _book(club, me, "1x", 2, slot=slot_3)
+    cancelled.status = "cancelled"
+    db.flush()
+
+    resp = client.get(
+        f"/api/schedule/daily/summary?start={YESTERDAY.isoformat()}&end={other_day.isoformat()}",
+        headers=_auth(me),
+    )
+    assert resp.status_code == 200
+    items = {i["date"]: i for i in resp.json()["data"]["items"]}
+    assert items[FUTURE.isoformat()]["people"] == 3
+    assert items[FUTURE.isoformat()]["mine"] == 2
+    assert items[YESTERDAY.isoformat()]["people"] == 1
+    assert items[YESTERDAY.isoformat()]["mine"] == 0   # 课次已结束，不算待参加
+    assert items[other_day.isoformat()]["people"] == 1
+    assert items[other_day.isoformat()]["mine"] == 0   # 我取消的那条不计
+
+
+def test_daily_summary_mine_excludes_sessions_already_ended_today(client, club):
+    """同一天里：已经结束的课次不算待参加，还没结束的才算。"""
+    now = dt.datetime.now()
+    # 课次时刻用「现在」前后推算：贴近午夜时会跨到前一天 / 次日，无法稳定构造
+    if now.hour < 1 or (now.hour == 23 and now.minute >= 40):
+        pytest.skip("临近午夜，无法稳定构造「今天已结束 / 未结束」的课次")
+    db = club["db"]
+    me = _member(db, name="张三", phone="13800000001")
+    today = now.date()
+    ended = _future_slot(
+        db, club, today,
+        (now - dt.timedelta(hours=1)).time(), (now - dt.timedelta(minutes=20)).time(),
+    )
+    not_ended = _future_slot(
+        db, club, today, now.time(), (now + dt.timedelta(minutes=20)).time()
+    )
+    _book(club, me, "1x", 1, slot=ended)
+    _book(club, me, "1x", 2, slot=not_ended)
+    db.flush()
+
+    resp = client.get(
+        f"/api/schedule/daily/summary?start={today.isoformat()}&end={today.isoformat()}",
+        headers=_auth(me),
+    )
+    assert resp.status_code == 200
+    (item,) = resp.json()["data"]["items"]
+    assert item["people"] == 2
+    assert item["mine"] == 1
+
+
+def test_daily_summary_mine_follows_the_member_on_the_boat(client, club):
+    """mine 只认「我在船上」：我替访客约的不算我的训练，别人替我约的算。"""
+    db = club["db"]
+    me = _member(db, name="张三", phone="13800000001")
+    helper = _member(db, name="李四", phone="13800000002")
+    slot = _future_slot(db, club, FUTURE, dt.time(8, 0), dt.time(10, 0))
+    boat_type = club["types"]["1x"]
+    boat = club["boats"][("1x", 2)]
+    common = dict(
+        time_slot_id=slot.id, boat_type_id=boat_type.id, boat_id=boat.id,
+        coach_id=None, status="booked", is_proxy=True,
+    )
+    # 我替访客约的：下单人是我，上船的是访客
+    make_booking(
+        db, seat_no=1, actual_user_id=None, actual_name="访客", actual_is_member=False,
+        booked_by_user_id=me.id, **common,
+    )
+    # 别人替我约的：下单人是李四，上船的是我
+    make_booking(
+        db, seat_no=2, actual_user_id=me.id, actual_name=me.name, actual_is_member=True,
+        booked_by_user_id=helper.id, **common,
+    )
+
+    resp = client.get(
+        f"/api/schedule/daily/summary?start={FUTURE.isoformat()}&end={FUTURE.isoformat()}",
+        headers=_auth(me),
+    )
+    assert resp.status_code == 200
+    (item,) = resp.json()["data"]["items"]
+    assert item["people"] == 2
+    assert item["mine"] == 1
 
 
 # ---------------------------------------------------------------- 7.2 点名页

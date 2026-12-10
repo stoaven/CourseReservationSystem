@@ -34,6 +34,7 @@
   flex-wrap: wrap;
 }
 .cal-cell {
+  position: relative;   /* 供「有我的训练」小红点定位在格子右上角 */
   width: 14.28%;
   min-height: 150rpx;
   box-sizing: border-box;
@@ -57,6 +58,17 @@
 .cal-day {
   font-size: 28rpx;
   color: #1f2d3d;
+}
+/* 有我待参加的训练（课次尚未结束）：日期框右上角一个小红点
+   （相对格子定位，数字位置不受影响；红色同「消息」小红点） */
+.cal-mine {
+  position: absolute;
+  top: 10rpx;
+  right: 10rpx;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #e74c3c;
 }
 .cal-info {
   font-size: 20rpx;

@@ -171,10 +171,17 @@ def daily_summary(
     db: Session = Depends(get_db),
     member: Member = Depends(current_member),
 ):
-    """课表月历：区间内每日预约人数与用艇数，按上午/下午拆分（12:00 前开始为上午）。"""
+    """课表月历：区间内每日预约人数与用艇数，按上午/下午拆分（12:00 前开始为上午）。
+
+    另带 mine：当天我本人「待参加」的预约数——未取消、且课次尚未结束
+    （当前时间超过时段结束时间的不算）。我在船上才算，我替别人约的不算。
+    供月历在日期框右上角标出还有待参加训练的日子。
+    """
+    now = dt.datetime.now()
     slots = scheduling_service.list_slots_between(db, start, end)
     items: dict[str, dict] = {}
     for s in slots:
+        ended = s.ends_at <= now   # 已结束的课次不算「待参加」
         rows = db.scalars(
             select(Booking)
             .where(
@@ -193,6 +200,7 @@ def daily_summary(
                 "am_boats": set(),
                 "pm_people": 0,
                 "pm_boats": set(),
+                "mine": 0,
             },
         )
         half = "am" if s.start_time.hour < 12 else "pm"
@@ -204,6 +212,8 @@ def daily_summary(
         for b in rows:
             if b.boat_id:
                 d["boats"].add(b.boat_id)
+            if not ended and b.actual_user_id == member.id:
+                d["mine"] += 1
     return ok(
         {
             "items": [
@@ -215,6 +225,7 @@ def daily_summary(
                     "am_boats": len(v["am_boats"]),
                     "pm_people": v["pm_people"],
                     "pm_boats": len(v["pm_boats"]),
+                    "mine": v["mine"],
                 }
                 for k, v in sorted(items.items())
             ]
