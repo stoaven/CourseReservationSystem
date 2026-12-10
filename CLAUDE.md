@@ -76,11 +76,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |---|---|
 | board 公告板 | `.ann-title` 32 / `.alert-title` 34 / `.ann-body`、`.safety-body` 27 / `.ann-foot` 23 |
 | booking 约课 | `.hero-date` 40 / `.hero-time` 28 / `.confirm-value` 29 / `.confirm-label` 27 / `.confirm-title` 26 / `.type-label` 30 / `.step-label` 22 / `.label` 26 |
-| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 24 / `.date-chip` 25 / `.group-title` 30 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 |
+| my-bookings 约课详情 | `.bk-time` 30 / `.bk-line` 26 / `.bk-meta` 26 / `.date-chip` 25 / `.group-title` 30 / `.group-count` 24 / `.cancel-link` 24 / `.cfm-btn` 30 |
 | profile 我的 | `.nickname` 36 / `.t-start` 30 / `.session-main` 28 / `.line`、`.info-value` 27 / `.label` 25 / `.status-badge` 22 |
 | auth/login 登录 | `.input` 30 / `.err-title` 30 / `.label` 26 / `.form-grid`（表单）27 / 24 |
 | coach/daily 每日预约 | `.slot-time` 32 / `.bname` 29 / `.bk-line` 26 / `.bmeta`、`.status`、`.slot-count` 24 / `.chk` 20 |
-| coach/checkin 点名 | `.boat-code` 34 / `.who` 27 / `.adj-item` 29 / `.small` 22 |
+| coach/checkin 点名 | `.boat-code` 34 / `.who` 28 / `.adj-item` 29 / `.small` 24 |
 | coach/bookings 私教详情 | `.bk-date` 30 / `.bk-line` 26 / `.group-title` 26 / `.status-pill` 22 |
 | coach/availability 可约时段 | `.time` 28 / `.state` 24 |
 
