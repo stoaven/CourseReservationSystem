@@ -205,7 +205,6 @@
 }
 .mate-hero-date {
   font-size: 40rpx;
-  font-weight: 700;
   color: #ffffff;
 }
 .mate-hero-time {
