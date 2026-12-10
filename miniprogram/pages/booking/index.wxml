@@ -100,8 +100,9 @@
     <view wx:if="{{step === steps.length - 1}}" class="primary-btn {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (editBookingId ? '修改预约' : '确定')}}</view>
   </view>
 
+  <!-- 遮罩统一从导航栏下方开始（top = 自定义导航总高），不压暗顶部导航，与我的约课页一致 -->
   <!-- 确认预约弹层 -->
-  <view wx:if="{{confirmShow}}" class="confirm-mask" catchtap="cancelConfirm">
+  <view wx:if="{{confirmShow}}" class="confirm-mask" style="top:{{navOffset}}px" catchtap="cancelConfirm">
     <view class="confirm-card" catchtap="noop">
       <view class="confirm-title">{{editBookingId ? "修改预约" : "预约信息"}}</view>
       <view class="confirm-hero">
@@ -122,7 +123,7 @@
   </view>
 
   <!-- 时段冲突弹窗：家族样式 -->
-  <view wx:if="{{conflictShow}}" class="err-mask" catchtap="closeConflict">
+  <view wx:if="{{conflictShow}}" class="err-mask" style="top:{{navOffset}}px" catchtap="closeConflict">
     <view class="err-card" catchtap="noop">
       <view class="err-title">无法预约</view>
       <view class="err-msg">{{conflictText}}</view>
@@ -131,7 +132,7 @@
   </view>
 
   <!-- 流程提示弹窗：家族样式（关闭后停留在当前步骤） -->
-  <view wx:if="{{hintShow}}" class="err-mask" catchtap="closeHint">
+  <view wx:if="{{hintShow}}" class="err-mask" style="top:{{navOffset}}px" catchtap="closeHint">
     <view class="err-card" catchtap="noop">
       <view class="err-title">提示</view>
       <view class="err-msg">{{hintMsg}}</view>
@@ -140,7 +141,7 @@
   </view>
 
   <!-- 预约失败弹窗：与确认弹窗同一家族样式 -->
-  <view wx:if="{{errorShow}}" class="err-mask" catchtap="closeError">
+  <view wx:if="{{errorShow}}" class="err-mask" style="top:{{navOffset}}px" catchtap="closeError">
     <view class="err-card" catchtap="noop">
       <view class="err-title">无法预约</view>
       <view class="err-msg">{{errorMsg}}</view>
@@ -149,7 +150,7 @@
   </view>
 
   <!-- 预约成功弹窗：家族样式，点「知道了」回到步骤1 -->
-  <view wx:if="{{okShow}}" class="err-mask" catchtap="noop">
+  <view wx:if="{{okShow}}" class="err-mask" style="top:{{navOffset}}px" catchtap="noop">
     <view class="err-card" catchtap="noop">
       <view class="err-title">{{editBookingId ? "修改成功" : "预约成功"}}</view>
       <view class="err-msg">{{okMsg}}</view>
