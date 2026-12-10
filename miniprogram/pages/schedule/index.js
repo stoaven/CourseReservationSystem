@@ -117,7 +117,7 @@ Page({
     const cell = this.data.cells[Number(e.currentTarget.dataset.index)];
     if (!cell || !cell.inMonth) return;
     this.setData({ dlgShow: true, dlgDate: cell.date, dlgTimeGroups: [], dlgSel: null });
-    // 服务端返回按（时段×艇）的分组；前端按时间归组，同时段同艇型的艇合并为一块（名字并列）
+    // 服务端返回按（时段×艇）的分组；前端按时间归组：时间标题下逐艇展示
     api
       .scheduleDaily({ date: cell.date })
       .then((data) => {
@@ -142,37 +142,19 @@ Page({
             }
             tgroups.push({ start: parts[0] || '', end: parts[1] || '', halfLabel: halfLabel, slotId: g.slot_id, boats: [] });
           }
-          var tg = tgroups[map[t]];
-          // 同时段同艇型：并入已有的同艇型块，名字并列展示
-          var blk = null;
-          for (var k = 0; k < tg.boats.length; k++) {
-            if (tg.boats[k].header === boatHeader) { blk = tg.boats[k]; break; }
-          }
-          if (blk) {
-            blk.names = blk.names.concat(names);
-            blk.count += 1;
-            // 合并块对应多条艇：去约课只带入日期/时段/艇型，艇号在约课流程里选
-            blk.prefill = {
+          tgroups[map[t]].boats.push({
+            key: 'b' + g.boat_id,   // 列表键用艇 id：同时段同型艇的 header 相同，不能用 header 作键
+            header: boatHeader,
+            names: names,
+            // 选中后「去约课」带入：日期/时段/艇型/艇号/形式
+            prefill: {
               date: cell.date,
               time_slot_id: g.slot_id,
-              boat_type_code: g.boat_type_code
-            };
-          } else {
-            tg.boats.push({
-              key: 't' + g.slot_id + '_' + boatHeader,   // 列表键：时段 + 艇型
-              header: boatHeader,
-              names: names,
-              count: 1,
-              // 只有一条艇：选中后「去约课」带入日期/时段/艇型/艇号/形式
-              prefill: {
-                date: cell.date,
-                time_slot_id: g.slot_id,
-                boat_type_code: g.boat_type_code,
-                boat_code: g.boat_code,
-                nature: g.kind_text === '私教课' ? 'private' : 'free'
-              }
-            });
-          }
+              boat_type_code: g.boat_type_code,
+              boat_code: g.boat_code,
+              nature: g.kind_text === '私教课' ? 'private' : 'free'
+            }
+          });
         });
         this.setData({ dlgTimeGroups: tgroups });
       })
