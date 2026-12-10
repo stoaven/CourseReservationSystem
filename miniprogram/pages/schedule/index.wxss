@@ -237,9 +237,18 @@
 .dlg-boat-type {
   flex-shrink: 0;
   width: 64rpx;
-  margin-left: 12rpx;
+  /* 上下内边距扩大点按区域，负外边距把它抵消：不改变文字位置和布局 */
+  margin: -14rpx 0 -14rpx 12rpx;
+  padding: 14rpx 0;
   font-size: 26rpx;
+  line-height: 40rpx;
   color: #5a6b7d;
+  border-radius: 10rpx;
+  transition: background-color 60ms ease-out;
+}
+/* 艇型码选中态（将被带入约课流程的艇型）：与艇行选中同色 */
+.dlg-type-sel {
+  background: #e8f0f6;
 }
 .dlg-tg-boats {
   flex: 1;

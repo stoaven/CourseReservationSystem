@@ -167,7 +167,15 @@ Page({
             b.bi = i;
             var last = typeGroups[typeGroups.length - 1];
             if (!last || last.header !== b.header) {
-              last = { tkey: b.key, header: b.header, boats: [] };
+              last = {
+                tkey: b.key, header: b.header, boats: [],
+                // 选中艇型后「去约课」带入：日期/时段/艇型（不指定艇号）
+                prefill: {
+                  date: b.prefill.date,
+                  time_slot_id: b.prefill.time_slot_id,
+                  boat_type_code: b.prefill.boat_type_code
+                }
+              };
               typeGroups.push(last);
             }
             last.boats.push(b);
@@ -192,6 +200,18 @@ Page({
     }
   },
 
+  /** 点选艇型码：与时间段、艇分组互斥，只一个能选中；再点取消 */
+  onTypeTap(e) {
+    var ti = Number(e.currentTarget.dataset.ti);
+    var gi = Number(e.currentTarget.dataset.gi);
+    var sel = this.data.dlgSel;
+    if (sel && sel.type === 'type' && sel.ti === ti && sel.gi === gi) {
+      this.setData({ dlgSel: null });
+    } else {
+      this.setData({ dlgSel: { type: 'type', ti: ti, gi: gi } });
+    }
+  },
+
   /** 点选艇分组：再次点击取消选中 */
   onBoatTap(e) {
     var ti = Number(e.currentTarget.dataset.ti);
@@ -208,7 +228,7 @@ Page({
     this.setData({ dlgShow: false });
   },
 
-  /** 去约课：带入选中内容——艇分组>时间段>仅日期（时间块与艇分组互斥） */
+  /** 去约课：带入选中内容——艇分组>艇型>时间段>仅日期（三者互斥，最多选中一个） */
   goBooking() {
     if (!this.data.canBook) {
       this.setData({ noBookShow: true });
@@ -221,6 +241,9 @@ Page({
     if (boat && boat.prefill) {
       console.log('[prefill] set =', JSON.stringify(boat.prefill));
       getApp().globalData.bookingPrefill = boat.prefill;
+    } else if (sel && sel.type === 'type' && tg && tg.typeGroups && tg.typeGroups[sel.gi]) {
+      // 选中艇型：带入日期+时段+艇型，艇号在约课流程里选
+      getApp().globalData.bookingPrefill = tg.typeGroups[sel.gi].prefill;
     } else if (sel && sel.type === 'time' && tg && tg.slotId) {
       console.log('[prefill] set time-only, slot =', tg.slotId);
       // 只选了时间：带入日期+时间

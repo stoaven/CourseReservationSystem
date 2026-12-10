@@ -48,7 +48,8 @@
             <!-- 不同艇型之间：通栏细线 -->
             <view wx:if="{{gi > 0}}" class="dlg-div dlg-div-type"></view>
             <view class="dlg-tg">
-              <text class="dlg-boat-type">{{tgr.header}}</text>
+              <view class="dlg-boat-type {{dlgSel.type === 'type' && dlgSel.ti === ti && dlgSel.gi === gi ? 'dlg-type-sel' : ''}}"
+                    data-ti="{{ti}}" data-gi="{{gi}}" bindtap="onTypeTap">{{tgr.header}}</view>
               <view class="dlg-tg-boats">
                 <block wx:for="{{tgr.boats}}" wx:for-item="b" wx:for-index="j" wx:key="key">
                 <!-- 同艇型的艇之间：通栏细线 -->
