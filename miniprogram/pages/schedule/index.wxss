@@ -218,10 +218,10 @@
   margin-top: 8rpx;
   font-variant-numeric: tabular-nums;
 }
-/* 航道线：分道浮标虚线，时间列与课次的界线 */
+/* 航道线：实线，时间列与课次的界线 */
 .dlg-time-divider {
   width: 0;
-  border-left: 2rpx dashed #b9d4e4;
+  border-left: 2rpx solid #b9d4e4;
   margin: 4rpx 20rpx 4rpx 0;
   flex-shrink: 0;
 }
