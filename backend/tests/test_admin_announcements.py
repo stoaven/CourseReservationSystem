@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.models import Announcement
-from app.security.password import hash_password
 from app.services import members as member_service
 from app.services import messages as message_service
 
@@ -22,9 +21,9 @@ def _staff(db, phone="13900000888"):
         membership_end=dt.date(2027, 12, 31),
         is_coach=True,
         role_bits=7,
+        password="s3cret-pass",
     )
     member_service.bind_openid(db, m, f"openid-{m.id}")
-    m.password_hash = hash_password("s3cret-pass")
     db.commit()
     return m
 

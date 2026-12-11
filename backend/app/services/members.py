@@ -6,9 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.errors import Conflict, NotFound
-from app.models import ROLE_COACH, ROLE_MEMBER, AuditLog, Member
+from app.models import ROLE_ADMIN, ROLE_COACH, ROLE_MEMBER, AuditLog, Member
 from app.security.crypto import blind_index, decrypt, encrypt, mask_id_number, mask_phone
-from app.security.password import hash_password
+from app.security.password import hash_password, verify_password
 
 ID_TYPES = {"id_card": "身份证", "passport": "护照"}
 
@@ -16,7 +16,45 @@ ID_TYPES = {"id_card": "身份证", "passport": "护照"}
 # --------------------------------------------------------------------------
 # 档案
 # --------------------------------------------------------------------------
-DEFAULT_MEMBER_PASSWORD = "00000000"  # 新会员默认登录密码
+DEFAULT_MEMBER_PASSWORD = "00000000"  # 普通会员默认登录密码（首次绑定微信时用）
+# 教练/管理位：权限更大（点名、档期、PC 后台），这类账号不得停在默认密码上
+STAFF_ROLE_BITS = ROLE_COACH | ROLE_ADMIN
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 64
+
+
+def uses_default_password(member: Member) -> bool:
+    """账号是否仍在使用默认密码（没设过密码的账号不算）。"""
+    if not member.password_hash:
+        return False
+    return verify_password(DEFAULT_MEMBER_PASSWORD, member.password_hash)
+
+
+def _password_hash_for(
+    member: Member | None, role_bits: int, password: str | None
+) -> str | None:
+    """校验管理端设置的登录密码，返回新密码的哈希（None 表示不设置/不修改）。
+
+    带教练/管理位的账号不能停在默认密码上：新建时（member 为 None）必须设置密码；
+    编辑时账号若仍是默认密码，也要在这次保存里一并改掉。
+    """
+    new_hash = None
+    plain = (password or "").strip()
+    if plain:
+        if plain == DEFAULT_MEMBER_PASSWORD:
+            raise Conflict("登录密码不能使用默认密码")
+        if not MIN_PASSWORD_LENGTH <= len(plain) <= MAX_PASSWORD_LENGTH:
+            raise Conflict(
+                f"登录密码长度需在 {MIN_PASSWORD_LENGTH} 到 {MAX_PASSWORD_LENGTH} 位之间"
+            )
+        new_hash = hash_password(plain)
+    if (
+        role_bits & STAFF_ROLE_BITS
+        and new_hash is None
+        and (member is None or uses_default_password(member))
+    ):
+        raise Conflict("带教练或管理权限的账号必须设置登录密码")
+    return new_hash
 
 
 def reset_safety_confirmations(db: Session) -> int:
@@ -46,8 +84,12 @@ def create_member(
     gender: str | None = None,
     role_bits: int | None = None,
     nickname: str | None = None,
+    password: str | None = None,
 ) -> Member:
-    """新增会员档案。证件号唯一、手机号唯一。"""
+    """新增会员档案。证件号唯一、手机号唯一。
+
+    password 留空时用默认密码（仅限不带教练/管理位的账号）。
+    """
     if id_type not in ID_TYPES:
         raise Conflict(f"不支持的证件类型：{id_type}")
     id_hash = blind_index(id_number, id_type)
@@ -60,20 +102,26 @@ def create_member(
     if db.scalars(select(Member).where(Member.phone == phone)).first():
         raise Conflict("手机号已存在")
 
+    bits = (
+        role_bits
+        if role_bits is not None
+        else (ROLE_MEMBER | (ROLE_COACH if is_coach else 0))
+    )
+    password_hash = _password_hash_for(None, bits, password)
+
     member = Member(
         name=name,
         id_type=id_type,
         id_number_enc=encrypt(id_number),
         id_number_hash=id_hash,
         phone=phone,
-        password_hash=hash_password(DEFAULT_MEMBER_PASSWORD),
+        password_hash=password_hash or hash_password(DEFAULT_MEMBER_PASSWORD),
         ec_name=ec_name,
         ec_relation=ec_relation,
         ec_phone_enc=encrypt(ec_phone),
         membership_start=membership_start or dt.date.today(),
         membership_end=membership_end or (dt.date.today() + dt.timedelta(days=365)),
-        role_bits=(role_bits if role_bits is not None
-                   else (ROLE_MEMBER | (ROLE_COACH if is_coach else 0))),
+        role_bits=bits,
         nickname=nickname or name,  # 昵称默认与姓名相同
         gender=gender,
         status="pending_bind",
@@ -163,11 +211,17 @@ def admin_update_member(
     ec_name: str | None = None,
     ec_relation: str | None = None,
     ec_phone: str | None = None,
+    password: str | None = None,
 ) -> Member:
-    """管理端编辑成员属性。姓名与手机号可改（手机号唯一）；证件号不可改。
+    """管理端编辑成员属性。姓名、手机号、证件号可改（各自唯一）。
 
-    用户侧（update_self_profile）永远无法触碰姓名与手机号。
+    password 留空不修改；保存后若账号带教练/管理位且仍是默认密码，会被拒绝。
+    用户侧（update_self_profile）永远无法触碰权限与密码。
     """
+    # 先校验再改字段：密码不合规时不留下改了一半的档案
+    new_password_hash = _password_hash_for(
+        member, member.role_bits if role_bits is None else role_bits, password
+    )
     if name is not None and name.strip():
         member.name = name.strip()[:64]
     if phone is not None and phone.strip():
@@ -207,6 +261,8 @@ def admin_update_member(
         member.ec_relation = ec_relation or None
     if ec_phone is not None:
         member.ec_phone_enc = encrypt(ec_phone) if ec_phone else None
+    if new_password_hash:
+        member.password_hash = new_password_hash
     db.flush()
     return member
 

@@ -20,9 +20,9 @@ def _staff(db, phone="13900000000", password="s3cret-pass", is_coach=True, role_
         membership_end=dt.date(2027, 12, 31),
         is_coach=is_coach,
         role_bits=role_bits,
+        password=password,
     )
     member_service.bind_openid(db, m, f"openid-{m.id}")
-    m.password_hash = hash_password(password)
     db.commit()
     return m
 

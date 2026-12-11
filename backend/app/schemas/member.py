@@ -52,6 +52,8 @@ class MemberCreate(BaseModel):
     role_bits: int | None = Field(None, description="位掩码：1会员 2教练 4管理 8散客")
     nickname: str | None = Field(None, max_length=64)
     avatar_url: str | None = Field(None, max_length=512)
+    # 留空用默认密码；带教练/管理位时必填（服务层校验）
+    password: str | None = Field(None, max_length=64)
 
 
 class MemberUpdate(BaseModel):
@@ -64,6 +66,8 @@ class MemberUpdate(BaseModel):
     ec_name: str | None = None
     ec_relation: str | None = None
     ec_phone: str | None = None
+    # 留空不修改
+    password: str | None = Field(None, max_length=64)
 
 
 class MembershipUpdate(BaseModel):

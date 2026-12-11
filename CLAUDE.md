@@ -54,6 +54,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 证件号/紧急联系人电话 AES-GCM 加密存储（`security/crypto.py`），精确匹配靠 HMAC 盲索引 `id_number_hash`。查看完整值必须走带审计的接口（`audit_log`）。不要在日志/响应里带明文。
 
+- **后台成员页只下发脱敏值**：`/admin/members` 的 HTML 里不带完整手机号/证件号/紧急联系电话（编辑弹窗是按列表逐个渲染的，回填明文等于把全表证件号写进页面源码）。点开编辑弹窗时前端经 `GET /api/admin/members/{id}`（Cookie 鉴权，每次调用写审计）拉取明文回填，留空提交即「不修改」。给弹窗加敏感字段必须走这条路，不要把明文变量直接渲染进模板；另外模板里 `{{ x }}` 遇到 `None` 会渲染成字符串 `"None"`，可空值要写 `{{ x or '' }}`。
+- **登录密码**：普通会员默认 `00000000`（小程序首次绑定微信时用手机号 + 密码匹配档案）；带教练/管理位（`members.STAFF_ROLE_BITS`）的账号不得停在默认密码上——新建必须设置密码，编辑时若仍是默认密码也要在这次保存里一并改掉（服务层 `members._password_hash_for`，8–64 位且不能是默认密码）。后台在成员的「编辑」弹窗里设置密码，列表会标出「默认密码」。
+
 ## 小程序架构
 
 - 页面在 `pages/`，TabBar 是自定义组件 `custom-tab-bar/`（z-index 99；各 tab 页 `onShow` 需 `getTabBar().setData({selected})`）。
@@ -107,7 +110,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 管理后台 SSR
 
-模板在 `backend/app/templates/admin/`，全局样式 `backend/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。
+模板在 `backend/app/templates/admin/`，全局样式 `backend/app/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。弹窗用 `<dialog>`：Chrome 不派发它的 `open` 事件，要在打开时做事请监听 `toggle`（打开、关闭都触发，按 `dialog.open` 区分）。
 
 ## 测试约定
 

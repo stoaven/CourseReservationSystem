@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.models import Booking, Message, SlotBoatUsage, TimeSlot
-from app.security.password import hash_password
 from app.services import members as member_service
 from app.services import scheduling as scheduling_service
 from tests.factories import make_boat_types, make_boats, make_usage
@@ -35,9 +34,9 @@ def _setup(db, client: TestClient):
         membership_end=dt.date(2027, 12, 31),
         is_coach=True,
         role_bits=7,  # 测试场景：教练兼管理
+        password="s3cret-pass",
     )
     member_service.bind_openid(db, coach, f"openid-{coach.id}")
-    coach.password_hash = hash_password("s3cret-pass")
 
     student = member_service.create_member(
         db,

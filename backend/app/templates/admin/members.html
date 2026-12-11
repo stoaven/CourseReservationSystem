@@ -14,12 +14,20 @@
 </div>
 {% endmacro %}
 
-{# 新增与编辑共用的字段区。m 为 None 时是新增模式（可填姓名/手机/证件），否则是编辑模式（只读展示） #}
+{# 新增与编辑共用的字段区。m 为 None 时是新增模式（可填姓名/手机/证件），否则是编辑模式。
+
+   编辑模式：列表页只下发脱敏值，完整的手机号 / 证件号 / 紧急联系电话不在页面里——
+   这三个输入框留空、以脱敏值占位，弹窗打开时由前端经 GET /api/admin/members/{id}
+   （每次调用写审计）拉取明文回填；没载入就提交时留空表示不修改。 #}
 {% macro member_fields(m, flags) %}
 <div class="dialog-section">基本信息</div>
 {% if m %}
+<p class="hint reveal-status full" data-reveal-status aria-live="polite">正在载入完整的手机号、证件号与紧急联系电话…</p>
+{% endif %}
+{% if m %}
 <div><label>姓名 *</label><input name="name" value="{{ m.name }}" required></div>
-<div><label>手机号 *</label><input name="phone" value="{{ m.phone }}" required></div>
+<div><label>手机号（留空不修改）</label>
+  <input name="phone" value="" placeholder="{{ m.phone_masked }}" data-reveal="phone" autocomplete="off"></div>
 {% else %}
 <div><label>姓名 *</label><input name="name" required></div>
 <div><label>手机号 *</label><input name="phone" required></div>
@@ -30,7 +38,12 @@
     <option value="passport" {{ 'selected' if m and m.id_type == 'passport' }}>护照</option>
   </select>
 </div>
-<div><label>证件号 *</label><input name="id_number" value="{{ m.id_number if m else '' }}" required></div>
+{% if m %}
+<div><label>证件号（留空不修改）</label>
+  <input name="id_number" value="" placeholder="{{ m.id_number_masked }}" data-reveal="id_number" autocomplete="off"></div>
+{% else %}
+<div><label>证件号 *</label><input name="id_number" required></div>
+{% endif %}
 <div><label>昵称{% if not m %}（默认同姓名）{% endif %}</label>
   <input name="nickname" value="{{ m.nickname or '' }}"></div>
 <div><label>性别</label>
@@ -45,9 +58,24 @@
 
 <div class="dialog-section">权限（位掩码：会员1 教练2 管理4 散客8）</div>
 <div class="full">{{ role_checkboxes(flags) }}</div>
+{# 登录密码：带教练/管理位的账号不能停在默认密码上（服务层校验，这里先挡一次免得白填一整张表单） #}
+<div class="full">
+  <label>登录密码{% if m %}（留空不修改）{% endif %}</label>
+  <input type="password" name="password" value="" autocomplete="new-password" data-password>
+  <span class="hint{% if m and m.default_password %} hint-warn{% endif %}" data-password-hint>
+    {%- if m and m.default_password %}
+    该账号仍在使用默认密码：带教练或管理权限的账号必须设置新的登录密码（至少 8 位）。
+    {%- elif m %}
+    至少 8 位，不能是默认密码。带教练或管理权限的账号若仍是默认密码，保存时必须设置。
+    {%- else %}
+    留空则使用默认密码；勾选教练或管理时必填（至少 8 位）。
+    {%- endif %}
+  </span>
+</div>
 
 <div class="dialog-section">安全与联络（紧急联系人为下水安全兜底信息）</div>
-<div><label>紧急联系人</label><input name="ec_name" value="{{ m.ec_name if m else '' }}"></div>
+{# `m.ec_name` 为空时要输出空串：直接写 {{ m.ec_name }} 会渲染成 "None"，保存时被当成姓名写进库 #}
+<div><label>紧急联系人</label><input name="ec_name" value="{{ (m.ec_name or '') if m else '' }}"></div>
 <div><label>关系</label>
       {% set ec_opts = ['亲属', '朋友', '子女', '父母', '其他', '配偶'] %}
       <select name="ec_relation">
@@ -55,7 +83,15 @@
         {% if m and m.ec_relation and m.ec_relation not in ec_opts %}<option value="{{ m.ec_relation }}" selected>{{ m.ec_relation }}（历史）</option>{% endif %}
       </select>
     </div>
-<div><label>紧急电话</label><input name="ec_phone" value="{{ m.ec_phone if m else '' }}"></div>
+{% if m %}
+<div><label>紧急联系电话（留空不修改）</label>
+  <input name="ec_phone" value="" placeholder="{{ m.ec_phone_masked or '' }}" data-reveal="ec_phone" autocomplete="off"></div>
+{% else %}
+<div><label>紧急电话</label><input name="ec_phone"></div>
+{% endif %}
+{% if m and m.has_emergency_contact %}
+<div class="full"><label class="ec-clear"><input type="checkbox" name="clear_ec" value="1"> 清除紧急联系人</label></div>
+{% endif %}
 
 <div class="dialog-section">会员有效期（闭区间；散客/教练可不限）</div>
 <div><label>生效起</label>
@@ -90,8 +126,8 @@
 
 {# 新增 / 编辑共用的弹窗外壳 #}
 {% macro member_dialog(id, action, title, submit_label, m, flags) %}
-<dialog id="{{ id }}" class="edit-dialog">
-  <form method="post" action="{{ action }}" class="dialog-form">
+<dialog id="{{ id }}" class="edit-dialog"{% if m %} data-member="{{ m.id }}"{% endif %}>
+  <form method="post" action="{{ action }}" class="dialog-form"{% if m and m.default_password %} data-default-password="1"{% endif %}>
     <div class="dialog-head full">
       <h2>{{ title }}</h2>
       <button type="button" class="dialog-close"
@@ -136,6 +172,8 @@
         {% elif m.status == 'active' %}正常
         {% elif m.status == 'pending_bind' %}待绑定
         {% else %}{{ m.status }}{% endif %}
+        {# 带教练/管理位却仍是默认密码：点「编辑」设置登录密码后消失 #}
+        {% if m.default_password %} <span class="tag warn" title="带教练或管理权限的账号不能使用默认密码，请点「编辑」设置登录密码">默认密码</span>{% endif %}
       </td>
       <td class="ops only-desktop">
         <div class="ops-group">
@@ -258,40 +296,121 @@
 {{ member_dialog('create-dialog', '/admin/members', '新增成员', '确认新增', None, create_flags) }}
 
 <script>
-/** 表头眼睛：一次点击展开/收起整列完整手机号与证件号（走批量审计接口） */
-const _columnShown = {};
-function toggleColumn(kind) {
-  const spans = document.querySelectorAll(`.col-${kind}`);
-  const btn = document.getElementById(kind === 'phone' ? 'eye-phone' : 'eye-idno');
-  if (_columnShown[kind]) {
-    spans.forEach((el) => (el.textContent = el.dataset.masked));
-    btn.title = kind === 'phone' ? '显示整列完整手机号' : '显示整列完整证件号（会记录审计日志）';
-    _columnShown[kind] = false;
-    return;
+/** 编辑弹窗：打开时拉取完整的手机号 / 证件号 / 紧急联系电话回填。
+ *  列表页只带脱敏值；明文走 GET /api/admin/members/{id}（Cookie 鉴权，每次调用写审计）。
+ *  没载入就提交时这些字段是空的，服务端按「不修改」处理。 */
+(function () {
+  var REVEAL_FIELDS = ['phone', 'id_number', 'ec_phone'];
+  var LOADING = '正在载入完整的手机号、证件号与紧急联系电话…';
+  var DONE = '完整的手机号、证件号与紧急联系电话已载入（本次查看已记录审计）。';
+  var FAILED = '完整的手机号、证件号与紧急联系电话载入失败：现在只能修改其他字段，留空的不会改动。';
+  var EXPIRED = '登录已过期，完整的手机号、证件号与紧急联系电话没有载入。请刷新页面重新登录。';
+
+  function setStatus(dlg, text, retry) {
+    var el = dlg.querySelector('[data-reveal-status]');
+    el.textContent = text;
+    el.classList.toggle('hint-warn', !!retry);
+    if (!retry) { return; }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn';
+    btn.textContent = '重试';
+    btn.addEventListener('click', function () { reveal(dlg); });
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(btn);
   }
-  const ids = Array.from(spans).map((el) => Number(el.dataset.id));
-  fetch('/api/admin/members/reveal', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ member_ids: ids })
-  })
-    .then((r) => r.json())
-    .then((body) => {
-      if (body.code !== 0) {
-        alert(body.message || '查看失败');
+
+  function reveal(dlg) {
+    // 关了又开、点了重试时会有多个请求在途：只认最后一次的结果，避免提示与回填对不上
+    var seq = (dlg.__revealSeq = (dlg.__revealSeq || 0) + 1);
+    setStatus(dlg, LOADING, false);
+    fetch('/api/admin/members/' + dlg.getAttribute('data-member'), { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (body) {
+        if (seq !== dlg.__revealSeq) { return; }
+        if (body.code !== 0) {
+          var err = new Error(body.message || '载入失败');
+          err.expired = body.code === 40100;
+          throw err;
+        }
+        var member = body.data.member;
+        // 只回填还没被管理员改过的输入框（改过的会记 data-typed）
+        REVEAL_FIELDS.forEach(function (k) {
+          var inp = dlg.querySelector('[data-reveal="' + k + '"]');
+          if (inp && inp.dataset.typed !== '1' && member[k]) { inp.value = member[k]; }
+        });
+        setStatus(dlg, DONE, false);
+      })
+      .catch(function (e) {
+        if (seq !== dlg.__revealSeq) { return; }
+        setStatus(dlg, e && e.expired ? EXPIRED : FAILED, e && !e.expired);
+      });
+  }
+
+  // 监听 toggle 而不是 open：Chrome 不派发 dialog 的 open 事件，toggle 各内核都有；
+  // 打开和关闭都会触发
+  document.querySelectorAll('dialog.edit-dialog[data-member]').forEach(function (dlg) {
+    REVEAL_FIELDS.forEach(function (k) {
+      var inp = dlg.querySelector('[data-reveal="' + k + '"]');
+      if (!inp) { return; }
+      inp.addEventListener('input', function () { inp.dataset.typed = '1'; });
+    });
+
+    dlg.addEventListener('toggle', function () {
+      if (!dlg.open) {
+        // 关掉时清空：完整值不在页面里留着，下次打开也不会把这次的旧值提交回去
+        REVEAL_FIELDS.forEach(function (k) {
+          var inp = dlg.querySelector('[data-reveal="' + k + '"]');
+          inp.value = '';
+          delete inp.dataset.typed;
+        });
         return;
       }
-      const map = {};
-      body.data.items.forEach((it) => (map[it.id] = it));
-      spans.forEach((el) => {
-        el.dataset.masked = el.textContent;
-        const item = map[Number(el.dataset.id)];
-        el.textContent = kind === 'phone' ? (item ? item.phone : '—') : (item ? item.id_number : '—');
+      // 上一次回填的值可能已经过期（期间会员在小程序里改过）：脚本回填的先清掉，
+      // 要么被这次拉取的结果覆盖，要么留空（提交即「不修改」）。管理员自己输入过的不动。
+      // 点「重试」不走这里，不会清掉已输入的值
+      REVEAL_FIELDS.forEach(function (k) {
+        var inp = dlg.querySelector('[data-reveal="' + k + '"]');
+        if (inp.dataset.typed !== '1') { inp.value = ''; }
       });
-      btn.title = '收起整列';
-      _columnShown[kind] = true;
-    })
-    .catch(() => alert('查看失败，请重试'));
-}
+      reveal(dlg);
+    });
+  });
+})();
+
+/** 提交前先查登录密码：带教练/管理位的账号不能没有密码，也不能是默认密码。
+ *  服务端有同样的校验（members._password_hash_for）；这里先挡一次，免得填了一整张表单才被打回。 */
+(function () {
+  var STAFF_ROLES = ['2', '4'];  // 教练、管理
+
+  function staffChecked(form) {
+    return [].some.call(form.querySelectorAll('input[name="roles"]:checked'), function (c) {
+      return STAFF_ROLES.indexOf(c.value) !== -1;
+    });
+  }
+
+  document.querySelectorAll('.dialog-form').forEach(function (form) {
+    var pw = form.querySelector('[data-password]');
+    if (!pw) { return; }
+    var hint = form.querySelector('[data-password-hint]');
+    var creating = !form.closest('dialog').hasAttribute('data-member');
+    form.addEventListener('submit', function (ev) {
+      var value = pw.value.trim();
+      var message = '';
+      if (value === '00000000') {
+        message = '登录密码不能使用默认密码';
+      } else if (value && value.length < 8) {
+        message = '登录密码至少 8 位';
+      } else if (!value && staffChecked(form) && (creating || form.hasAttribute('data-default-password'))) {
+        message = '带教练或管理权限的账号必须设置登录密码';
+      }
+      if (!message) { return; }
+      ev.preventDefault();
+      hint.textContent = message;
+      hint.classList.add('hint-warn');
+      pw.focus();
+    });
+  });
+})();
 </script>
 {% endblock %}

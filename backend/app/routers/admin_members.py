@@ -113,9 +113,9 @@ def read_member(
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    """查看成员完整档案（手机号与证件号完整值）。
+    """查看成员完整档案（手机号、证件号、紧急联系电话的完整值）。
 
-    供成员列表的"眼睛"展开使用：Cookie 鉴权（同源自动携带），
+    供成员页的编辑弹窗回填使用（列表页只带脱敏值）：Cookie 鉴权（同源自动携带），
     每次调用都写审计日志——点一次、留一次痕。
     """
     member = member_service.get_member(db, member_id)

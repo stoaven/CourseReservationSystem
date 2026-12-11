@@ -176,11 +176,22 @@ textarea.ann-input { height: auto; min-height: 196px; padding: 10px 12px; resize
 .role-opt { font-size: 13px; display: flex; align-items: center; gap: 5px; margin: 0; }
 .role-opt input { width: auto; }
 
+/* ── 成员弹窗：字段下方的说明文字（密码规则、完整值载入状态）与文字按钮 ── */
+.hint { font-size: 12px; color: #5a6b7d; line-height: 1.5; }
+.hint-warn { color: #c0392b; }
+.reveal-status { margin: 0; }
+.link-btn {
+  background: none; border: 0; padding: 0; margin-left: 4px;
+  color: #0f3d5c; font-size: 12px; text-decoration: underline; cursor: pointer;
+}
+.dialog-form .ec-clear {
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  font-size: 13px; color: #1f2d3d;
+}
+.dialog-form .ec-clear input { width: auto; }
+
 .dialog-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end;
                   gap: 10px; margin-top: 4px; }
-.eye { background: none; border: 0; cursor: pointer; font-size: 14px;
-       padding: 0 2px; vertical-align: middle; opacity: .6; }
-.eye:hover { opacity: 1; }
 
 /* ── 操作列与新增成员按钮的右缘对齐 ──
    panel 内边距 20px、单元格内边距 10px：工具条补 10px 使

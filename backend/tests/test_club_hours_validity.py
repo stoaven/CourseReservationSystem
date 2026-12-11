@@ -8,7 +8,6 @@ from sqlalchemy import select
 
 from app.errors import Conflict
 from app.models import ClubHours
-from app.security.password import hash_password
 from app.services import members as member_service
 from app.services import scheduling as scheduling_service
 
@@ -24,9 +23,9 @@ def _login_admin(client: TestClient, db):
         membership_end=dt.date(2027, 12, 31),
         is_coach=True,
         role_bits=7,  # 会员|教练|管理
+        password="s3cret-pass",
     )
     member_service.bind_openid(db, coach, f"openid-{coach.id}")
-    coach.password_hash = hash_password("s3cret-pass")
     db.commit()
     resp = client.post(
         "/admin/login",

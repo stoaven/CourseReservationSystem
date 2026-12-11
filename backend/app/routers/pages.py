@@ -28,7 +28,7 @@ from app.models import (
     TimeSlot,
 )
 from app.security.auth import ADMIN_COOKIE, current_staff_page, issue_token
-from app.security.password import hash_password, verify_password
+from app.security.password import verify_password
 from app.services import booking as booking_service
 from app.services import members as member_service
 from app.services import messages as message_service
@@ -281,13 +281,13 @@ def mark_available(
 
 
 # --------------------------------------------------------------------------
-@router.get("/members")
-def members(
-    request: Request,
-    q: str = "",
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
-):
+def _member_page_context(db: Session, q: str = "") -> dict:
+    """成员页数据。页面只下发脱敏值。
+
+    完整手机号、证件号、紧急联系电话不进 HTML（编辑弹窗是按列表逐个渲染的，
+    回填明文就等于把全表成员的证件号写进页面源码）。编辑弹窗打开时由前端经
+    GET /api/admin/members/{id}（每次调用写审计）拉取明文回填。
+    """
     stmt = select(Member)
     if q:
         stmt = stmt.where(Member.name.like(f"%{q}%") | Member.phone.like(f"%{q}%"))
@@ -295,6 +295,8 @@ def members(
     items = []
     for m in rows:
         view = member_service.member_view(m, role="staff")
+        for plaintext_key in ("id_number", "phone", "ec_phone"):
+            view.pop(plaintext_key, None)
         bits = view["role_bits"] or 0
         view["role_tags"] = [
             label for value, label in ROLE_CHOICES if bits & int(value)
@@ -308,6 +310,11 @@ def members(
             }
             for value, label in ROLE_CHOICES
         ]
+        # 带教练/管理位却仍是默认密码：列表里标出来，保存时服务层会要求改掉
+        view["default_password"] = bool(
+            bits & member_service.STAFF_ROLE_BITS
+        ) and member_service.uses_default_password(m)
+        view["has_emergency_contact"] = bool(m.ec_name or m.ec_phone_enc)
         # 移动端信息弹窗：白名单字段（联系方式一律脱敏，明文查看走带审计的 reveal 接口）
         view["info"] = {
             "ID": view["id"],
@@ -335,16 +342,33 @@ def members(
         {"value": value, "label": label, "checked": value == "1"}
         for value, label in ROLE_CHOICES
     ]
+    return {"members": items, "q": q, "create_flags": create_flags}
+
+
+@router.get("/members")
+def members(
+    request: Request,
+    q: str = "",
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _render(request, "admin/members.html", _member_page_context(db, q), staff)
+
+
+def _member_form_error(request: Request, db: Session, exc: AppError, staff: Member):
+    """成员表单出错：带着错误条回到成员页（沿用原状态码），而不是返回一页 JSON。"""
     return _render(
         request,
         "admin/members.html",
-        {"members": items, "q": q, "create_flags": create_flags},
+        {**_member_page_context(db), "error": str(exc)},
         staff,
+        status=exc.http_status,
     )
 
 
 @router.post("/members")
 def create_member(
+    request: Request,
     name: str = Form(...),
     nickname: str = Form(""),
     gender: str = Form(""),
@@ -355,30 +379,36 @@ def create_member(
     ec_name: str = Form(""),
     ec_relation: str = Form(""),
     ec_phone: str = Form(""),
+    password: str = Form(""),
     membership_start: str = Form(""),
     membership_end: str = Form(""),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
     role_bits = _parse_roles(roles)
-    member_service.create_member(
-        db,
-        name=name,
-        nickname=nickname or None,  # 不填默认与姓名相同（服务层处理）
-        gender=gender or None,
-        id_type=id_type,
-        id_number=id_number,
-        phone=phone,
-        ec_name=ec_name or None,
-        ec_relation=ec_relation or None,
-        ec_phone=ec_phone or None,
-        membership_start=dt.date.fromisoformat(membership_start)
-        if membership_start
-        else None,
-        membership_end=dt.date.fromisoformat(membership_end) if membership_end else None,
-        role_bits=role_bits,
-    )
-    db.commit()
+    try:
+        member_service.create_member(
+            db,
+            name=name,
+            nickname=nickname or None,  # 不填默认与姓名相同（服务层处理）
+            gender=gender or None,
+            id_type=id_type,
+            id_number=id_number,
+            phone=phone,
+            ec_name=ec_name or None,
+            ec_relation=ec_relation or None,
+            ec_phone=ec_phone or None,
+            password=password or None,  # 留空用默认密码；教练/管理位必填（服务层校验）
+            membership_start=dt.date.fromisoformat(membership_start)
+            if membership_start
+            else None,
+            membership_end=dt.date.fromisoformat(membership_end) if membership_end else None,
+            role_bits=role_bits,
+        )
+        db.commit()
+    except AppError as exc:
+        db.rollback()
+        return _member_form_error(request, db, exc, staff)
     return RedirectResponse("/admin/members", status_code=303)
 
 
@@ -435,21 +465,26 @@ def update_membership(
 @router.post("/members/{member_id}/password")
 def set_member_password(
     member_id: int,
+    request: Request,
     password: str = Form(...),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    """给某个账号设置登录密码（仅教练/运营用得到）。"""
-
-    member = member_service.get_member(db, member_id)
-    member.password_hash = hash_password(password)
-    db.commit()
+    """给某个账号设置登录密码（走服务层校验：教练/管理位不能设成默认密码）。"""
+    try:
+        member = member_service.get_member(db, member_id)
+        member_service.admin_update_member(db, member, password=password)
+        db.commit()
+    except AppError as exc:
+        db.rollback()
+        return _member_form_error(request, db, exc, staff)
     return RedirectResponse("/admin/members", status_code=303)
 
 
 @router.post("/members/{member_id}/edit")
 def edit_member_save(
     member_id: int,
+    request: Request,
     name: str = Form(""),
     phone: str = Form(""),
     id_type: str = Form(""),
@@ -457,39 +492,54 @@ def edit_member_save(
     nickname: str = Form(""),
     gender: str = Form(""),
     roles: list[str] = Form([]),
+    password: str = Form(""),
     avatar_url: str = Form(""),
     ec_name: str = Form(""),
     ec_relation: str = Form(""),
     ec_phone: str = Form(""),
+    clear_ec: str = Form(""),
     membership_start: str = Form(""),
     membership_end: str = Form(""),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    member = member_service.get_member(db, member_id)
-    member_service.admin_update_member(
-        db,
-        member,
-        name=name,
-        phone=phone,
-        id_type=id_type,
-        id_number=id_number,
-        nickname=nickname,
-        gender=gender,
-        role_bits=_parse_roles(roles),
-        avatar_url=avatar_url,
-        ec_name=ec_name,
-        ec_relation=ec_relation,
-        ec_phone=ec_phone,
-    )
-    if membership_start and membership_end:
-        member_service.set_membership(
+    if clear_ec:
+        # 清除紧急联系人要显式勾选：留空不再等于清除
+        contact = {"ec_name": "", "ec_relation": "", "ec_phone": ""}
+    else:
+        # 完整紧急联系电话不在页面里（点开弹窗才拉取），留空表示不修改
+        contact = {
+            "ec_name": ec_name,
+            "ec_relation": ec_relation,
+            "ec_phone": ec_phone or None,
+        }
+    try:
+        member = member_service.get_member(db, member_id)
+        member_service.admin_update_member(
             db,
-            member_id,
-            dt.date.fromisoformat(membership_start),
-            dt.date.fromisoformat(membership_end),
+            member,
+            name=name,
+            phone=phone,
+            id_type=id_type,
+            id_number=id_number,
+            nickname=nickname,
+            gender=gender,
+            role_bits=_parse_roles(roles),
+            password=password or None,  # 留空不修改
+            avatar_url=avatar_url,
+            **contact,
         )
-    db.commit()
+        if membership_start and membership_end:
+            member_service.set_membership(
+                db,
+                member_id,
+                dt.date.fromisoformat(membership_start),
+                dt.date.fromisoformat(membership_end),
+            )
+        db.commit()
+    except AppError as exc:
+        db.rollback()
+        return _member_form_error(request, db, exc, staff)
     return RedirectResponse("/admin/members", status_code=303)
 
 
