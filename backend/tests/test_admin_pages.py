@@ -75,8 +75,9 @@ def test_admin_pages_render(client: TestClient, db, path):
 
 
 def test_admin_requires_login(client: TestClient):
-    resp = client.get("/admin")
-    assert resp.status_code in (401, 403, 307, 302)
+    resp = client.get("/admin", follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"].startswith("/admin/login")
 
 
 def test_admin_rejects_non_staff_member(client: TestClient, db):

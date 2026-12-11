@@ -49,11 +49,8 @@ def error_body(code: int, message: str) -> dict[str, Any]:
 
 
 def error_response(code: int, message: str, http_status: int) -> JSONResponse:
+    """业务错误的 JSON 响应。全局处理器在 app.main 里注册（后台页面鉴权失败时改给页面）。"""
     return JSONResponse(status_code=http_status, content=error_body(code, message))
-
-
-async def app_error_handler(_request, exc: AppError) -> JSONResponse:
-    return error_response(exc.code, exc.message, exc.http_status)
 
 
 async def http_error_handler(_request, exc: HTTPException) -> JSONResponse:

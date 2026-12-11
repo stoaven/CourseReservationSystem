@@ -5,6 +5,7 @@
 
 import datetime as dt
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -1034,10 +1035,52 @@ def attendance(
 # --------------------------------------------------------------------------
 # 登录
 # --------------------------------------------------------------------------
+_FORBIDDEN_TEXT = (
+    "当前账号没有管理后台权限：账号可能已被禁用，或被取消了管理权限。请换一个管理账号登录。"
+)
+
+
+def _login_target(next_url: str) -> str:
+    """登录后要跳回的后台页面。
+
+    只接受站内的后台路径：这个值会进 Location，不能被当成跳向外站的入口。
+    """
+    parts = urlsplit(next_url or "")
+    if parts.scheme or parts.netloc:
+        return "/admin"
+    if parts.path.rstrip("/") in ("/admin/login", "/admin/logout"):
+        return "/admin"
+    if parts.path != "/admin" and not parts.path.startswith("/admin/"):
+        return "/admin"
+    return parts.path + (f"?{parts.query}" if parts.query else "")
+
+
+def admin_auth_error(request: Request, exc: AppError):
+    """后台页面鉴权失败时给浏览器一个页面，而不是一页 JSON（接口仍返回 JSON）。
+
+    未登录 / 登录过期：跳登录页，并带上原本要打开的地址，登录后回到那里。
+    没有管理权限：在登录页上说明原因，可以当场换账号登录。
+    """
+    if exc.http_status == 401:
+        login = "/admin/login"
+        if request.method in ("GET", "HEAD"):
+            here = request.url.path
+            if request.url.query:
+                here += f"?{request.url.query}"
+            if here != "/admin":
+                login += "?next=" + quote(_login_target(here), safe="")
+        return RedirectResponse(login, status_code=303)
+    return _render(
+        request, "admin/login.html", {"error": _FORBIDDEN_TEXT, "next": ""}, _ANON, status=403
+    )
+
+
 @router.get("/login")
-def login_form(request: Request, db: Session = Depends(get_db)):
-    """后台登录页。"""
-    return _render(request, "admin/login.html", {"error": None}, _ANON)
+def login_form(request: Request, next: str = "", db: Session = Depends(get_db)):
+    """后台登录页。next 是登录后要跳回的后台页面。"""
+    return _render(
+        request, "admin/login.html", {"error": None, "next": _login_target(next)}, _ANON
+    )
 
 
 @router.post("/login")
@@ -1045,13 +1088,15 @@ def login_submit(
     request: Request,
     phone: str = Form(...),
     password: str = Form(...),
+    next: str = Form(""),
     db: Session = Depends(get_db),
 ):
     """手机号 + 密码登录，成功后把令牌写进 HttpOnly Cookie。
 
     管理员/教练用密码登录后台即视为账号启用：pending_bind 自动转 active
-    （微信绑定是小程序侧的事，不阻塞 PC 后台使用）。
+    （微信绑定是小程序侧的事，不阻塞 PC 后台使用）。已禁用、已注销的账号不发令牌。
     """
+    target = _login_target(next)
     member = db.scalars(select(Member).where(Member.phone == phone)).first()
     if (
         member is None
@@ -1061,15 +1106,26 @@ def login_submit(
         return _render(
             request,
             "admin/login.html",
-            {"error": "手机号或密码不正确，或该账号没有管理权限"},
+            {
+                "error": "手机号或密码不正确，或该账号没有管理权限",
+                "next": target,
+            },
             _ANON,
             status=401,
         )
-    if member.status == "pending_bind":
+    if member.status != "active":
+        if member.status != "pending_bind":
+            return _render(
+                request,
+                "admin/login.html",
+                {"error": "该账号已被禁用，无法登录管理后台", "next": target},
+                _ANON,
+                status=401,
+            )
         member.status = "active"
         db.commit()
     token = issue_token(member)
-    response = RedirectResponse("/admin", status_code=303)
+    response = RedirectResponse(target, status_code=303)
     response.set_cookie(
         ADMIN_COOKIE,
         token,

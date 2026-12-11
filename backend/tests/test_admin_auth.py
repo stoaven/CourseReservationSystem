@@ -1,7 +1,9 @@
 """管理后台的登录与密码。"""
 
 import datetime as dt
+import urllib.parse
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.security.auth import ADMIN_COOKIE
@@ -43,8 +45,110 @@ def test_login_page_is_public(client: TestClient):
 
 
 def test_admin_page_requires_login(client: TestClient):
-    resp = client.get("/admin")
+    """未登录打开后台页面：跳登录页（不是一页 JSON）。首页本就是登录后的默认去向，不用带 next。"""
+    resp = client.get("/admin", follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/admin/login"
+
+
+def test_expired_login_redirects_to_login_and_keeps_query(client: TestClient):
+    client.cookies.set(ADMIN_COOKIE, "not-a-valid-token")
+    resp = client.get("/admin/members?q=%E5%BC%A0", follow_redirects=False)
+    assert resp.status_code == 303
+    # 原地址（含查询串）整体编码后放进 next
+    assert resp.headers["location"] == (
+        "/admin/login?next=" + urllib.parse.quote("/admin/members?q=%E5%BC%A0", safe="")
+    )
+
+
+def test_form_submitted_after_login_expires_redirects_to_login(client: TestClient, db):
+    from sqlalchemy import func, select
+
+    from app.models import Announcement
+
+    client.cookies.set(ADMIN_COOKIE, "not-a-valid-token")
+    resp = client.post(
+        "/admin/announcements",
+        data={"title": "过期后提交", "body": "不应发布"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/admin/login"
+    assert db.scalar(select(func.count(Announcement.id))) == 0
+
+
+def test_login_comes_back_to_the_page_you_were_trying_to_open(client: TestClient, db):
+    _staff(db)
+    page = client.get("/admin/login?next=/admin/boats")
+    assert page.status_code == 200
+    assert 'name="next" value="/admin/boats"' in page.text
+
+    resp = client.post(
+        "/admin/login",
+        data={"phone": "13900000000", "password": "s3cret-pass", "next": "/admin/boats"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/admin/boats"
+
+
+@pytest.mark.parametrize(
+    "bad_target",
+    [
+        "https://evil.example/admin",  # 外站
+        "//evil.example/admin",  # 协议相对地址，浏览器会当成外站
+        "/api/admin/members",  # 不是后台页面
+        "/admin/login",  # 回到登录页会打转
+        "/admin/logout",
+    ],
+)
+def test_login_ignores_return_targets_outside_admin_pages(client: TestClient, db, bad_target):
+    _staff(db)
+    resp = client.post(
+        "/admin/login",
+        data={"phone": "13900000000", "password": "s3cret-pass", "next": bad_target},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/admin"
+
+
+def test_disabled_admin_sees_an_explainer_page_instead_of_json(client: TestClient, db):
+    m = _staff(db)
+    client.post(
+        "/admin/login", data={"phone": "13900000000", "password": "s3cret-pass"}
+    )
+    m.status = "disabled"
+    db.commit()
+
+    resp = client.get("/admin/members")
+    assert resp.status_code == 403
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "没有管理后台权限" in resp.text
+
+
+def test_disabled_admin_cannot_log_in(client: TestClient, db):
+    m = _staff(db)
+    m.status = "disabled"
+    db.commit()
+
+    resp = client.post(
+        "/admin/login",
+        data={"phone": "13900000000", "password": "s3cret-pass"},
+        follow_redirects=False,
+    )
     assert resp.status_code == 401
+    assert "已被禁用" in resp.text
+    assert ADMIN_COOKIE not in resp.cookies
+
+
+def test_api_still_answers_json_when_not_logged_in(client: TestClient, db):
+    """跳转只给浏览器打开的页面用；接口没登录时仍然是 JSON。"""
+    m = _staff(db)
+    resp = client.get(f"/api/admin/members/{m.id}", follow_redirects=False)
+    assert resp.status_code == 401
+    assert resp.json()["code"] == 40100
+    assert resp.headers["content-type"].startswith("application/json")
 
 
 def test_login_with_password_sets_cookie_and_grants_access(client: TestClient, db):

@@ -4,16 +4,17 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
-from app.errors import AppError, app_error_handler, error_response, http_error_handler
+from app.errors import AppError, error_response, http_error_handler
 from app.middleware import AccessLogMiddleware, RequestIDMiddleware
 from app.routers import api_router
+from app.routers.pages import admin_auth_error
 from app.routers.pages import router as pages_router
 
 settings = get_settings()
@@ -44,7 +45,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.add_exception_handler(AppError, app_error_handler)
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    """业务错误统一返回 JSON。
+
+    例外：浏览器直接打开的后台页面（/admin/*）鉴权失败时给一个页面——
+    未登录/登录过期跳登录页，没有权限显示说明页，而不是整页 JSON。
+    """
+    if exc.http_status in (401, 403) and request.url.path.startswith("/admin"):
+        return admin_auth_error(request, exc)
+    return error_response(exc.code, exc.message, exc.http_status)
+
+
 app.add_exception_handler(StarletteHTTPException, http_error_handler)
 
 
