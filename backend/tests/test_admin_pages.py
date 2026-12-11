@@ -787,3 +787,99 @@ def test_login_page_copy_points_to_where_password_is_set(client: TestClient):
     assert resp.status_code == 200
     assert "初始密码" not in resp.text
     assert "「成员管理」" in resp.text
+
+
+# --------------------------------------------------------------------------
+# 首页：数字与列表对得上，全取消的时段不留空表头
+# --------------------------------------------------------------------------
+def _today_with_bookings(db):
+    """今天的两个时段：08:00 有 1 条有效预约 + 2 条已取消；10:00 只有 2 条已取消。
+
+    直接造预约单：首页看的是今天的时段，而今天的课次往往已过「提前 2 小时」的预约截止。
+    """
+    from app.models import TimeSlot
+    from app.services import booking as booking_service
+    from tests.factories import (
+        make_boat_types,
+        make_boats,
+        make_booking,
+        make_member,
+        make_usage,
+    )
+
+    types = make_boat_types(db)
+    boats = make_boats(db, types)
+    day = dt.date.today()
+    slots = []
+    for start, end in ((dt.time(8, 0), dt.time(10, 0)), (dt.time(10, 0), dt.time(12, 0))):
+        s = TimeSlot(date=day, start_time=start, end_time=end)
+        db.add(s)
+        db.flush()
+        make_usage(db, s, types)
+        slots.append(s)
+    people = [
+        make_member(db, name=f"今日会员{i}", phone=phone)
+        for i, phone in enumerate(("13800000031", "13800000032", "13800000033"))
+    ]
+
+    def book(slot, member, boat_no, seat):
+        return make_booking(
+            db,
+            time_slot_id=slot.id,
+            boat_type_id=types["2x"].id,
+            boat_id=boats[("2x", boat_no)].id,
+            seat_no=seat,
+            actual_user_id=member.id,
+            actual_name=member.name,
+            booked_by_user_id=member.id,
+            status="booked",
+        )
+
+    kept = book(slots[0], people[0], 1, 1)
+    cancelled = []
+    for slot, member, boat_no, seat in (
+        (slots[0], people[1], 1, 2),
+        (slots[0], people[2], 2, 1),
+        (slots[1], people[0], 1, 1),
+        (slots[1], people[1], 2, 1),
+    ):
+        # 一人一时段只能有一条有效预约：约完立刻取消，下一条才建得出来
+        b = book(slot, member, boat_no, seat)
+        booking_service.cancel_booking(db, b)
+        cancelled.append(b)
+    db.commit()
+    return {"kept": kept, "cancelled": cancelled}
+
+
+def test_home_counts_only_bookings_that_are_still_on(client: TestClient, db):
+    """「今日预约」与时段条上的「人次」不含已取消；已取消条数单独标出。"""
+    _staff(db)
+    _login(client)
+    _today_with_bookings(db)
+
+    resp = client.get("/admin")
+    assert resp.status_code == 200
+    assert "<b>1</b><span>今日预约</span>" in resp.text
+    assert "1 人次" in resp.text and "0 人次" in resp.text
+    assert "2 条已取消" in resp.text
+    assert "5 人次" not in resp.text  # 以前的算法：把已取消也算进去
+
+
+def test_home_hides_slots_whose_bookings_are_all_cancelled(client: TestClient, db):
+    """全取消的时段整块默认不显示（勾选「显示已取消」后才出现），不再只剩空表头。"""
+    _staff(db)
+    _login(client)
+    _today_with_bookings(db)
+
+    html = client.get("/admin").text
+    panel_before = r'<div class="panel([^"]*)">\s*<div class="day-band">\s*<span class="day-name">'
+    kept = re.search(panel_before + r"08:00 - 10:00", html)
+    empty = re.search(panel_before + r"10:00 - 12:00", html)
+    assert kept, "有有效预约的时段应该显示"
+    assert "all-cancelled" not in kept.group(1)
+    assert empty, "全取消的时段勾选后还要能看到"
+    assert "all-cancelled" in empty.group(1)
+    # 隐藏靠的是面板上的类，不再依赖部分手机内核不支持的 :has()（注释里提到不算）
+    css = re.sub(r"/\*.*?\*/", "", client.get("/static/admin.css").text, flags=re.S)
+    assert "body:not(.show-cancelled) .panel.all-cancelled" in css
+    assert ":has(" not in css

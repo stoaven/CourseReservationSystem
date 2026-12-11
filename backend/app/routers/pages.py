@@ -85,11 +85,6 @@ def index(
 ):
     today = dt.date.today()
     slots = scheduling_service.list_slots(db, today)
-    booking_count = db.scalar(
-        select(func.count(Booking.id)).where(
-            Booking.time_slot_id.in_([s.id for s in slots]) if slots else False
-        )
-    ) or 0
     boat_count = db.scalar(select(func.count(Boat.id))) or 0
     unread = message_service.unread_count(db, staff.id)
     # 今日约课明细：按可预约时段分块，块内按艇号分块（座位级拼艇视图）
@@ -103,7 +98,10 @@ def index(
         rows = []
         boat_groups = []
         bg = None
+        active_count = 0
         for b in bookings:
+            if b.status != booking_service.STATUS_CANCELLED:
+                active_count += 1
             bt = db.get(BoatType, b.boat_type_id)
             boat = db.get(Boat, b.boat_id) if b.boat_id else None
             row = {
@@ -126,15 +124,22 @@ def index(
                 boat_groups.append(bg)
             bg["rows"].append(row)
         if rows:
+            # 已取消的预约默认不显示，所以人次与总数都只数没取消的，数字才和可见行对得上
             today_groups.append(
-                {"slot": s, "rows": rows, "boat_groups": boat_groups}
+                {
+                    "slot": s,
+                    "rows": rows,
+                    "boat_groups": boat_groups,
+                    "active_count": active_count,
+                    "cancelled_count": len(rows) - active_count,
+                }
             )
     return _render(
         request,
         "admin/index.html",
         {
             "slots": slots,
-            "booking_count": booking_count,
+            "booking_count": sum(g["active_count"] for g in today_groups),
             "boat_count": boat_count,
             "unread": unread,
             "member_count": db.scalar(select(func.count(Member.id))) or 0,

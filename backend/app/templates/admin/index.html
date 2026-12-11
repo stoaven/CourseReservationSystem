@@ -17,10 +17,14 @@
   <label class="cancel-toggle"><input type="checkbox" id="showCancelled">显示已取消</label>
 </div>
 {% for g in today_groups %}
-<div class="panel">
+{# 全部已取消的时段整块默认隐藏（勾选「显示已取消」才出现），不再只剩一个空表头 #}
+<div class="panel{% if g.active_count == 0 %} all-cancelled{% endif %}">
   <div class="day-band">
     <span class="day-name">{{ g.slot.start_time.strftime('%H:%M') }} - {{ g.slot.end_time.strftime('%H:%M') }}</span>
-    <span class="day-count">{{ g.rows | length }} 人次</span>
+    <span class="day-band-counts">
+      <span class="day-count">{{ g.active_count }} 人次</span>
+      {% if g.cancelled_count %}<span class="day-count day-count-off">{{ g.cancelled_count }} 条已取消</span>{% endif %}
+    </span>
   </div>
   {# 桌面：每时段一张平铺表（一行一条预约：艇号/座位/会员/艇型/形式/状态） #}
   <div class="only-desktop">

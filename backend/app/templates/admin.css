@@ -1,11 +1,12 @@
 * { box-sizing: border-box; }
-/* 「显示已取消」关闭时：整表无可见行则隐藏表体与时段条（避免悬空表头） */
-body:not(.show-cancelled) .today-table:not(:has(tr:not(.st-cancelled))) {
+/* 「显示已取消」关闭时：整块都已取消的时段连同时段条一起隐藏（避免悬空表头）。
+   全取消的时段由服务端在面板上标 all-cancelled，不依赖部分手机内核不支持的 :has() */
+body:not(.show-cancelled) .panel.all-cancelled {
   display: none;
 }
-body:not(.show-cancelled) .day-band:has(+ .only-desktop > .today-table:not(:has(tr:not(.st-cancelled)))) {
-  display: none;
-}
+/* 时段条右侧的人次胶囊：有效人次 + 已取消条数 */
+.day-band-counts { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.day-count-off { color: #5a6b7d; border-style: dashed; }
 
 /* 周设置合并行：星期内多个时段胶囊换行排列 */
 .slot-chips {
