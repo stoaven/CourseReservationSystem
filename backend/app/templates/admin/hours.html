@@ -12,7 +12,7 @@
 
 <h2>① 按星期几设置（长期）</h2>
 <div class="panel">
-  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px">
+  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px" data-inline-error>
     <div><label>星期</label>
       <select name="weekday">
         {% for w in weekdays %}<option value="{{ loop.index0 }}">{{ w }}</option>{% endfor %}
@@ -22,6 +22,7 @@
     <div class="range-tilde">～</div>
     <div><label>结束</label><input type="time" name="end_time" value="12:00" required></div>
     <div><button type="submit">新增窗口</button></div>
+    <p class="flash form-error" data-form-error hidden></p>
   </form>
   <table class="table-aligned">
     <colgroup><col style="width:14%"><col style="width:62%"><col style="width:24%"></colgroup>
@@ -43,7 +44,7 @@
 
 <h2>② 按日期设置（临时）</h2>
 <div class="panel">
-  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px">
+  <form method="post" action="/admin/hours" class="grid" style="margin-bottom:16px" data-inline-error>
     <div><label>生效起</label><input type="date" name="valid_from" required></div>
     <div class="range-tilde">～</div>
     <div><label>生效止</label><input type="date" name="valid_to" required></div>
@@ -56,6 +57,7 @@
     <div class="range-tilde">～</div>
     <div><label>结束</label><input type="time" name="end_time" value="11:00" required></div>
     <div><button type="submit">新增日期窗口</button></div>
+    <p class="flash form-error" data-form-error hidden></p>
   </form>
   <table class="table-aligned">
     <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>
@@ -80,7 +82,7 @@
 
 <h2>③ 日期例外（单日）</h2>
 <div class="panel">
-  <form method="post" action="/admin/hours/exceptions" class="grid" style="margin-bottom:16px">
+  <form method="post" action="/admin/hours/exceptions" class="grid" style="margin-bottom:16px" data-inline-error>
     <div><label>日期</label><input type="date" name="date" required></div>
     <div><label>类型</label>
       <select name="mode"><option value="closed">关闭当日</option><option value="extra">加开时段</option></select>
@@ -89,6 +91,7 @@
     <div class="range-tilde">～</div>
     <div><label>结束（加开时填）</label><input type="time" name="end_time"></div>
     <div><button type="submit">新增例外</button></div>
+    <p class="flash form-error" data-form-error hidden></p>
   </form>
   <table class="table-aligned">
     <colgroup><col style="width:16%"><col style="width:16%"><col style="width:14%"><col style="width:28%"><col style="width:12%"><col style="width:14%"></colgroup>

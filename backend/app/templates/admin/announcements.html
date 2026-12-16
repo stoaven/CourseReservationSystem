@@ -4,7 +4,7 @@
 {% block content %}
 <h2>发布公告</h2>
 <div class="panel">
-  <form method="post" action="/admin/announcements" class="ann-form">
+  <form method="post" action="/admin/announcements" class="ann-form" data-inline-error>
     <label class="ann-label">标题</label>
     <input name="title" class="ann-input" required>
     <label class="ann-label">正文</label>
@@ -19,6 +19,7 @@
       <label class="ann-check"><input type="checkbox" name="pinned" value="1"> 置顶</label>
       <label class="ann-check"><input type="checkbox" name="strong_alert" value="1"> 强提醒（下次登录弹出）</label>
     </div>
+    <p class="flash form-error" data-form-error hidden></p>
     <button type="submit" class="ann-submit">发布</button>
   </form>
 </div>

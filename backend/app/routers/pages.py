@@ -4,6 +4,7 @@
 """
 
 import datetime as dt
+import functools
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -62,6 +63,30 @@ def _render(request: Request, name: str, context: dict, staff: Member, status=20
     # 后台页面迭代频繁，禁止 HTML 缓存，避免手机端拿到旧页面（样式已用 ?v= 版本号管理）
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+def _form_error_page(render_page):
+    """表单处理器的装饰器：服务层抛 AppError 时回滚，并重新渲染来源页、带上错误条。
+
+    浏览器直接提交表单时，原本会落到一页 JSON；现在停留在同一页看到红条提示。
+    沿用原来的状态码（400 / 404 / 409），接口语义不变。
+    render_page(request, db, staff, exc, form)：form 是这次提交的表单字段。
+    """
+
+    def decorate(handler):
+        @functools.wraps(handler)
+        def wrapper(*args, **kwargs):
+            try:
+                return handler(*args, **kwargs)
+            except AppError as exc:
+                kwargs["db"].rollback()
+                return render_page(
+                    kwargs["request"], kwargs["db"], kwargs["staff"], exc, kwargs
+                )
+
+        return wrapper
+
+    return decorate
 
 
 # (href, label, desktop_only)：运营管理类页面对移动端隐藏
@@ -351,6 +376,21 @@ def _member_page_context(db: Session, q: str = "") -> dict:
     return {"members": items, "q": q, "create_flags": create_flags}
 
 
+def _member_page(request: Request, db: Session, staff: Member, q: str = "", error=None, status=200):
+    """成员页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
+    return _render(
+        request,
+        "admin/members.html",
+        {**_member_page_context(db, q), "error": error},
+        staff,
+        status=status,
+    )
+
+
+def _member_form_error(request, db, staff, exc, form):
+    return _member_page(request, db, staff, error=str(exc), status=exc.http_status)
+
+
 @router.get("/members")
 def members(
     request: Request,
@@ -358,21 +398,11 @@ def members(
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    return _render(request, "admin/members.html", _member_page_context(db, q), staff)
-
-
-def _member_form_error(request: Request, db: Session, exc: AppError, staff: Member):
-    """成员表单出错：带着错误条回到成员页（沿用原状态码），而不是返回一页 JSON。"""
-    return _render(
-        request,
-        "admin/members.html",
-        {**_member_page_context(db), "error": str(exc)},
-        staff,
-        status=exc.http_status,
-    )
+    return _member_page(request, db, staff, q=q)
 
 
 @router.post("/members")
+@_form_error_page(_member_form_error)
 def create_member(
     request: Request,
     name: str = Form(...),
@@ -392,29 +422,25 @@ def create_member(
     staff: Member = Depends(current_staff_page),
 ):
     role_bits = _parse_roles(roles)
-    try:
-        member_service.create_member(
-            db,
-            name=name,
-            nickname=nickname or None,  # 不填默认与姓名相同（服务层处理）
-            gender=gender or None,
-            id_type=id_type,
-            id_number=id_number,
-            phone=phone,
-            ec_name=ec_name or None,
-            ec_relation=ec_relation or None,
-            ec_phone=ec_phone or None,
-            password=password or None,  # 留空用默认密码；教练/管理位必填（服务层校验）
-            membership_start=dt.date.fromisoformat(membership_start)
-            if membership_start
-            else None,
-            membership_end=dt.date.fromisoformat(membership_end) if membership_end else None,
-            role_bits=role_bits,
-        )
-        db.commit()
-    except AppError as exc:
-        db.rollback()
-        return _member_form_error(request, db, exc, staff)
+    member_service.create_member(
+        db,
+        name=name,
+        nickname=nickname or None,  # 不填默认与姓名相同（服务层处理）
+        gender=gender or None,
+        id_type=id_type,
+        id_number=id_number,
+        phone=phone,
+        ec_name=ec_name or None,
+        ec_relation=ec_relation or None,
+        ec_phone=ec_phone or None,
+        password=password or None,  # 留空用默认密码；教练/管理位必填（服务层校验）
+        membership_start=dt.date.fromisoformat(membership_start)
+        if membership_start
+        else None,
+        membership_end=dt.date.fromisoformat(membership_end) if membership_end else None,
+        role_bits=role_bits,
+    )
+    db.commit()
     return RedirectResponse("/admin/members", status_code=303)
 
 
@@ -433,8 +459,10 @@ def _parse_roles(roles: list[str]) -> int:
 
 
 @router.post("/members/{member_id}/status")
+@_form_error_page(_member_form_error)
 def set_member_status(
     member_id: int,
+    request: Request,
     status: str = Form(...),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -469,6 +497,7 @@ def update_membership(
 
 # --------------------------------------------------------------------------
 @router.post("/members/{member_id}/password")
+@_form_error_page(_member_form_error)
 def set_member_password(
     member_id: int,
     request: Request,
@@ -477,17 +506,14 @@ def set_member_password(
     staff: Member = Depends(current_staff_page),
 ):
     """给某个账号设置登录密码（走服务层校验：教练/管理位不能设成默认密码）。"""
-    try:
-        member = member_service.get_member(db, member_id)
-        member_service.admin_update_member(db, member, password=password)
-        db.commit()
-    except AppError as exc:
-        db.rollback()
-        return _member_form_error(request, db, exc, staff)
+    member = member_service.get_member(db, member_id)
+    member_service.admin_update_member(db, member, password=password)
+    db.commit()
     return RedirectResponse("/admin/members", status_code=303)
 
 
 @router.post("/members/{member_id}/edit")
+@_form_error_page(_member_form_error)
 def edit_member_save(
     member_id: int,
     request: Request,
@@ -519,42 +545,34 @@ def edit_member_save(
             "ec_relation": ec_relation,
             "ec_phone": ec_phone or None,
         }
-    try:
-        member = member_service.get_member(db, member_id)
-        member_service.admin_update_member(
+    member = member_service.get_member(db, member_id)
+    member_service.admin_update_member(
+        db,
+        member,
+        name=name,
+        phone=phone,
+        id_type=id_type,
+        id_number=id_number,
+        nickname=nickname,
+        gender=gender,
+        role_bits=_parse_roles(roles),
+        password=password or None,  # 留空不修改
+        avatar_url=avatar_url,
+        **contact,
+    )
+    if membership_start and membership_end:
+        member_service.set_membership(
             db,
-            member,
-            name=name,
-            phone=phone,
-            id_type=id_type,
-            id_number=id_number,
-            nickname=nickname,
-            gender=gender,
-            role_bits=_parse_roles(roles),
-            password=password or None,  # 留空不修改
-            avatar_url=avatar_url,
-            **contact,
+            member_id,
+            dt.date.fromisoformat(membership_start),
+            dt.date.fromisoformat(membership_end),
         )
-        if membership_start and membership_end:
-            member_service.set_membership(
-                db,
-                member_id,
-                dt.date.fromisoformat(membership_start),
-                dt.date.fromisoformat(membership_end),
-            )
-        db.commit()
-    except AppError as exc:
-        db.rollback()
-        return _member_form_error(request, db, exc, staff)
+    db.commit()
     return RedirectResponse("/admin/members", status_code=303)
 
 
-@router.get("/hours")
-def hours(
-    request: Request,
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
-):
+def _hours_page(request: Request, db: Session, staff: Member, error=None, status=200):
+    """「可预约时间范围」页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
     windows = db.scalars(select(ClubHours).order_by(ClubHours.weekday, ClubHours.start_time)).all()
     weekly_windows = [w for w in windows if w.valid_from is None and w.valid_to is None]
     dated_windows = [w for w in windows if w not in weekly_windows]
@@ -585,13 +603,30 @@ def hours(
             "dated_windows": dated_windows,
             "exceptions": exceptions,
             "slot_days": slot_days,
+            "error": error,
         },
         staff,
+        status=status,
     )
 
 
+def _hours_form_error(request, db, staff, exc, form):
+    return _hours_page(request, db, staff, error=str(exc), status=exc.http_status)
+
+
+@router.get("/hours")
+def hours(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _hours_page(request, db, staff)
+
+
 @router.post("/hours")
+@_form_error_page(_hours_form_error)
 def create_window(
+    request: Request,
     weekday: int = Form(...),
     start_time: str = Form(...),
     end_time: str = Form(...),
@@ -613,7 +648,9 @@ def create_window(
 
 
 @router.post("/hours/{window_id}/delete")
+@_form_error_page(_hours_form_error)
 def delete_window(
+    request: Request,
     window_id: int,
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -624,7 +661,9 @@ def delete_window(
 
 
 @router.post("/hours/exceptions")
+@_form_error_page(_hours_form_error)
 def create_exception(
+    request: Request,
     date: str = Form(...),
     mode: str = Form(...),
     start_time: str = Form(""),
@@ -644,7 +683,9 @@ def create_exception(
 
 
 @router.post("/hours/exceptions/{exception_id}/delete")
+@_form_error_page(_hours_form_error)
 def delete_exception(
+    request: Request,
     exception_id: int,
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -655,7 +696,9 @@ def delete_exception(
 
 
 @router.post("/hours/generate")
+@_form_error_page(_hours_form_error)
 def generate_slots(
+    request: Request,
     days: int = Form(scheduling_service.DEFAULT_HORIZON_DAYS),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -665,8 +708,23 @@ def generate_slots(
     return RedirectResponse("/admin/hours", status_code=303)
 
 
+def _attendance_form_error(request, db, staff, exc, form):
+    """考勤页的按钮出错：回到同一日期范围的考勤页并显示错误条。"""
+    return _attendance_page(
+        request,
+        db,
+        staff,
+        start=form.get("start") or None,
+        end=form.get("end") or None,
+        error=str(exc),
+        status=exc.http_status,
+    )
+
+
 @router.post("/attendance/{booking_id}/checkin")
+@_form_error_page(_attendance_form_error)
 def attendance_checkin(
+    request: Request,
     booking_id: int,
     start: str = Form(""),
     end: str = Form(""),
@@ -687,7 +745,9 @@ def attendance_checkin(
 
 
 @router.post("/attendance/{booking_id}/cancel")
+@_form_error_page(_attendance_form_error)
 def attendance_cancel(
+    request: Request,
     booking_id: int,
     start: str = Form(""),
     end: str = Form(""),
@@ -716,7 +776,9 @@ def _attendance_redirect(start: str, end: str) -> RedirectResponse:
 
 
 @router.post("/hours/slots/{slot_id}/delete")
+@_form_error_page(_hours_form_error)
 def delete_time_slot(
+    request: Request,
     slot_id: int,
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -744,15 +806,17 @@ def delete_time_slot(
 
 
 # --------------------------------------------------------------------------
-@router.get("/coaches")
-def coaches(
+def _coaches_page(
     request: Request,
+    db: Session,
+    staff: Member,
     start: str | None = None,
     end: str | None = None,
     date: str | None = None,  # 兼容单日旧链接
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
+    error=None,
+    status=200,
 ):
+    """「教练与档期」页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
     today = dt.date.today()
     if start or end:
         day_start = dt.date.fromisoformat(start) if start else today
@@ -795,9 +859,37 @@ def coaches(
             "start": day_start.isoformat(),
             "end": day_end.isoformat(),
             "date": day_start.isoformat(),  # 兼容模板旧引用
+            "error": error,
         },
         staff,
+        status=status,
     )
+
+
+def _coaches_form_error(request, db, staff, exc, form):
+    """档期页的操作出错：回到同一日期范围的档期页并显示错误条。"""
+    return _coaches_page(
+        request,
+        db,
+        staff,
+        start=form.get("start") or None,
+        end=form.get("end") or None,
+        date=form.get("date"),
+        error=str(exc),
+        status=exc.http_status,
+    )
+
+
+@router.get("/coaches")
+def coaches(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+    date: str | None = None,  # 兼容单日旧链接
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _coaches_page(request, db, staff, start=start, end=end, date=date)
 
 
 def _coaches_redirect(date_str: str, start: str, end: str) -> RedirectResponse:
@@ -810,7 +902,9 @@ def _coaches_redirect(date_str: str, start: str, end: str) -> RedirectResponse:
 
 
 @router.post("/coaches/{coach_id}/slots/{slot_id}/state")
+@_form_error_page(_coaches_form_error)
 def set_coach_slot_state(
+    request: Request,
     coach_id: int,
     slot_id: int,
     state: str = Form(...),
@@ -832,7 +926,9 @@ def set_coach_slot_state(
 
 
 @router.post("/coaches/{coach_id}/presence")
+@_form_error_page(_coaches_form_error)
 def set_presence(
+    request: Request,
     coach_id: int,
     date: str = Form(...),
     present: str = Form("1"),
@@ -849,12 +945,8 @@ def set_presence(
 
 
 # --------------------------------------------------------------------------
-@router.get("/announcements")
-def announcements(
-    request: Request,
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
-):
+def _announcements_page(request: Request, db: Session, staff: Member, error=None, status=200):
+    """公告列表页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
     rows = db.scalars(
         # MySQL 不支持 NULLS LAST，用两段排序表达同样的意思
         select(Announcement).order_by(
@@ -868,8 +960,25 @@ def announcements(
         ) or 0
         items.append({"announcement": a, "read_total": total})
     return _render(
-        request, "admin/announcements.html", {"items": items}, staff
+        request,
+        "admin/announcements.html",
+        {"items": items, "error": error},
+        staff,
+        status=status,
     )
+
+
+def _announcements_form_error(request, db, staff, exc, form):
+    return _announcements_page(request, db, staff, error=str(exc), status=exc.http_status)
+
+
+@router.get("/announcements")
+def announcements(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _announcements_page(request, db, staff)
 
 
 @router.get("/announcements/{ann_id}/edit")
@@ -890,7 +999,9 @@ def edit_announcement_form(
 
 
 @router.post("/announcements/{ann_id}/edit")
+@_form_error_page(_announcements_form_error)
 def edit_announcement_save(
+    request: Request,
     ann_id: int,
     title: str = Form(...),
     body: str = Form(...),
@@ -915,7 +1026,9 @@ def edit_announcement_save(
 
 
 @router.post("/announcements/{ann_id}/delete")
+@_form_error_page(_announcements_form_error)
 def delete_announcement(
+    request: Request,
     ann_id: int,
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
@@ -926,7 +1039,9 @@ def delete_announcement(
 
 
 @router.post("/announcements")
+@_form_error_page(_announcements_form_error)
 def create_announcement(
+    request: Request,
     title: str = Form(...),
     body: str = Form(...),
     scope_type: str = Form("all"),
@@ -949,15 +1064,17 @@ def create_announcement(
 
 
 # --------------------------------------------------------------------------
-@router.get("/attendance")
-def attendance(
+def _attendance_page(
     request: Request,
+    db: Session,
+    staff: Member,
     start: str | None = None,
     end: str | None = None,
     date: str | None = None,  # 兼容旧链接的单日查询
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
+    error=None,
+    status=200,
 ):
+    """「考勤报表」页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
     today = dt.date.today()
     if start or end:
         day_start = dt.date.fromisoformat(start) if start else today
@@ -1032,9 +1149,23 @@ def attendance(
             "start": day_start.isoformat(),
             "end": day_end.isoformat(),
             "date": day_start.isoformat(),  # 兼容模板旧引用
+            "error": error,
         },
         staff,
+        status=status,
     )
+
+
+@router.get("/attendance")
+def attendance(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+    date: str | None = None,  # 兼容旧链接的单日查询
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _attendance_page(request, db, staff, start=start, end=end, date=date)
 
 
 # --------------------------------------------------------------------------

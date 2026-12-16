@@ -187,3 +187,6 @@ def test_invalid_state_is_rejected(client: TestClient, db):
         follow_redirects=False,
     )
     assert resp.status_code == 400
+    # 回到档期页看到错误条，不是一页 JSON
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "教练与档期" in resp.text and "未知的状态" in resp.text

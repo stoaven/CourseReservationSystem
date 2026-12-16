@@ -1,6 +1,7 @@
 """公告的编辑与删除（后台页面）。"""
 
 import datetime as dt
+import re
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -74,3 +75,25 @@ def test_edit_and_delete_announcement(client: TestClient, db):
     )
     assert resp.status_code == 303
     assert db.scalars(select(Announcement)).all() == []
+
+
+def test_announcement_forms_submit_without_leaving_the_page(client: TestClient, db):
+    """发布与修改公告的表单页内提交：出错时正文不会被清掉。"""
+    staff = _staff(db)
+    _login(client)
+    ann = message_service.publish_announcement(db, title="标题", body="正文", publisher_id=staff.id)
+    db.commit()
+
+    for path in ("/admin/announcements", f"/admin/announcements/{ann.id}/edit"):
+        html = client.get(path).text
+        assert len(re.findall(r"<form[^>]*data-inline-error", html)) == 1, path
+        assert html.count("data-form-error hidden") == 1, path
+
+
+def test_deleting_a_missing_announcement_shows_an_error_page(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post("/admin/announcements/99999/delete", follow_redirects=False)
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "公告不存在" in resp.text

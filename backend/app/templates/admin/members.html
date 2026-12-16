@@ -127,13 +127,15 @@
 {# 新增 / 编辑共用的弹窗外壳 #}
 {% macro member_dialog(id, action, title, submit_label, m, flags) %}
 <dialog id="{{ id }}" class="edit-dialog"{% if m %} data-member="{{ m.id }}"{% endif %}>
-  <form method="post" action="{{ action }}" class="dialog-form"{% if m and m.default_password %} data-default-password="1"{% endif %}>
+  <form method="post" action="{{ action }}" class="dialog-form" data-inline-error{% if m and m.default_password %} data-default-password="1"{% endif %}>
     <div class="dialog-head full">
       <h2>{{ title }}</h2>
       <button type="button" class="dialog-close"
               onclick="document.getElementById('{{ id }}').close()">×</button>
     </div>
     {{ member_fields(m, flags) }}
+    {# 页内提交出错时，服务端的错误显示在这里，已填的内容不丢 #}
+    <p class="flash form-error full" data-form-error hidden></p>
     <div class="dialog-actions">
       <button type="button" class="ghost"
               onclick="document.getElementById('{{ id }}').close()">取消</button>

@@ -112,6 +112,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 模板在 `backend/app/templates/admin/`，全局样式 `backend/app/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。弹窗用 `<dialog>`：Chrome 不派发它的 `open` 事件，要在打开时做事请监听 `toggle`（打开、关闭都触发，按 `dialog.open` 区分）。
 
+**表单出错**（`pages.py`）：写操作的处理器用 `@_form_error_page(某页的 _xxx_form_error)` 装饰（放在 `@router.post` 下面一行），并收 `request` / `db` / `staff` 三个参数——服务层抛 `AppError` 时回滚并重新渲染来源页、在页首显示错误条，沿用原状态码，浏览器不会落在一页 JSON 上。新页面把 GET 拆成 `_xxx_page(request, db, staff, …, error=None, status=200)` 供两边复用。字段多、丢了可惜的表单（新增窗口、公告、成员新增/编辑）再加 `data-inline-error` 属性和表单内的 `<p class="flash form-error" data-form-error hidden>`：`base.html` 的脚本会改用 fetch 提交，出错时把文字显示在这个位置，已填内容不丢；没有 fetch 的老内核自动退回普通提交。
+
 ## 测试约定
 
 - `tests/factories.py` 提供造数工具（艇池/会员/时段/额度）；`conftest.py` 每用例清表。

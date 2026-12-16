@@ -130,7 +130,9 @@ def test_form_rejects_backwards_range(client: TestClient, db):
         },
     )
     assert resp.status_code == 409
-    assert "结束日期" in resp.json()["message"]
+    # 停在「可预约时间范围」页并显示错误条，不是一页 JSON
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "结束日期" in resp.text
     assert db.scalars(select(ClubHours)).all() == []
 
 

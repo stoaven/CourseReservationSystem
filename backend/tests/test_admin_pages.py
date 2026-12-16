@@ -142,7 +142,9 @@ def test_create_window_form_rejects_bad_duration(client: TestClient, db):
         follow_redirects=False,
     )
     assert resp.status_code == 409
-    assert "2 小时" in resp.json()["message"]
+    # 停在「可预约时间范围」页并显示错误条，不是一页 JSON
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "可预约时间范围" in resp.text and "2 小时" in resp.text
     assert db.scalars(select(ClubHours)).all() == []
 
 
@@ -156,6 +158,74 @@ def test_create_window_form_accepts_two_hour_window(client: TestClient, db):
     )
     assert resp.status_code == 303
     assert len(db.scalars(select(ClubHours)).all()) == 1
+
+
+# --------------------------------------------------------------------------
+# 表单出错：停留在原页面看到错误条，已填的内容不丢
+# --------------------------------------------------------------------------
+def test_exception_form_error_is_shown_on_hours_page(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/hours/exceptions",
+        data={"date": "2026-12-20", "mode": "extra"},  # 加开时段却没填起止时间
+        follow_redirects=False,
+    )
+    assert resp.status_code == 409
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "加开时段必须指定起止时间" in resp.text
+
+
+def test_hours_page_forms_submit_without_leaving_the_page(client: TestClient, db):
+    """三个新增表单都标了页内提交，并留了显示错误的位置：出错时已填的内容留在原处。"""
+    _staff(db)
+    _login(client)
+    html = client.get("/admin/hours").text
+    assert len(re.findall(r"<form[^>]*data-inline-error", html)) == 3
+    assert html.count("data-form-error hidden") == 3
+
+
+def test_deleting_a_slot_with_bookings_shows_error_on_hours_page(client: TestClient, db):
+    from tests.factories import (
+        make_boat_types,
+        make_booking,
+        make_member,
+        make_slot,
+        make_usage,
+    )
+
+    types = make_boat_types(db)
+    slot = make_slot(db, date=dt.date.today() + dt.timedelta(days=2))
+    make_usage(db, slot, types)
+    member = make_member(db)
+    make_booking(
+        db,
+        time_slot_id=slot.id,
+        boat_type_id=types["2x"].id,
+        actual_user_id=member.id,
+        actual_name=member.name,
+        booked_by_user_id=member.id,
+        status="booked",
+    )
+    db.commit()
+    _staff(db)
+    _login(client)
+
+    resp = client.post(f"/admin/hours/slots/{slot.id}/delete", follow_redirects=False)
+    assert resp.status_code == 400
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "该时段有 1 条预约" in resp.text
+
+
+def test_saving_a_missing_announcement_shows_an_error_page(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    resp = client.post(
+        "/admin/announcements/99999/edit", data={"title": "t", "body": "b"}, follow_redirects=False
+    )
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "公告不存在" in resp.text
 
 
 def test_publish_announcement_form(client: TestClient, db):
@@ -883,3 +953,26 @@ def test_home_hides_slots_whose_bookings_are_all_cancelled(client: TestClient, d
     css = re.sub(r"/\*.*?\*/", "", client.get("/static/admin.css").text, flags=re.S)
     assert "body:not(.show-cancelled) .panel.all-cancelled" in css
     assert ":has(" not in css
+
+
+def test_deleting_a_missing_window_or_exception_shows_an_error_page(client: TestClient, db):
+    _staff(db)
+    _login(client)
+    for path in ("/admin/hours/99999/delete", "/admin/hours/exceptions/99999/delete"):
+        resp = client.post(path, follow_redirects=False)
+        assert resp.status_code == 404, path
+        assert resp.headers["content-type"].startswith("text/html"), path
+        assert "可预约时间范围" in resp.text, path
+
+
+def test_every_form_error_handler_receives_what_the_error_page_needs():
+    """带 _form_error_page 的处理器都要收 request / db / staff：出错时重新渲染页面靠这三个。"""
+    import inspect
+
+    from app.routers import pages
+
+    decorated = [r.endpoint for r in pages.router.routes if hasattr(r.endpoint, "__wrapped__")]
+    assert len(decorated) >= 17
+    for endpoint in decorated:
+        params = set(inspect.signature(endpoint).parameters)
+        assert {"request", "db", "staff"} <= params, endpoint.__name__

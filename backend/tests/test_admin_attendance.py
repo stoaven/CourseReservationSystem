@@ -111,6 +111,25 @@ def test_checkin_rejects_twice(client, db):
     assert resp.status_code == 400
 
 
+def test_checkin_error_stays_on_the_page_with_a_message(client, db):
+    """点不了签到时：回到考勤页看到错误条（查询范围保留），不是一页 JSON。"""
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    booking_service.cancel_booking(db, db.get(Booking, result["booking_id"]))
+    db.commit()
+
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/checkin",
+        data={"start": FUTURE.isoformat(), "end": FUTURE.isoformat()},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 400
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "考勤报表" in resp.text and "不可签到" in resp.text
+    assert f'value="{FUTURE.isoformat()}"' in resp.text  # 日期范围没丢
+
+
 def test_checkin_missing_booking_400(client, db):
     _world(db)
     _login(client)
