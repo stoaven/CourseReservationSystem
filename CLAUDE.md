@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **取消**：`booking_service.cancel_booking` 置 `boat_id=None`（唯一索引允许多 NULL）、原艇号存 `cancelled_boat_id`、按 `boat_type_id` 释放额度、给会员发消息。任何新的取消入口必须走这个函数。
 - **权限位**：`member.role_bits` 位掩码——1=会员、2=教练、4=管理、8=散客。`is_coach/is_admin` 是 property（不是列）。行锁查询用 `role_bits.bitwise_and(N)`。
 - **约课策略**：`BookingPolicy.scope`（"free"/"private"）各一条，含提前时长/取消截止/展望天数。改派/取消是否受限由调用方身份决定（会员受限，教练/运营不受限）。
-- **时间窗口三层优先级**（`scheduling.windows_for_date`）：日期例外(closed/extra) > 日期设置（带 valid_from/to 的临时周规则）> 星期几设置（长期）。重叠时高优先级覆盖，低优先级只保留"能整切成 2 小时片"的剩余段。**生成时间片只增不删**——改窗口后旧时间片仍在库里，需要按当前配置清理无人预约的时间片。
+- **时间窗口三层优先级**（`scheduling.windows_for_date`）：日期例外(closed/extra) > 日期设置（带 valid_from/to 的临时周规则）> 星期几设置（长期）。重叠时高优先级覆盖，低优先级只保留"能整切成 2 小时片"的剩余段。**生成时间片只增不删**——改窗口后旧时间片仍在库里，需要按当前配置清理无人预约的时间片。**同一（星期几, 开始时间）只存一行**（唯一索引 `uq_club_hours_window`，长期还是临时由有没有生效日期决定）：`set_club_hours` 遇到已有行时，生效日期相同才算修改结束时间，不同就报 `Conflict`——长期窗口和临时窗口不能互相覆盖，要让两者并存，开始时间必须不同。
 - **签到闸门**：教练点名在课次开始前 60 分钟才开放（`coach.py checkin`）；后台代签到不受限。
 - **个人消息保留 7 天**：每日 03:43 定时清理（`scheduler.py`）；03:17 滚动生成未来 7 天时间片。定时任务随进程启动，**后端只能单实例**。
 

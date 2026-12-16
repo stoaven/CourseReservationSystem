@@ -156,3 +156,109 @@ def test_slot_generation_respects_validity_range(db):
     # 范围外的同星期几没有窗口
     other = target - dt.timedelta(days=7)
     assert scheduling_service.list_slots(db, other) == []
+
+
+# --------------------------------------------------------------------------
+# 同一星期几、同一开始时间只存一行：长期与临时之间不能互相改写
+# （2026-01-05、2026-01-12、2026-02-02 都是周一）
+# --------------------------------------------------------------------------
+JAN_RANGE = (dt.date(2026, 1, 5), dt.date(2026, 1, 26))
+FEB_RANGE = (dt.date(2026, 2, 2), dt.date(2026, 2, 23))
+
+
+def _dated(db, weekday, start, end, date_range) -> ClubHours:
+    """带生效日期范围的窗口（生效日期必须用关键字传：第 5 个位置参数是 enabled）。"""
+    return scheduling_service.set_club_hours(
+        db, weekday, start, end, valid_from=date_range[0], valid_to=date_range[1]
+    )
+
+
+def _only_window(db) -> ClubHours:
+    return db.scalars(select(ClubHours)).one()
+
+
+def test_temporary_window_cannot_take_over_a_permanent_one(db):
+    """以前：新增临时窗口会直接改写同开始时间的长期窗口，日期一过那个星期就没有课。"""
+    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
+    db.commit()
+
+    with pytest.raises(Conflict, match="长期窗口"):
+        _dated(db, 0, dt.time(8, 0), dt.time(10, 0), JAN_RANGE)
+    db.rollback()
+
+    row = _only_window(db)
+    assert (row.end_time, row.valid_from, row.valid_to) == (dt.time(12, 0), None, None)
+    assert scheduling_service.windows_for_date(db, dt.date(2026, 2, 2)) == [
+        (dt.time(8, 0), dt.time(12, 0))
+    ]
+
+
+def test_permanent_window_cannot_strip_a_temporary_windows_dates(db):
+    """以前：新增长期窗口会清掉同开始时间的临时窗口的生效日期，让它一直生效。"""
+    _dated(db, 0, dt.time(8, 0), dt.time(10, 0), JAN_RANGE)
+    db.commit()
+
+    with pytest.raises(Conflict, match="临时窗口"):
+        scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
+    db.rollback()
+
+    row = _only_window(db)
+    assert (row.end_time, row.valid_from, row.valid_to) == (dt.time(10, 0), *JAN_RANGE)
+    assert scheduling_service.windows_for_date(db, FEB_RANGE[0]) == []
+
+
+def test_temporary_window_cannot_take_over_another_with_different_dates(db):
+    _dated(db, 0, dt.time(8, 0), dt.time(10, 0), JAN_RANGE)
+    db.commit()
+
+    with pytest.raises(Conflict, match="临时窗口"):
+        _dated(db, 0, dt.time(8, 0), dt.time(12, 0), FEB_RANGE)
+    db.rollback()
+
+    row = _only_window(db)
+    assert (row.end_time, row.valid_from, row.valid_to) == (dt.time(10, 0), *JAN_RANGE)
+
+
+def test_readding_with_the_same_dates_edits_the_end_time(db):
+    """同样的生效日期、同一开始时间：当成修改结束时间（页面没有单独的编辑入口）。"""
+    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
+    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(14, 0))
+    row = _only_window(db)
+    assert (row.end_time, row.valid_from, row.valid_to) == (dt.time(14, 0), None, None)
+
+    _dated(db, 1, dt.time(9, 0), dt.time(11, 0), JAN_RANGE)
+    _dated(db, 1, dt.time(9, 0), dt.time(13, 0), JAN_RANGE)
+    other = db.scalars(select(ClubHours).where(ClubHours.weekday == 1)).one()
+    assert (other.end_time, other.valid_from, other.valid_to) == (dt.time(13, 0), *JAN_RANGE)
+
+
+def test_different_start_times_still_work_across_layers(db):
+    """开始时间不同：临时窗口照常覆盖长期窗口的重叠部分，三层优先级不变。"""
+    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
+    _dated(db, 0, dt.time(9, 0), dt.time(11, 0), JAN_RANGE)
+    db.commit()
+    inside, after = JAN_RANGE[0] + dt.timedelta(days=7), FEB_RANGE[0]
+    assert scheduling_service.windows_for_date(db, inside) == [(dt.time(9, 0), dt.time(11, 0))]
+    assert scheduling_service.windows_for_date(db, after) == [(dt.time(8, 0), dt.time(12, 0))]
+
+
+def test_admin_form_reports_the_takeover_instead_of_doing_it(client: TestClient, db):
+    _login_admin(client, db)
+    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
+    db.commit()
+
+    resp = client.post(
+        "/admin/hours",
+        data={
+            "weekday": "0",
+            "start_time": "08:00",
+            "end_time": "10:00",
+            "valid_from": JAN_RANGE[0].isoformat(),
+            "valid_to": JAN_RANGE[1].isoformat(),
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 409
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "周一 已有长期窗口 08:00–12:00" in resp.text
+    assert _only_window(db).end_time == dt.time(12, 0)

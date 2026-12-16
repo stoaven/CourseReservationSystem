@@ -46,6 +46,36 @@ def validate_window(start: dt.time, end: dt.time) -> None:
         raise Conflict("窗口时长必须为 2 小时的整数倍")
 
 
+_WEEKDAY_CHARS = "一二三四五六日"
+
+
+def _takeover_message(existing: ClubHours, permanent: bool) -> str:
+    """同一星期几、同一开始时间已有窗口时的拒绝理由（permanent：这次要加的是不是长期窗口）。
+
+    一个（星期几, 开始时间）只存一行，长期 / 临时由有没有生效日期决定。以前新加的
+    会直接改写旧行的结束时间和生效日期——临时窗口把长期窗口变成临时的，日期范围
+    一过那个星期就没有课；反过来长期窗口会清掉临时窗口的生效日期，让它一直生效。
+    """
+    day = _WEEKDAY_CHARS[existing.weekday % 7]
+    span = f"{existing.start_time:%H:%M}–{existing.end_time:%H:%M}"
+    if existing.valid_from is None and existing.valid_to is None:
+        return (
+            f"周{day} 已有长期窗口 {span}，同一开始时间不能再加临时窗口"
+            "（会把长期窗口改成临时的，生效日期一过这个星期就没有课了）。"
+            "请换一个开始时间，或先删除那条长期窗口。"
+        )
+    dated = f"周{day} 已有临时窗口 {span}（{existing.valid_from} 至 {existing.valid_to}）"
+    if permanent:
+        return (
+            f"{dated}，同一开始时间不能再加长期窗口（会清掉它的生效日期，变成一直生效）。"
+            "请先删除那条临时窗口，或换一个开始时间。"
+        )
+    return (
+        f"{dated}，同一开始时间只能有一条临时窗口。"
+        "要改生效日期请先删除再加，或换一个开始时间。"
+    )
+
+
 def set_club_hours(
     db: Session,
     weekday: int,
@@ -55,6 +85,10 @@ def set_club_hours(
     valid_from: dt.date | None = None,
     valid_to: dt.date | None = None,
 ) -> ClubHours:
+    """新增时间窗口；同一星期几、同一开始时间、同一生效日期的窗口已存在时，改它的结束时间。
+
+    生效日期不同（长期 ↔ 临时，或两段不同的日期）不会被改写，而是报错说明已有哪一条。
+    """
     validate_window(start, end)
     if valid_from and valid_to and valid_to < valid_from:
         raise Conflict("生效结束日期不能早于开始日期")
@@ -64,10 +98,15 @@ def set_club_hours(
         )
     ).first()
     if existing:
+        same_dates = existing.valid_from == valid_from and existing.valid_to == valid_to
+        if not same_dates:
+            raise Conflict(
+                _takeover_message(
+                    existing, permanent=valid_from is None and valid_to is None
+                )
+            )
         existing.end_time = end
         existing.enabled = enabled
-        existing.valid_from = valid_from
-        existing.valid_to = valid_to
         db.flush()
         return existing
     row = ClubHours(
