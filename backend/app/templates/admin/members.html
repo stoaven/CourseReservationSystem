@@ -206,9 +206,13 @@
       <h2>会员信息</h2>
     </div>
     <div id="member-info-body" class="member-info-body full"></div>
+    {# 禁用 / 启用：手机端的操作列被隐藏，在这里切换（点行时按成员状态设置文案） #}
     <div class="dialog-actions">
-      <button type="button" class="ghost"
+      {# autofocus：打开时焦点落在「关闭」上。不写的话焦点会落到上面可滚动的信息区，
+         浏览器给它画的焦点圈正好压住第一行「ID」 #}
+      <button type="button" class="ghost" autofocus
               onclick="document.getElementById('member-info-dialog').close()">关闭</button>
+      <button type="button" class="ghost danger" id="member-info-status" hidden>禁用</button>
       <button type="button" id="member-info-edit">编辑</button>
     </div>
   </div>
@@ -218,15 +222,27 @@
   (function () {
     var dlg = document.getElementById('member-info-dialog');
     var currentId = null;
+    var currentName = '';
+    var statusBtn = document.getElementById('member-info-status');
     document.querySelectorAll('tr[data-info]').forEach(function (tr) {
       tr.addEventListener('click', function (ev) {
         if (!window.matchMedia('(max-width: 768px)').matches) return;  // 桌面用操作按钮
         if (ev.target.closest('a,button,form')) return;
         var data = JSON.parse(tr.getAttribute('data-info'));
         currentId = data['ID'];
+        currentName = data['姓名'];
+        if (statusBtn) {
+          // 与桌面操作列一致：已禁用的给「启用」，已注销的不给动，其余给「禁用」
+          var next = data._status === 'disabled' ? 'active'
+            : (data._status === 'cancelled' ? '' : 'disabled');
+          statusBtn.hidden = !next;
+          statusBtn.textContent = next === 'disabled' ? '禁用' : '启用';
+          statusBtn.setAttribute('data-next', next);
+        }
         var body = document.getElementById('member-info-body');
         body.innerHTML = '';
         Object.keys(data).forEach(function (k) {
+          if (k.charAt(0) === '_') { return; }  // 下划线开头的键只给脚本用，不显示
           var row = document.createElement('div');
           row.className = 'info-row';
           var ke = document.createElement('span'); ke.className = 'info-k'; ke.textContent = k;
@@ -285,6 +301,24 @@
         dlg.close();
         var target = document.getElementById('edit-' + currentId);
         if (target) { target.showModal(); }
+      });
+    }
+    if (statusBtn) {
+      statusBtn.addEventListener('click', function () {
+        var next = statusBtn.getAttribute('data-next');
+        if (!next || !currentId) { return; }
+        if (next === 'disabled' &&
+            !confirm('禁用后「' + currentName + '」无法预约课程，也无法登录小程序。确定禁用？')) {
+          return;
+        }
+        var f = document.createElement('form');
+        f.method = 'post';
+        f.action = '/admin/members/' + currentId + '/status';
+        var s = document.createElement('input');
+        s.type = 'hidden'; s.name = 'status'; s.value = next;
+        f.appendChild(s);
+        document.body.appendChild(f);
+        f.submit();
       });
     }
   })();

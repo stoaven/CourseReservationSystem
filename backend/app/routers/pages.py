@@ -21,6 +21,7 @@ from app.models import (
     Announcement,
     Boat,
     BoatType,
+    BoatUnavailability,
     Booking,
     ClubHours,
     ClubHoursException,
@@ -175,20 +176,6 @@ def index(
 
 
 # --------------------------------------------------------------------------
-@router.get("/boats")
-def boats(
-    request: Request,
-    db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
-):
-    return _render(
-        request,
-        "admin/boats.html",
-        {**_boats_context(db), "today": dt.date.today().isoformat()},
-        staff,
-    )
-
-
 def _boats_context(db: Session) -> dict:
     types = db.scalars(select(BoatType).order_by(BoatType.display_order)).all()
     type_name = {t.id: t.code for t in types}
@@ -200,7 +187,83 @@ def _boats_context(db: Session) -> dict:
         }
         for b in boats
     ]
-    return {"types": types, "rows": rows}
+    # 「设为不可用」下拉的分组：按艇型的显示顺序（与库存列表一致），只列在役的艇
+    in_service = [b for b in boats if b.status == "in_service"]
+    options = [
+        {"code": t.code, "boats": [b for b in in_service if b.boat_type_id == t.id]}
+        for t in types
+    ]
+    return {
+        "types": types,
+        "rows": rows,
+        "boat_options": [g for g in options if g["boats"]],
+        "unavailable": _unavailable_rows(db, type_name),
+    }
+
+
+def _unavailable_rows(db: Session, type_name: dict) -> list[dict]:
+    """当日不可用的艇：只列今天及以后的记录，并数出当天约在这条艇上的预约（它们不会被自动取消）。"""
+    today = dt.date.today()
+    records = db.execute(
+        select(BoatUnavailability, Boat)
+        .join(Boat, Boat.id == BoatUnavailability.boat_id)
+        .where(BoatUnavailability.date >= today)
+        .order_by(BoatUnavailability.date, Boat.code)
+    ).all()
+    if not records:
+        return []
+    # (艇, 日期) → 当天约在这条艇上的有效预约数
+    booked = {
+        (boat_id, day): count
+        for boat_id, day, count in db.execute(
+            select(Booking.boat_id, TimeSlot.date, func.count(Booking.id))
+            .join(TimeSlot, TimeSlot.id == Booking.time_slot_id)
+            .where(
+                TimeSlot.date >= today,
+                Booking.status != booking_service.STATUS_CANCELLED,
+            )
+            .group_by(Booking.boat_id, TimeSlot.date)
+        ).all()
+    }
+    return [
+        {
+            "record": record,
+            "boat": boat,
+            "type_code": type_name.get(boat.boat_type_id, ""),
+            "bookings": booked.get((boat.id, record.date), 0),
+        }
+        for record, boat in records
+    ]
+
+
+def _boats_page(
+    request: Request, db: Session, staff: Member, error=None, status=200
+):
+    """「艇型与艇台账」页。error 非空时在页首显示错误条（表单出错后重新渲染用）。"""
+    return _render(
+        request,
+        "admin/boats.html",
+        {
+            **_boats_context(db),
+            "today": dt.date.today().isoformat(),
+            "error": error,
+        },
+        staff,
+        status=status,
+    )
+
+
+def _boats_form_error(request, db, staff, exc, form):
+    return _boats_page(request, db, staff, error=str(exc), status=exc.http_status)
+
+
+@router.get("/boats")
+def boats(
+    request: Request,
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    return _boats_page(request, db, staff)
 
 
 @router.post("/boats/create")
@@ -218,13 +281,7 @@ def boat_create(
         db.commit()
     except AppError as e:
         db.rollback()
-        return _render(
-            request,
-            "admin/boats.html",
-            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
-            staff,
-            status=400,
-        )
+        return _boats_page(request, db, staff, error=str(e), status=400)
     return RedirectResponse("/admin/boats", status_code=303)
 
 
@@ -247,13 +304,7 @@ def boat_edit(
         db.commit()
     except AppError as e:
         db.rollback()
-        return _render(
-            request,
-            "admin/boats.html",
-            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
-            staff,
-            status=400,
-        )
+        return _boats_page(request, db, staff, error=str(e), status=400)
     return RedirectResponse("/admin/boats", status_code=303)
 
 
@@ -270,45 +321,76 @@ def boat_delete(
         db.commit()
     except AppError as e:
         db.rollback()
-        return _render(
-            request,
-            "admin/boats.html",
-            {**_boats_context(db), "today": dt.date.today().isoformat(), "error": str(e)},
-            staff,
-            status=400,
-        )
+        return _boats_page(request, db, staff, error=str(e), status=400)
     return RedirectResponse("/admin/boats", status_code=303)
 
 
-@router.post("/boats/{boat_id}/unavailable")
-def mark_unavailable(
-    boat_id: int,
+def _form_date(value: str) -> dt.date:
+    """表单里的日期（YYYY-MM-DD）：格式不对时给 400 错误页，而不是 500。"""
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise AppError("日期格式不对，应为 YYYY-MM-DD") from None
+
+
+def _mark_boat_unavailable(db: Session, boat_id: int, day: dt.date, reason: str) -> None:
+    """登记某艇某日不可用（维修、损坏），并重算当天各时间片的艇型容量。"""
+    if day < dt.date.today():
+        # 列表只列今天及以后的记录：过去的日期登记了也看不见、没法从页面上恢复
+        raise AppError("只能登记今天及以后的日期")
+    if len(reason) > 64:  # reason 列的长度
+        raise AppError("原因最多 64 个字")
+    scheduling_service.set_boat_unavailable(db, boat_id, day, reason or None)
+    scheduling_service.refresh_day_capacity(db, day)
+
+
+@router.post("/boats/unavailable")
+@_form_error_page(_boats_form_error)
+def boat_mark_unavailable(
+    request: Request,
+    boat_id: int = Form(...),
     date: str = Form(...),
     reason: str = Form(""),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    day = dt.date.fromisoformat(date)
-    scheduling_service.set_boat_unavailable(db, boat_id, day, reason or None)
-    for slot in scheduling_service.list_slots(db, day):
-        scheduling_service.refresh_usage_capacity(db, slot)
+    """艇台账页「当日不可用的艇」的登记表单（艇在下拉里选）。"""
+    _mark_boat_unavailable(db, boat_id, _form_date(date), reason.strip())
     db.commit()
-    return RedirectResponse("/admin/boats", status_code=303)
+    return RedirectResponse("/admin/boats#unavailable", status_code=303)
+
+
+@router.post("/boats/{boat_id}/unavailable")
+@_form_error_page(_boats_form_error)
+def mark_unavailable(
+    boat_id: int,
+    request: Request,
+    date: str = Form(...),
+    reason: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """按艇登记当日不可用（与上面的表单等价，艇在路径里）。"""
+    _mark_boat_unavailable(db, boat_id, _form_date(date), reason.strip())
+    db.commit()
+    return RedirectResponse("/admin/boats#unavailable", status_code=303)
 
 
 @router.post("/boats/{boat_id}/available")
+@_form_error_page(_boats_form_error)
 def mark_available(
     boat_id: int,
+    request: Request,
     date: str = Form(...),
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    day = dt.date.fromisoformat(date)
+    """恢复某艇某日可用，并重算当天各时间片的艇型容量。"""
+    day = _form_date(date)
     scheduling_service.clear_boat_unavailable(db, boat_id, day)
-    for slot in scheduling_service.list_slots(db, day):
-        scheduling_service.refresh_usage_capacity(db, slot)
+    scheduling_service.refresh_day_capacity(db, day)
     db.commit()
-    return RedirectResponse("/admin/boats", status_code=303)
+    return RedirectResponse("/admin/boats#unavailable", status_code=303)
 
 
 # --------------------------------------------------------------------------
@@ -346,9 +428,11 @@ def _member_page_context(db: Session, q: str = "") -> dict:
             bits & member_service.STAFF_ROLE_BITS
         ) and member_service.uses_default_password(m)
         view["has_emergency_contact"] = bool(m.ec_name or m.ec_phone_enc)
-        # 移动端信息弹窗：白名单字段（联系方式一律脱敏，明文查看走带审计的 reveal 接口）
+        # 移动端信息弹窗：白名单字段（联系方式一律脱敏，明文查看走带审计的 reveal 接口）；
+        # 下划线开头的键不显示，只给页面脚本用（_status 决定「禁用 / 启用」按钮）
         view["info"] = {
             "ID": view["id"],
+            "_status": view["status"],
             "姓名": view["name"],
             "昵称": view["nickname"],
             "性别": view.get("gender_text") or "—",
@@ -731,15 +815,44 @@ def attendance_checkin(
     db: Session = Depends(get_db),
     staff: Member = Depends(current_staff_page),
 ):
-    """后台代签到：标记到岗，记录点名的管理员。"""
+    """后台代签到：标记到岗，记录点名的管理员；已标缺勤的可以改判为已到。"""
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise AppError("预约不存在", code=40000, http_status=400)
-    if booking.status != booking_service.STATUS_BOOKED:
+    if booking.status not in (
+        booking_service.STATUS_BOOKED,
+        booking_service.STATUS_ABSENT,
+    ):
         raise AppError("该预约当前状态不可签到", code=40001, http_status=400)
-    booking.status = booking_service.STATUS_ATTENDED
-    booking.checked_in_by = staff.id
-    booking.checked_in_at = dt.datetime.now()
+    booking_service.record_attendance(
+        db, booking, booking_service.STATUS_ATTENDED, by=staff
+    )
+    db.commit()
+    return _attendance_redirect(start, end)
+
+
+@router.post("/attendance/{booking_id}/absent")
+@_form_error_page(_attendance_form_error)
+def attendance_absent(
+    request: Request,
+    booking_id: int,
+    start: str = Form(""),
+    end: str = Form(""),
+    db: Session = Depends(get_db),
+    staff: Member = Depends(current_staff_page),
+):
+    """后台标记缺勤：记录操作人；已签到的可以改判为缺勤。"""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise AppError("预约不存在", code=40000, http_status=400)
+    if booking.status not in (
+        booking_service.STATUS_BOOKED,
+        booking_service.STATUS_ATTENDED,
+    ):
+        raise AppError("该预约当前状态不可标记缺勤", code=40001, http_status=400)
+    booking_service.record_attendance(
+        db, booking, booking_service.STATUS_ABSENT, by=staff
+    )
     db.commit()
     return _attendance_redirect(start, end)
 

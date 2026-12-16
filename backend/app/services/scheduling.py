@@ -533,6 +533,12 @@ def refresh_usage_capacity(db: Session, slot: TimeSlot) -> None:
     db.flush()
 
 
+def refresh_day_capacity(db: Session, date: dt.date) -> None:
+    """某天有艇被设为不可用 / 恢复可用后：重算当天各时间片的艇型容量。"""
+    for slot in list_slots(db, date):
+        refresh_usage_capacity(db, slot)
+
+
 def set_boat_unavailable(
     db: Session, boat_id: int, date: dt.date, reason: str | None = None
 ) -> BoatUnavailability:

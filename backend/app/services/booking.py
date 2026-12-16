@@ -1051,6 +1051,25 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
     ]
 
 
+def record_attendance(
+    db: Session, booking: Booking, status: str, *, by: Member
+) -> Booking:
+    """点名核销：把预约标成已到（attended）或缺勤（absent），记下操作人。
+
+    已预约、已到、缺勤之间可以互相改判（点错了能改）；已取消、被教练调整过的不能再点名。
+    签到闸门（课次开始前 60 分钟）由调用方决定：教练端受限，后台不受限。
+    """
+    if status not in (STATUS_ATTENDED, STATUS_ABSENT):
+        raise Conflict("核销状态只能是已到或缺勤")
+    if booking.status not in (STATUS_BOOKED, STATUS_ATTENDED, STATUS_ABSENT):
+        raise Conflict("该预约当前状态不可点名")
+    booking.status = status
+    booking.checked_in_by = by.id
+    booking.checked_in_at = dt.datetime.now()
+    db.flush()
+    return booking
+
+
 def _status_text(status: str) -> str:
     return {
         STATUS_BOOKED: "已预约",

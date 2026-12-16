@@ -64,6 +64,10 @@ button.ghost, a.ghost {
   cursor: pointer;
 }
 a.ghost:hover { background: #f2f6f9; }
+button.ghost.danger, a.ghost.danger { color: #c0392b; border-color: #c0392b; }
+button.ghost.danger:hover, a.ghost.danger:hover { background: #fdecec; }
+/* hidden 属性要压得住组件自己的 display（如 .ghost 的 inline-block） */
+[hidden] { display: none !important; }
 .grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .grid > div { display: flex; flex-direction: column; gap: 5px; }
 label { font-size: 12px; color: #5a6b7d; }
@@ -360,6 +364,8 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
     font-size: 28px; line-height: 1; padding: 2px 12px 2px 0; margin: 0;
   }
   .mobile-title { font-size: 19px; font-weight: 600; }
+  /* 带锚点跳转（如艇台账的 #unavailable）时，标题停在固定顶栏下方（顶栏 64px + 留白） */
+  h2[id] { scroll-margin-top: 76px; }
 
   /* 侧栏 → 左侧抽屉，默认收起 */
   .side {
@@ -438,6 +444,27 @@ body.show-cancelled tr.st-cancelled { display: table-row; }
   .slot-table td { padding: 12px 9px; }
   tr[data-info] { cursor: pointer; }   /* 移动端点行看会员信息 */
   tr.boat-row { cursor: pointer; }   /* 移动端点行看艇详情 */
+  /* 艇台账「当日不可用的艇」：手机上每条记录排成一个小块——第一行日期 / 艇号 / 操作，
+     下面是原因和当天预约（字段名用前缀带出）。六列挤在一行会被压成竖条，横滑又会把操作按钮藏到屏幕外 */
+  .unavail-table { display: block; }
+  .unavail-table thead { display: none; }
+  .unavail-table tbody { display: block; }
+  .unavail-table tr {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 12px;
+    padding: 12px 2px; border-bottom: 1px solid #eef1f3;
+  }
+  .unavail-table tr:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .unavail-table td {
+    padding: 2px 0; border: 0; overflow: visible; text-align: left;
+    white-space: normal;   /* 这里的原因、提示要能折行（覆盖上面「表格不换行」的通用规则） */
+  }
+  .unavail-table .u-date { grid-column: 1; grid-row: 1; white-space: nowrap; font-weight: 600; }
+  .unavail-table .u-boat { grid-column: 2; grid-row: 1; }
+  .unavail-table .u-type { display: none; }   /* 艇号已经说明艇型 */
+  .unavail-table .u-ops { grid-column: 3; grid-row: 1; white-space: nowrap; }
+  .unavail-table .u-reason, .unavail-table .u-bookings { grid-column: 1 / -1; }
+  .unavail-table .u-reason::before { content: "原因："; color: #5a6b7d; }
+  .unavail-table .u-bookings::before { content: "当天预约："; color: #5a6b7d; }
   /* 今日可预约时段：一行两列的时段卡片 */
   .slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .slot-cell {

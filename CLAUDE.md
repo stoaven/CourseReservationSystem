@@ -47,7 +47,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **权限位**：`member.role_bits` 位掩码——1=会员、2=教练、4=管理、8=散客。`is_coach/is_admin` 是 property（不是列）。行锁查询用 `role_bits.bitwise_and(N)`。
 - **约课策略**：`BookingPolicy.scope`（"free"/"private"）各一条，含提前时长/取消截止/展望天数。改派/取消是否受限由调用方身份决定（会员受限，教练/运营不受限）。
 - **时间窗口三层优先级**（`scheduling.windows_for_date`）：日期例外(closed/extra) > 日期设置（带 valid_from/to 的临时周规则）> 星期几设置（长期）。重叠时高优先级覆盖，低优先级只保留"能整切成 2 小时片"的剩余段。**生成时间片只增不删**——改窗口后旧时间片仍在库里，需要按当前配置清理无人预约的时间片。**同一（星期几, 开始时间）只存一行**（唯一索引 `uq_club_hours_window`，长期还是临时由有没有生效日期决定）：`set_club_hours` 遇到已有行时，生效日期相同才算修改结束时间，不同就报 `Conflict`——长期窗口和临时窗口不能互相覆盖，要让两者并存，开始时间必须不同。
-- **签到闸门**：教练点名在课次开始前 60 分钟才开放（`coach.py checkin`）；后台代签到不受限。
+- **签到闸门**：教练点名在课次开始前 60 分钟才开放（`coach.py checkin`）；后台代签到不受限。后台还能标「缺勤」：已预约 / 已到 / 缺勤三者可以互相改判（点错能改），已取消、被教练调整过的不能点名；状态流转统一走 `booking_service.record_attendance`，它同时记下操作人和时间。
+- **艇当日不可用**：登记 / 恢复后要调 `scheduling.refresh_day_capacity` 重算当天各时间片的艇型容量。已约在这条艇上的预约不会自动取消（后台列表会标出「N 条，需另行处理」）；后台只允许登记今天及以后的日期（列表也只列这些）。
 - **个人消息保留 7 天**：每日 03:43 定时清理（`scheduler.py`）；03:17 滚动生成未来 7 天时间片。定时任务随进程启动，**后端只能单实例**。
 
 ### 敏感数据
@@ -110,9 +111,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 管理后台 SSR
 
-模板在 `backend/app/templates/admin/`，全局样式 `backend/app/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。弹窗用 `<dialog>`：Chrome 不派发它的 `open` 事件，要在打开时做事请监听 `toggle`（打开、关闭都触发，按 `dialog.open` 区分）。
+模板在 `backend/app/templates/admin/`，全局样式 `backend/app/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。弹窗用 `<dialog>`：Chrome 不派发它的 `open` 事件，要在打开时做事请监听 `toggle`（打开、关闭都触发，按 `dialog.open` 区分）。弹窗里第一个可聚焦的元素若是可滚动容器，打开时焦点会落在它上面、焦点圈压住内容——把初始焦点交给按钮（`autofocus`）。手机端顶栏是固定（sticky）的，带锚点跳转的标题靠移动端的 `h2[id] { scroll-margin-top }` 避开它。
 
-**表单出错**（`pages.py`）：写操作的处理器用 `@_form_error_page(某页的 _xxx_form_error)` 装饰（放在 `@router.post` 下面一行），并收 `request` / `db` / `staff` 三个参数——服务层抛 `AppError` 时回滚并重新渲染来源页、在页首显示错误条，沿用原状态码，浏览器不会落在一页 JSON 上。新页面把 GET 拆成 `_xxx_page(request, db, staff, …, error=None, status=200)` 供两边复用。字段多、丢了可惜的表单（新增窗口、公告、成员新增/编辑）再加 `data-inline-error` 属性和表单内的 `<p class="flash form-error" data-form-error hidden>`：`base.html` 的脚本会改用 fetch 提交，出错时把文字显示在这个位置，已填内容不丢；没有 fetch 的老内核自动退回普通提交。
+**表单出错**（`pages.py`）：写操作的处理器用 `@_form_error_page(某页的 _xxx_form_error)` 装饰（放在 `@router.post` 下面一行），并收 `request` / `db` / `staff` 三个参数——服务层抛 `AppError` 时回滚并重新渲染来源页、在页首显示错误条，沿用原状态码，浏览器不会落在一页 JSON 上。新页面把 GET 拆成 `_xxx_page(request, db, staff, …, error=None, status=200)` 供两边复用。字段多、丢了可惜的表单（新增窗口、公告、成员新增/编辑）再加 `data-inline-error` 属性和表单内的 `<p class="flash form-error" data-form-error hidden>`：`base.html` 的脚本会改用 fetch 提交，出错时把文字显示在这个位置，已填内容不丢；没有 fetch 的老内核自动退回普通提交。**成功后要落到页面锚点的表单不要用页内提交**（fetch 拿到的跳转地址不带 `#` 后面那段，同页面再跳过去也不会重新加载），让它走普通提交跟随 303。
 
 ## 测试约定
 

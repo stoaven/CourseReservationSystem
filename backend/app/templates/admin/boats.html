@@ -88,6 +88,59 @@
   </table>
 </div>
 
+<h2 id="unavailable">当日不可用的艇</h2>
+<div class="panel">
+  <p class="muted">
+    维修或损坏的艇在某一天不可用时登记在这里：当天这条艇的座位不再放出，会员约不到它。
+    当天已经约在这条艇上的预约<b>不会自动取消</b>，需要另行处理（改艇或取消）。只列出今天及以后的记录。
+  </p>
+  {# 艇在下拉里选，所以提交到页面级的地址。走普通提交、不用页内 fetch：成功后跟着 303 落回这一块的锚点
+     （页内提交拿不到带 # 的跳转地址，同页面再跳过去也不会重新加载）；出错时服务端带着页首错误条重新渲染本页 #}
+  <form method="post" action="/admin/boats/unavailable" class="grid" style="margin-bottom:16px">
+    <div><label>艇</label>
+      <select name="boat_id" required>
+        {% for g in boat_options %}
+        <optgroup label="{{ g.code }}">
+          {% for b in g.boats %}<option value="{{ b.id }}">{{ b.code }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+    <div><label>日期</label><input type="date" name="date" value="{{ today }}" min="{{ today }}" required></div>
+    <div><label>原因（可选）</label><input name="reason" maxlength="64" placeholder="如：维修"></div>
+    <div><button type="submit">设为不可用</button></div>
+  </form>
+  {% if unavailable %}
+  {# 手机上（≤768px）每条记录排成一个小块：类名 u-* 给样式用，见 admin.css 的移动端一节 #}
+  <table class="table-aligned unavail-table">
+    <colgroup><col style="width:20%"><col style="width:16%"><col style="width:14%"><col style="width:26%"><col style="width:14%"><col style="width:10%"></colgroup>
+    <thead>
+      <tr><th>日期</th><th>艇号</th><th>艇型</th><th>原因</th><th>当天预约</th><th class="ops">操作</th></tr>
+    </thead>
+    <tbody>
+    {% for u in unavailable %}
+    <tr>
+      <td class="u-date" style="white-space:nowrap">{{ u.record.date.strftime('%Y-%m-%d') }} {{ weekdays[u.record.date.weekday()] }}</td>
+      <td class="u-boat">{{ u.boat.code }}</td>
+      <td class="u-type">{{ u.type_code }}</td>
+      <td class="u-reason" title="{{ u.record.reason or '' }}">{{ u.record.reason or '—' }}</td>
+      <td class="u-bookings">
+        {# 登记不可用不会动已有的预约：当天还有人约在这条艇上时要提醒 #}
+        {% if u.bookings %}<span class="tag warn">{{ u.bookings }} 条，需另行处理</span>{% else %}—{% endif %}
+      </td>
+      <td class="u-ops ops">
+        <form class="inline" method="post" action="/admin/boats/{{ u.boat.id }}/available">
+          <input type="hidden" name="date" value="{{ u.record.date.isoformat() }}">
+          <button class="ghost" type="submit">恢复可用</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">今天及以后没有不可用的艇</div>{% endif %}
+</div>
+
 <h2>逐条艇台账</h2>
 <div class="panel">
   {# 桌面：按艇型分块的表格（每行 删除/编辑） #}

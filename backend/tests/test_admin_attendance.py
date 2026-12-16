@@ -5,6 +5,7 @@
 """
 
 import datetime as dt
+import re
 
 from sqlalchemy import select
 
@@ -128,6 +129,96 @@ def test_checkin_error_stays_on_the_page_with_a_message(client, db):
     assert resp.headers["content-type"].startswith("text/html")
     assert "考勤报表" in resp.text and "不可签到" in resp.text
     assert f'value="{FUTURE.isoformat()}"' in resp.text  # 日期范围没丢
+
+
+def _buttons(html, booking_id):
+    """考勤表里这条预约所在行的「签到」「缺勤」按钮标签（看有没有 disabled）。"""
+    row = re.search(
+        rf"<tr>((?:(?!</tr>).)*?/admin/attendance/{booking_id}/checkin(?:(?!</tr>).)*?)</tr>",
+        html,
+        re.S,
+    )
+    assert row, "考勤表里没找到这条预约"
+    return {
+        label: re.search(rf"<button[^>]*>{label}</button>", row.group(0)).group(0)
+        for label in ("签到", "缺勤")
+    }
+
+
+def test_mark_absent_records_status_and_staff(client, db):
+    """后台可以标缺勤：状态、操作人都记下，缺勤统计跟着变（以前只能签到或取消）。"""
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    db.commit()
+
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/absent", follow_redirects=False
+    )
+    assert resp.status_code == 303
+    b = db.get(Booking, result["booking_id"])
+    assert b.status == "absent"
+    assert b.checked_in_by == w["staff"].id
+    assert b.checked_in_at is not None
+
+    page = client.get(
+        f"/admin/attendance?start={FUTURE.isoformat()}&end={FUTURE.isoformat()}"
+    ).text
+    assert "<b>1</b><span>缺勤</span>" in page
+
+
+def test_absent_and_attended_can_correct_each_other(client, db):
+    """点错了能改：缺勤 ↔ 已到可以互相改判。"""
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    db.commit()
+    bid = result["booking_id"]
+
+    client.post(f"/admin/attendance/{bid}/absent")
+    client.post(f"/admin/attendance/{bid}/checkin")
+    db.expire_all()
+    assert db.get(Booking, bid).status == "attended"
+
+    client.post(f"/admin/attendance/{bid}/absent")
+    db.expire_all()
+    assert db.get(Booking, bid).status == "absent"
+
+
+def test_absent_rejects_cancelled_booking(client, db):
+    w = _world(db)
+    _login(client)
+    result = _book(db, w, w["member"])
+    booking_service.cancel_booking(db, db.get(Booking, result["booking_id"]))
+    db.commit()
+
+    resp = client.post(
+        f"/admin/attendance/{result['booking_id']}/absent", follow_redirects=False
+    )
+    assert resp.status_code == 400
+    assert resp.headers["content-type"].startswith("text/html")
+    assert "不可标记缺勤" in resp.text
+
+
+def test_absent_button_is_enabled_only_when_it_makes_sense(client, db):
+    """已预约：签到、缺勤都可点；已签到：只能改判缺勤；缺勤：只能改判签到。"""
+    w = _world(db)
+    _login(client)
+    r1 = _book(db, w, w["member"])
+    r2 = _book(db, w, w["other"])
+    db.commit()
+    url = f"/admin/attendance?start={FUTURE.isoformat()}&end={FUTURE.isoformat()}"
+
+    booked = _buttons(client.get(url).text, r1["booking_id"])
+    assert "disabled" not in booked["签到"] and "disabled" not in booked["缺勤"]
+
+    client.post(f"/admin/attendance/{r1['booking_id']}/checkin")
+    attended = _buttons(client.get(url).text, r1["booking_id"])
+    assert "disabled" in attended["签到"] and "disabled" not in attended["缺勤"]
+
+    client.post(f"/admin/attendance/{r2['booking_id']}/absent")
+    absent = _buttons(client.get(url).text, r2["booking_id"])
+    assert "disabled" not in absent["签到"] and "disabled" in absent["缺勤"]
 
 
 def test_checkin_missing_booking_400(client, db):

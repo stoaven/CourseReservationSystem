@@ -46,7 +46,13 @@
           <form class="inline" method="post" action="/admin/attendance/{{ r.booking.id }}/checkin">
             <input type="hidden" name="start" value="{{ start }}">
             <input type="hidden" name="end" value="{{ end }}">
-            <button class="ghost" type="submit" {% if r.booking.status != 'booked' %}disabled{% endif %}>签到</button>
+            {# 已到 / 缺勤可以互相改判：已预约的两者都能点 #}
+            <button class="ghost" type="submit" {% if r.booking.status not in ['booked', 'absent'] %}disabled{% endif %}>签到</button>
+          </form>
+          <form class="inline" method="post" action="/admin/attendance/{{ r.booking.id }}/absent">
+            <input type="hidden" name="start" value="{{ start }}">
+            <input type="hidden" name="end" value="{{ end }}">
+            <button class="ghost" type="submit" {% if r.booking.status not in ['booked', 'attended'] %}disabled{% endif %}>缺勤</button>
           </form>
           <form class="inline" method="post" action="/admin/attendance/{{ r.booking.id }}/cancel">
             <input type="hidden" name="start" value="{{ start }}">

@@ -976,3 +976,34 @@ def test_every_form_error_handler_receives_what_the_error_page_needs():
     for endpoint in decorated:
         params = set(inspect.signature(endpoint).parameters)
         assert {"request", "db", "staff"} <= params, endpoint.__name__
+
+
+# --------------------------------------------------------------------------
+# 手机端成员页：可以禁用 / 启用成员
+# --------------------------------------------------------------------------
+def test_member_rows_carry_status_for_the_mobile_toggle(client: TestClient, db):
+    """手机端点行弹出的信息窗要能禁用/启用成员：行上的 data-info 带原始状态，弹窗里有这个按钮。"""
+    import json
+
+    _staff(db)
+    _login(client)
+    active = member_service.create_member(db, **{**CONTACT_MEMBER, "name": "手机端开关"})
+    member_service.bind_openid(db, active, "openid-mobile-toggle")  # 绑定微信后才是正常状态
+    disabled = member_service.create_member(
+        db,
+        name="已禁用的人",
+        id_type="id_card",
+        id_number="330106199001018889",
+        phone="13800008889",
+    )
+    disabled.status = "disabled"
+    db.commit()
+
+    html = client.get("/admin/members").text
+    assert 'id="member-info-status"' in html
+    infos = [json.loads(x) for x in re.findall(r"<tr data-info='([^']*)'", html)]
+    by_name = {i.get("姓名"): i for i in infos}
+    assert by_name["手机端开关"]["_status"] == "active"
+    assert by_name["已禁用的人"]["_status"] == "disabled"
+    # 原始状态只给脚本用，信息窗里显示的仍是中文状态
+    assert by_name["手机端开关"]["状态"] == "正常"
