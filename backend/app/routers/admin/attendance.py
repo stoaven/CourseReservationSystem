@@ -11,6 +11,7 @@ from app.db import get_db
 from app.errors import AppError, NotFound, ok
 from app.models import Boat, BoatType, Booking, Member
 from app.routers.admin.deps import current_staff_api, parse_date
+from app.schemas.admin import ApiOk, AttendanceResponse, StatusResponse
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
 
@@ -53,7 +54,7 @@ def _row_view(b: Booking, names: dict, boat_types: dict, boats: dict) -> dict:
     }
 
 
-@router.get("/attendance")
+@router.get("/attendance", response_model=ApiOk[AttendanceResponse])
 def read_attendance(
     start: str | None = None,
     end: str | None = None,
@@ -146,7 +147,7 @@ def _booking_for_action(db: Session, booking_id: int, action: str, *allowed: str
     return booking
 
 
-@router.post("/attendance/{booking_id}/checkin")
+@router.post("/attendance/{booking_id}/checkin", response_model=ApiOk[StatusResponse])
 def checkin(
     booking_id: int,
     db: Session = Depends(get_db),
@@ -163,7 +164,7 @@ def checkin(
     return ok({"status": booking.status})
 
 
-@router.post("/attendance/{booking_id}/absent")
+@router.post("/attendance/{booking_id}/absent", response_model=ApiOk[StatusResponse])
 def mark_absent(
     booking_id: int,
     db: Session = Depends(get_db),
@@ -178,7 +179,7 @@ def mark_absent(
     return ok({"status": booking.status})
 
 
-@router.post("/attendance/{booking_id}/cancel")
+@router.post("/attendance/{booking_id}/cancel", response_model=ApiOk[StatusResponse])
 def cancel(
     booking_id: int,
     db: Session = Depends(get_db),

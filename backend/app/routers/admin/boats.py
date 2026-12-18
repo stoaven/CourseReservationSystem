@@ -11,10 +11,18 @@ from app.errors import AppError, NotFound, ok
 from app.models import Boat, BoatType, BoatUnavailability, Booking, Member, TimeSlot
 from app.routers.admin.deps import current_staff_api, parse_date
 from app.schemas.admin import (
+    ApiOk,
     BoatCreate,
+    BoatListResponse,
+    BoatResponse,
+    BoatTypeListResponse,
     BoatTypeUpdate,
     BoatUpdate,
+    ClearedResponse,
+    IdResponse,
+    UnavailableListResponse,
     UnavailableRequest,
+    UnavailableSetResponse,
 )
 from app.services import booking as booking_service
 from app.services import scheduling as scheduling_service
@@ -27,7 +35,7 @@ router = APIRouter(tags=["管理端-艇"])
 # --------------------------------------------------------------------------
 
 
-@router.get("/boat-types")
+@router.get("/boat-types", response_model=ApiOk[BoatTypeListResponse])
 def list_boat_types(
     db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)
 ):
@@ -56,7 +64,7 @@ def list_boat_types(
     )
 
 
-@router.put("/boat-types/{boat_type_id}")
+@router.put("/boat-types/{boat_type_id}", response_model=ApiOk[IdResponse])
 def update_boat_type(
     boat_type_id: int,
     payload: BoatTypeUpdate,
@@ -92,7 +100,7 @@ def _boat_view(db: Session, b: Boat) -> dict:
     }
 
 
-@router.get("/boats")
+@router.get("/boats", response_model=ApiOk[BoatListResponse])
 def list_boats(
     db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)
 ):
@@ -105,7 +113,7 @@ def _require_type(db: Session, boat_type_id: int) -> None:
         raise AppError("艇型不存在", 40000, 400)
 
 
-@router.post("/boats")
+@router.post("/boats", response_model=ApiOk[IdResponse])
 def create_boat(
     payload: BoatCreate,
     db: Session = Depends(get_db),
@@ -119,7 +127,7 @@ def create_boat(
     return ok({"id": boat.id})
 
 
-@router.put("/boats/{boat_id}")
+@router.put("/boats/{boat_id}", response_model=ApiOk[BoatResponse])
 def update_boat(
     boat_id: int,
     payload: BoatUpdate,
@@ -138,7 +146,7 @@ def update_boat(
     return ok(_boat_view(db, boat))
 
 
-@router.delete("/boats/{boat_id}")
+@router.delete("/boats/{boat_id}", response_model=ApiOk[None])
 def delete_boat(
     boat_id: int,
     db: Session = Depends(get_db),
@@ -154,7 +162,7 @@ def delete_boat(
 # --------------------------------------------------------------------------
 
 
-@router.get("/boats/unavailable")
+@router.get("/boats/unavailable", response_model=ApiOk[UnavailableListResponse])
 def list_unavailable(
     db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)
 ):
@@ -194,7 +202,7 @@ def list_unavailable(
     return ok({"items": items})
 
 
-@router.post("/boats/{boat_id}/unavailable")
+@router.post("/boats/{boat_id}/unavailable", response_model=ApiOk[UnavailableSetResponse])
 def set_unavailable(
     boat_id: int,
     payload: UnavailableRequest,
@@ -220,7 +228,7 @@ def set_unavailable(
     return ok({"boat_id": boat_id, "date": day.isoformat()})
 
 
-@router.delete("/boats/{boat_id}/unavailable")
+@router.delete("/boats/{boat_id}/unavailable", response_model=ApiOk[ClearedResponse])
 def clear_unavailable(
     boat_id: int,
     date: str,

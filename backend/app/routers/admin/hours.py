@@ -18,7 +18,14 @@ from app.models import (
     TimeSlot,
 )
 from app.routers.admin.deps import current_staff_api, parse_int_range
-from app.schemas.admin import ClubHoursCreate, ExceptionCreate
+from app.schemas.admin import (
+    ApiOk,
+    ClubHoursCreate,
+    CreatedResponse,
+    ExceptionCreate,
+    HoursResponse,
+    IdResponse,
+)
 from app.services import scheduling as scheduling_service
 
 router = APIRouter(tags=["管理端-时间范围"])
@@ -48,7 +55,7 @@ def _slot_view(s: TimeSlot, booked: dict[int, int]) -> dict:
     }
 
 
-@router.get("/hours")
+@router.get("/hours", response_model=ApiOk[HoursResponse])
 def read_hours(db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)):
     """三层窗口 + 未来七天的时间片（按天分组、标出可否删除）。"""
     windows = db.scalars(select(ClubHours)).all()
@@ -130,7 +137,7 @@ def read_hours(db: Session = Depends(get_db), staff: Member = Depends(current_st
     )
 
 
-@router.post("/club-hours")
+@router.post("/club-hours", response_model=ApiOk[IdResponse])
 def create_club_hours(
     payload: ClubHoursCreate,
     db: Session = Depends(get_db),
@@ -152,7 +159,7 @@ def create_club_hours(
     return ok({"id": row.id})
 
 
-@router.delete("/club-hours/{window_id}")
+@router.delete("/club-hours/{window_id}", response_model=ApiOk[None])
 def delete_club_hours(
     window_id: int,
     db: Session = Depends(get_db),
@@ -164,7 +171,7 @@ def delete_club_hours(
     return ok(None)
 
 
-@router.post("/club-hours/exceptions")
+@router.post("/club-hours/exceptions", response_model=ApiOk[IdResponse])
 def create_exception(
     payload: ExceptionCreate,
     db: Session = Depends(get_db),
@@ -177,7 +184,7 @@ def create_exception(
     return ok({"id": row.id})
 
 
-@router.delete("/club-hours/exceptions/{exception_id}")
+@router.delete("/club-hours/exceptions/{exception_id}", response_model=ApiOk[None])
 def delete_exception(
     exception_id: int,
     db: Session = Depends(get_db),
@@ -188,7 +195,7 @@ def delete_exception(
     return ok(None)
 
 
-@router.post("/slots/generate")
+@router.post("/slots/generate", response_model=ApiOk[CreatedResponse])
 def generate_slots(
     days: str | None = None,
     db: Session = Depends(get_db),
@@ -205,7 +212,7 @@ def generate_slots(
     return ok({"created": count})
 
 
-@router.delete("/slots/{slot_id}")
+@router.delete("/slots/{slot_id}", response_model=ApiOk[None])
 def delete_slot(
     slot_id: int,
     db: Session = Depends(get_db),

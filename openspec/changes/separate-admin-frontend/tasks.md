@@ -22,8 +22,8 @@
 - [x] 2.7 教练档期接口：范围矩阵读取、单个时段设置（走级联取消）、全天批量；把原 `PUT /api/admin/coaches/{id}/slots` 改为同样的级联语义；验证：`tests/test_admin_coach_state.py` 改为接口用例全部通过，含「不在场取消私教课并给会员发消息」「改回可约不产生消息」
 - [x] 2.8 公告接口：列表排序、发布、修改（保留发布时间与发布人）、删除；验证：`tests/test_admin_announcements.py` 改为接口用例全部通过
 - [x] 2.9 考勤接口：范围 + 五个统计 + 分组明细（含签到人、`allowed_actions`）、签到 / 标缺勤 / 取消（状态不符 400，不受 60 分钟闸门限制，记录操作人）；验证：`tests/test_admin_attendance.py` 改为接口用例全部通过（原「按钮是否可用」的断言改为断言 `allowed_actions`）
-- [ ] 2.10 导出 OpenAPI 并检查管理端接口都有请求 / 响应模型；验证：`.venv/bin/python -c 'from app.main import app; import json; s=app.get_openapi_json(); print(sum(1 for p in s["paths"] if p.startswith("/api/admin")))'` 输出的数量与 design D4 清单一致，且 `components.schemas` 里没有匿名 `dict` 响应
-- [ ] 2.11 后端全量 `pytest -q` 与 `ruff check app tests` 通过；逐个确认已删除或改写的旧页面测试文件里没有丢失的业务断言（在提交说明里列出对应关系）
+- [x] 2.10 导出 OpenAPI 并检查管理端接口都有请求 / 响应模型；验证：`.venv/bin/python -c 'from app.main import app; import json; s=app.get_openapi_json(); print(sum(1 for p in s["paths"] if p.startswith("/api/admin")))'` 输出的数量与 design D4 清单一致，且 `components.schemas` 里没有匿名 `dict` 响应
+- [x] 2.11 后端全量 `pytest -q` 与 `ruff check app tests` 通过；逐个确认已删除或改写的旧页面测试文件里没有丢失的业务断言（在提交说明里列出对应关系）
 
 ## 3. 前端工程脚手架（design D1、D2、D6）
 

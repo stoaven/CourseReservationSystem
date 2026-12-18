@@ -1,8 +1,11 @@
 """管理端 JSON 接口的请求 / 响应模型。"""
 
 import datetime as dt
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel, Field
+
+T = TypeVar("T")
 
 
 class AdminLoginRequest(BaseModel):
@@ -173,3 +176,374 @@ class PolicyUpdate(BaseModel):
     allow_proxy: bool | None = None
     allow_guest: bool | None = None
     remind_hours_before: int | None = Field(None, ge=0)
+
+
+# ==== 响应 ====
+# 前端用 openapi-typescript 生成类型：每个接口都挂 response_model，data 不能是匿名 dict。
+
+
+class ApiOk(BaseModel, Generic[T]):
+    code: int = 0
+    message: str = "ok"
+    data: T
+
+
+class IdResponse(BaseModel):
+    id: int
+
+
+class CreatedResponse(BaseModel):
+    created: int
+
+
+class UpdatedResponse(BaseModel):
+    updated: int
+
+
+class StatusResponse(BaseModel):
+    status: str
+
+
+class ClearedResponse(BaseModel):
+    cleared: bool
+
+
+class ScopeResponse(BaseModel):
+    scope: str
+
+
+# ---- 登录 ----
+
+
+class MeResponse(BaseModel):
+    id: int
+    name: str
+    unread: int
+
+
+class LoginResponse(BaseModel):
+    member: AdminMemberBrief
+
+
+# ---- 首页 ----
+
+
+class SlotBrief(BaseModel):
+    id: int
+    date: str
+    start_text: str
+    end_text: str
+
+
+class DashboardRow(BaseModel):
+    id: int
+    member_name: str
+    course_type: str
+    boat_type: str
+    boat_code: str
+    seat_no: int | None
+    status: str
+    status_text: str
+    create_time: str
+
+
+class DashboardGroup(BaseModel):
+    slot: SlotBrief
+    rows: list[DashboardRow]
+    active_count: int
+    cancelled_count: int
+
+
+class DashboardStats(BaseModel):
+    booking_count: int
+    slot_count: int
+    boat_count: int
+    member_count: int
+    unread: int
+
+
+class DashboardResponse(BaseModel):
+    stats: DashboardStats
+    groups: list[DashboardGroup]
+    slots: list[SlotBrief]
+
+
+# ---- 艇 ----
+
+
+class BoatTypeResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+    seat_count: int
+    oar_count: int
+    capacity: int
+    display_order: int
+
+
+class BoatTypeListResponse(BaseModel):
+    items: list[BoatTypeResponse]
+
+
+class BoatResponse(BaseModel):
+    id: int
+    code: str
+    boat_type_id: int
+    boat_type_code: str | None
+    status: str
+    note: str | None
+
+
+class BoatListResponse(BaseModel):
+    items: list[BoatResponse]
+
+
+class UnavailableItem(BaseModel):
+    boat_id: int
+    boat_code: str
+    boat_type_code: str | None
+    date: str
+    reason: str | None
+    bookings: int
+
+
+class UnavailableListResponse(BaseModel):
+    items: list[UnavailableItem]
+
+
+class UnavailableSetResponse(BaseModel):
+    boat_id: int
+    date: str
+
+
+# ---- 成员 ----
+
+
+class MemberSummary(BaseModel):
+    id: int
+    name: str
+    nickname: str
+    gender: str | None
+    gender_text: str
+    avatar_url: str | None
+    role_bits: int | None
+    is_coach: bool
+    is_admin: bool
+    status: str
+    membership_start: str
+    membership_end: str
+    safety_confirmed: bool
+    ec_name: str | None
+    ec_relation: str | None
+    id_type: str
+    id_number_masked: str | None
+    phone_masked: str
+    role_tags: list[str]
+    id_type_text: str
+    status_text: str
+    default_password: bool
+    has_emergency_contact: bool
+    ec_phone_masked: str
+
+
+class MemberDetail(MemberSummary):
+    """详情：多出三个明文字段，只在带审计的接口里下发。"""
+
+    phone: str
+    id_number: str | None
+    ec_phone: str | None
+
+
+class MemberListResponse(BaseModel):
+    items: list[MemberSummary]
+
+
+class MemberResponse(BaseModel):
+    member: MemberSummary
+
+
+class MemberDetailResponse(BaseModel):
+    member: MemberDetail
+
+
+class AuditItem(BaseModel):
+    id: int
+    action: str
+    operator_id: int | None
+    detail: str | None
+    created_at: str
+
+
+class AuditListResponse(BaseModel):
+    items: list[AuditItem]
+
+
+# ---- 可预约时间范围 ----
+
+
+class WindowView(BaseModel):
+    id: int
+    start_time: str
+    end_time: str
+    enabled: bool
+
+
+class WeekdayGroup(BaseModel):
+    weekday: int
+    weekday_text: str
+    windows: list[WindowView]
+    enabled: bool
+
+
+class DatedWindow(WindowView):
+    weekday: int
+    weekday_text: str
+    valid_from: str | None
+    valid_to: str | None
+
+
+class ExceptionView(BaseModel):
+    id: int
+    date: str
+    mode: str
+    mode_text: str
+    start_time: str | None
+    end_time: str | None
+
+
+class UpcomingSlot(BaseModel):
+    id: int
+    start_text: str
+    end_text: str
+    deletable: bool
+    active_bookings: int
+
+
+class SlotDay(BaseModel):
+    date: str
+    slots: list[UpcomingSlot]
+
+
+class HoursResponse(BaseModel):
+    weekly: list[WeekdayGroup]
+    dated: list[DatedWindow]
+    exceptions: list[ExceptionView]
+    slot_days: list[SlotDay]
+
+
+# ---- 教练档期 ----
+
+
+class CoachBrief(BaseModel):
+    id: int
+    name: str
+
+
+class CoachSlot(BaseModel):
+    id: int
+    start_text: str
+    end_text: str
+
+
+class CoachDay(BaseModel):
+    date: str
+    slots: list[CoachSlot]
+
+
+class CoachesResponse(BaseModel):
+    start: str
+    end: str
+    coaches: list[CoachBrief]
+    days: list[CoachDay]
+    # {教练 id: {时间片 id: 状态}}
+    states: dict[str, dict[str, str]]
+
+
+class CoachStateResponse(BaseModel):
+    state: str
+    cancelled_count: int
+    affected_members: int
+
+
+# ---- 公告 ----
+
+
+class AnnouncementItem(BaseModel):
+    id: int
+    title: str
+    body: str
+    scope_type: str
+    scope_value: str | None
+    pinned: bool
+    strong_alert: bool
+    published_at: str | None
+    publisher_id: int | None
+    publisher_name: str
+
+
+class AnnouncementListResponse(BaseModel):
+    items: list[AnnouncementItem]
+
+
+# ---- 考勤 ----
+
+
+class AttendanceRow(BaseModel):
+    id: int
+    member_name: str
+    course_type: str
+    coach_name: str
+    boat_type: str
+    boat_label: str
+    status: str
+    status_text: str
+    checker_name: str
+    created_at: str | None
+    allowed_actions: list[str]
+
+
+class AttendanceSlot(BaseModel):
+    slot_id: int
+    start_text: str
+    end_text: str
+    count: int
+    rows: list[AttendanceRow]
+
+
+class AttendanceDay(BaseModel):
+    date: str
+    weekday_text: str
+    count: int
+    slots: list[AttendanceSlot]
+
+
+class AttendanceCounts(BaseModel):
+    attended: int
+    absent: int
+    adjusted: int
+    booked: int
+    cancelled: int
+
+
+class AttendanceResponse(BaseModel):
+    start: str
+    end: str
+    counts: AttendanceCounts
+    days: list[AttendanceDay]
+
+
+# ---- 约课策略 ----
+
+
+class PolicyItem(BaseModel):
+    scope: str
+    min_lead_hours: int
+    cancel_deadline_hours: int
+    max_horizon_days: int
+    allow_proxy: bool
+    allow_guest: bool
+    remind_hours_before: int
+
+
+class PolicyListResponse(BaseModel):
+    items: list[PolicyItem]

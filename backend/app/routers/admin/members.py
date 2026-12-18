@@ -8,7 +8,17 @@ from app.db import get_db
 from app.errors import AppError, ok
 from app.models import AuditLog, Member
 from app.routers.admin.deps import current_staff_api
-from app.schemas.admin import AdminMemberCreate, AdminMemberUpdate, MemberStatusUpdate
+from app.schemas.admin import (
+    AdminMemberCreate,
+    AdminMemberUpdate,
+    ApiOk,
+    AuditListResponse,
+    IdResponse,
+    MemberDetailResponse,
+    MemberListResponse,
+    MemberResponse,
+    MemberStatusUpdate,
+)
 from app.services import members as member_service
 
 router = APIRouter(prefix="/members", tags=["管理端-成员"])
@@ -42,7 +52,7 @@ def _member_detail(m: Member) -> dict:
     return detail
 
 
-@router.get("")
+@router.get("", response_model=ApiOk[MemberListResponse])
 def list_members(
     q: str | None = Query(None, description="按姓名或手机号模糊查询"),
     db: Session = Depends(get_db),
@@ -56,7 +66,7 @@ def list_members(
     return ok({"items": [member_summary(m) for m in rows]})
 
 
-@router.post("")
+@router.post("", response_model=ApiOk[IdResponse])
 def create_member(
     payload: AdminMemberCreate,
     db: Session = Depends(get_db),
@@ -83,7 +93,7 @@ def create_member(
     return ok({"id": member.id})
 
 
-@router.get("/{member_id}")
+@router.get("/{member_id}", response_model=ApiOk[MemberDetailResponse])
 def read_member(
     member_id: int,
     db: Session = Depends(get_db),
@@ -102,7 +112,7 @@ def read_member(
     return ok({"member": _member_detail(member)})
 
 
-@router.put("/{member_id}")
+@router.put("/{member_id}", response_model=ApiOk[MemberResponse])
 def update_member(
     member_id: int,
     payload: AdminMemberUpdate,
@@ -143,7 +153,7 @@ def update_member(
     return ok({"member": member_summary(member)})
 
 
-@router.post("/{member_id}/status")
+@router.post("/{member_id}/status", response_model=ApiOk[MemberResponse])
 def set_member_status(
     member_id: int,
     payload: MemberStatusUpdate,
@@ -160,7 +170,7 @@ def set_member_status(
     return ok({"member": member_summary(member)})
 
 
-@router.get("/{member_id}/audit")
+@router.get("/{member_id}/audit", response_model=ApiOk[AuditListResponse])
 def member_audit(
     member_id: int,
     db: Session = Depends(get_db),

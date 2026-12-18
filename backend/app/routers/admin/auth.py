@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import Unauthorized, ok
 from app.models import Member
-from app.schemas.admin import AdminLoginRequest
+from app.schemas.admin import AdminLoginRequest, ApiOk, LoginResponse, MeResponse
 from app.security.auth import ADMIN_COOKIE, current_staff_api, issue_token, set_admin_cookie
 from app.security.login_limiter import (
     check_login_allowed,
@@ -26,7 +26,7 @@ LOGIN_FAILED_MESSAGE = "手机号或密码不正确，或该账号没有管理�
 LOGIN_DISABLED_MESSAGE = "该账号已被禁用，无法登录管理后台"
 
 
-@router.post("/login")
+@router.post("/login", response_model=ApiOk[LoginResponse])
 def login(
     body: AdminLoginRequest,
     request: Request,
@@ -59,7 +59,7 @@ def login(
     return ok({"member": {"id": member.id, "name": member.name}})
 
 
-@router.get("/me")
+@router.get("/me", response_model=ApiOk[MeResponse])
 def me(
     staff: Member = Depends(current_staff_api),
     db: Session = Depends(get_db),
@@ -73,7 +73,7 @@ def me(
     )
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=ApiOk[None])
 def logout(response: Response):
     response.delete_cookie(ADMIN_COOKIE)
     return ok(None)

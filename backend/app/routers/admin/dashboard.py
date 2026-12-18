@@ -10,6 +10,7 @@ from app.db import get_db
 from app.errors import ok
 from app.models import Boat, BoatType, Booking, Member
 from app.routers.admin.deps import current_staff_api
+from app.schemas.admin import ApiOk, DashboardResponse
 from app.services import booking as booking_service
 from app.services import messages as message_service
 from app.services import scheduling as scheduling_service
@@ -26,7 +27,7 @@ def _slot_text(slot) -> dict:
     }
 
 
-@router.get("/dashboard")
+@router.get("/dashboard", response_model=ApiOk[DashboardResponse])
 def dashboard(
     db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)
 ):

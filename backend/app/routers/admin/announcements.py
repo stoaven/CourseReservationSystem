@@ -8,13 +8,19 @@ from app.db import get_db
 from app.errors import ok
 from app.models import Announcement, Member
 from app.routers.admin.deps import current_staff_api
-from app.schemas.admin import AnnouncementCreate, AnnouncementUpdate
+from app.schemas.admin import (
+    AnnouncementCreate,
+    AnnouncementListResponse,
+    AnnouncementUpdate,
+    ApiOk,
+    IdResponse,
+)
 from app.services import messages as message_service
 
 router = APIRouter(tags=["管理端-公告"])
 
 
-@router.get("/announcements")
+@router.get("/announcements", response_model=ApiOk[AnnouncementListResponse])
 def read_announcements(db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)):
     """全部公告，按发布时间倒序（未发布的排最后）。"""
     rows = db.execute(
@@ -41,7 +47,7 @@ def read_announcements(db: Session = Depends(get_db), staff: Member = Depends(cu
     return ok({"items": items})
 
 
-@router.post("/announcements")
+@router.post("/announcements", response_model=ApiOk[IdResponse])
 def create_announcement(
     payload: AnnouncementCreate,
     db: Session = Depends(get_db),
@@ -61,7 +67,7 @@ def create_announcement(
     return ok({"id": ann.id})
 
 
-@router.put("/announcements/{ann_id}")
+@router.put("/announcements/{ann_id}", response_model=ApiOk[IdResponse])
 def update_announcement(
     ann_id: int,
     payload: AnnouncementUpdate,
@@ -83,7 +89,7 @@ def update_announcement(
     return ok({"id": ann.id})
 
 
-@router.delete("/announcements/{ann_id}")
+@router.delete("/announcements/{ann_id}", response_model=ApiOk[None])
 def delete_announcement(
     ann_id: int,
     db: Session = Depends(get_db),

@@ -10,7 +10,15 @@ from app.db import get_db
 from app.errors import AppError, ok
 from app.models import ROLE_COACH, Member
 from app.routers.admin.deps import current_staff_api, parse_date
-from app.schemas.admin import BulkPresence, CoachPresence, CoachSlotStateUpdate
+from app.schemas.admin import (
+    ApiOk,
+    BulkPresence,
+    CoachesResponse,
+    CoachPresence,
+    CoachSlotStateUpdate,
+    CoachStateResponse,
+    UpdatedResponse,
+)
 from app.services import scheduling as scheduling_service
 
 router = APIRouter(tags=["管理端-教练档期"])
@@ -30,7 +38,7 @@ def _slot_view(s) -> dict:
     }
 
 
-@router.get("/coaches")
+@router.get("/coaches", response_model=ApiOk[CoachesResponse])
 def read_coaches(
     start: str | None = Query(None, description="YYYY-MM-DD，默认今天"),
     end: str | None = Query(None, description="YYYY-MM-DD，默认同开始日"),
@@ -73,7 +81,7 @@ def read_coaches(
     )
 
 
-@router.put("/coaches/{coach_id}/slots")
+@router.put("/coaches/{coach_id}/slots", response_model=ApiOk[CoachStateResponse])
 def set_coach_slot_state(
     coach_id: int,
     payload: CoachSlotStateUpdate,
@@ -90,7 +98,7 @@ def set_coach_slot_state(
     return ok({"state": payload.state, **result})
 
 
-@router.post("/coaches/{coach_id}/presence")
+@router.post("/coaches/{coach_id}/presence", response_model=ApiOk[UpdatedResponse])
 def set_presence(
     coach_id: int,
     payload: CoachPresence,
@@ -105,7 +113,7 @@ def set_presence(
     return ok({"updated": count})
 
 
-@router.post("/coaches/bulk-presence")
+@router.post("/coaches/bulk-presence", response_model=ApiOk[UpdatedResponse])
 def set_bulk_presence(
     payload: BulkPresence,
     db: Session = Depends(get_db),

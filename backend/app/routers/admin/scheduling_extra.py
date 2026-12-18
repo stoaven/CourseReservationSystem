@@ -6,14 +6,14 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import NotFound, ok
 from app.models import Member
-from app.schemas.admin import PolicyUpdate
+from app.schemas.admin import ApiOk, PolicyListResponse, PolicyUpdate, ScopeResponse
 from app.security.auth import current_staff_api
 from app.services import booking as booking_service
 
 router = APIRouter(tags=["管理端-策略"])
 
 
-@router.get("/policy")
+@router.get("/policy", response_model=ApiOk[PolicyListResponse])
 def get_policies(
     db: Session = Depends(get_db), staff: Member = Depends(current_staff_api)
 ):
@@ -34,7 +34,7 @@ def get_policies(
     return ok({"items": out})
 
 
-@router.put("/policy/{scope}")
+@router.put("/policy/{scope}", response_model=ApiOk[ScopeResponse])
 def update_policy(
     scope: str,
     payload: PolicyUpdate,
