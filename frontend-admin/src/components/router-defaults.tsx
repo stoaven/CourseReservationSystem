@@ -1,19 +1,24 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
+import { LoadError, PageSkeleton } from "@/components/feedback";
 
 export function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
+	const router = useRouter();
+	const retry = () => {
+		reset?.();
+		void router.invalidate();
+	};
 	return (
-		<main className="flex flex-col gap-3 p-6">
-			<h1 className="text-2xl font-semibold">页面加载出错</h1>
-			<p className="text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
-			{reset && (
-				<button type="button" onClick={reset} className="w-fit text-primary underline underline-offset-4">
-					重试
-				</button>
-			)}
+		<main className="p-6">
+			<LoadError error={error} onRetry={retry} />
 		</main>
 	);
 }
 
 export function DefaultPendingComponent() {
-	return <p className="p-6 text-muted-foreground">加载中…</p>;
+	return (
+		<main className="p-6">
+			<PageSkeleton />
+		</main>
+	);
 }

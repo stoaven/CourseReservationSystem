@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -93,6 +93,11 @@ function LoginPage() {
 							</Button>
 						</form>
 					</CardContent>
+					<CardFooter className="justify-center">
+						<p className="text-muted-foreground text-sm text-center">
+							仅带「管理」权限的账号可登录管理后台。账号在「成员管理」里新增，登录密码在该成员的「编辑」弹窗里设置。
+						</p>
+					</CardFooter>
 				</Card>
 			</div>
 		</div>

@@ -19,10 +19,10 @@ pnpm gen:api      # 后端接口有变动后重新生成 src/lib/api/schema.d.ts
 ## 目录
 
 - `src/routes/` — TanStack Router 文件路由，`_authed.tsx` 是登录后的布局（鉴权 + 应用外壳），`login.tsx` 是登录页
-- `src/components/` — 应用层组件：`app-shell` / `app-sidebar` / `nav-main` / `site-header` / `page-header`
+- `src/components/` — 应用层组件：`app-shell` / `app-sidebar` / `nav-main` / `site-header` / `page-header`；`feedback.tsx` 是写操作与读取状态的通用件：`SubmitError`（表单顶部错误条，可接 `useSubmit().errorRef` 自动滚到可见）、`SuccessNotice`、`PageSkeleton`、`LoadError`（加载失败 + 重试）、`ConfirmDialog`（破坏性操作二次确认，取消不发请求，`onConfirm` 抛错则弹窗保持打开）
 - `src/components/ui/` — 基础组件（见下）
-- `src/lib/` — `api/`（openapi-fetch 客户端与生成的类型）、`auth.ts`（回跳地址规则）、`session.ts`（me / 登录 / 登出）、`nav.ts`（导航项与高亮）
-- `scripts/gen-api.mjs` — 导出后端 `openapi.json` 并生成类型
+- `src/lib/` — `api/`（openapi-fetch 客户端与生成的类型）、`auth.ts`（回跳地址规则）、`session.ts`（me / 登录 / 登出）、`submit.ts`（`useSubmit`：提交不抛错、防重复点击；`useNotice`：成功提示 4 秒自动消失）、`forms.ts`（zod 常用规则：手机号、密码 8–64、必填字符串）、`nav.ts`（导航项与高亮）
+- `scripts/gen-api.mjs` — 导出后端 `openapi.json` 并生成类型；后端给了默认值的字段（如成员的 `id_type`）在生成的请求体类型里仍是必填，调用时要显式传
 
 ## 基础组件的来源与同步
 
