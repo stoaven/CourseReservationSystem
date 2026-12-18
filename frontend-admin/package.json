@@ -13,7 +13,8 @@
 		"check-types": "tsc --noEmit",
 		"lint": "biome check --diagnostic-level=error .",
 		"lint:fix": "biome check --write --diagnostic-level=error .",
-		"test": "vitest run"
+		"test": "vitest run",
+		"gen:api": "node scripts/gen-api.mjs"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",
@@ -42,7 +43,6 @@
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.3.1",
-		"openapi-typescript": "^7.13.0",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.1",
 		"vitest": "^5.1.2"

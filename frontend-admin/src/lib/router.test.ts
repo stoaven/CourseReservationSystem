@@ -1,6 +1,21 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "./query-client";
 import { getRouter } from "./router";
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	queryClient.clear();
+});
+
+function stubMeResponse(data: unknown, status = 200) {
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () =>
+			Response.json({ code: status === 200 ? 0 : status, message: status === 200 ? "ok" : "未登录", data }, { status }),
+		),
+	);
+}
 
 async function load(path: string) {
 	const router = getRouter({ history: createMemoryHistory({ initialEntries: [path] }) });
@@ -42,6 +57,18 @@ describe("admin routes", () => {
 		const router = await load("/admin/login?next=%2Fadmin%2Fmembers");
 		expect(routeIds(router)).toEqual(["__root__", "/login"]);
 		expect(router.state.location.search).toEqual({ next: "/admin/members" });
+	});
+
+	it("does not mount the login page for signed-in staff", async () => {
+		stubMeResponse({ id: 1, name: "教练甲" });
+		const router = await load("/admin/login?next=%2Fadmin%2Fmembers");
+		expect(routeIds(router)).toEqual([]);
+	});
+
+	it("keeps signed-out staff on the login page", async () => {
+		stubMeResponse(null, 401);
+		const router = await load("/admin/login?next=%2Fadmin%2Fmembers");
+		expect(routeIds(router)).toEqual(["__root__", "/login"]);
 	});
 
 	it("reports not found for unknown paths under /admin", async () => {

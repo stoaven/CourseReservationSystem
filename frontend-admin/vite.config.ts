@@ -13,9 +13,13 @@ export default defineConfig({
 		},
 	},
 	server: {
-		// 同源代理，HttpOnly Cookie 直接可用
+		// 同源代理，HttpOnly Cookie 直接可用；后端校验 Origin 与 Host 同源，需改写成后端自己的地址
 		proxy: {
-			"/api": "http://127.0.0.1:8123",
+			"/api": {
+				target: "http://127.0.0.1:8123",
+				changeOrigin: true,
+				headers: { origin: "http://127.0.0.1:8123" },
+			},
 			"/media": "http://127.0.0.1:8123",
 		},
 	},
