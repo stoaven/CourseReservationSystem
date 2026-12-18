@@ -15,6 +15,17 @@ export function requiredString(label: string, max: number) {
 	return z.string().trim().min(1, `请输入${label}`).max(max, `${label}最多 ${max} 个字符`);
 }
 
+export const dateRangeSchema = z
+	.object({
+		start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "请填写开始日期"),
+		end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "请填写结束日期"),
+	})
+	.superRefine((range, ctx) => {
+		if (range.end < range.start) {
+			ctx.addIssue({ code: "custom", path: ["end"], message: "结束日期不能早于开始日期" });
+		}
+	});
+
 /** 把 zod 的 issues 按字段收成 {字段: 第一条错误文案}。 */
 export function collectFieldErrors(error: z.ZodError): Record<string, string> {
 	const errors: Record<string, string> = {};

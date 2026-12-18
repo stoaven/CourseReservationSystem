@@ -1,5 +1,5 @@
-import { z } from "zod";
 import type { paths } from "@/lib/api/schema";
+import { dateRangeSchema } from "@/lib/forms";
 
 export type CoachesData = NonNullable<
 	paths["/api/admin/coaches"]["get"]["responses"][200]["content"]["application/json"]
@@ -20,16 +20,7 @@ export const EMPTY_RANGE_TEXT = "所选范围没有可约时段";
 
 const WEEKDAY_CHARS = ["日", "一", "二", "三", "四", "五", "六"];
 
-export const coachRangeSchema = z
-	.object({
-		start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "请填写开始日期"),
-		end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "请填写结束日期"),
-	})
-	.superRefine((range, ctx) => {
-		if (range.end < range.start) {
-			ctx.addIssue({ code: "custom", path: ["end"], message: "结束日期不能早于开始日期" });
-		}
-	});
+export const coachRangeSchema = dateRangeSchema;
 
 export function nextCoachState(state: string): CoachState {
 	if (state === "present_only") return "absent";
