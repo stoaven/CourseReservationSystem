@@ -35,3 +35,13 @@ export function PageHeader({ title, subtitle, infoContent, children }: PageHeade
 export function FilterSection({ children }: { children: ReactNode }) {
 	return <div className="pt-2 pb-4">{children}</div>;
 }
+
+/** Second-level heading inside a page; `children` sits on the right (toggles, buttons). */
+export function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
+	return (
+		<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+			<h2 className="text-xl font-semibold">{title}</h2>
+			{children}
+		</div>
+	);
+}
