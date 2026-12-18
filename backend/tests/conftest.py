@@ -111,6 +111,43 @@ def client(db: Session):
     app.dependency_overrides.clear()
 
 
+ADMIN_PHONE = "13900000000"
+ADMIN_PASSWORD = "s3cret-pass"
+
+
+@pytest.fixture
+def admin_staff(db: Session):
+    """一个带管理位的在用账号（密码 s3cret-pass）。"""
+    import datetime as dt
+
+    from app.services import members as member_service
+
+    m = member_service.create_member(
+        db,
+        name="管理员",
+        id_type="id_card",
+        id_number="330106199001010000",
+        phone=ADMIN_PHONE,
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2030, 12, 31),
+        is_coach=False,
+        role_bits=5,
+        password=ADMIN_PASSWORD,
+    )
+    m.status = "active"
+    db.commit()
+    return m
+
+
+@pytest.fixture
+def admin_client(client: TestClient, admin_staff):
+    resp = client.post(
+        "/api/admin/login", json={"phone": ADMIN_PHONE, "password": ADMIN_PASSWORD}
+    )
+    assert resp.status_code == 200, resp.text
+    return client
+
+
 @pytest.fixture(scope="session")
 def settings():
     return get_settings()

@@ -80,7 +80,7 @@ def my_private_bookings(
                 "boat_code": boat.code if boat else None,
                 "student_name": b.actual_name,
                 "status": b.status,
-                "status_text": booking_service._status_text(b.status),
+                "status_text": booking_service.status_text(b.status),
             }
         )
     return ok({"items": items})
@@ -137,7 +137,7 @@ def rollcall(
                     else (str(b.seat_no) if b.seat_no is not None else None)
                 ),
                 "status": b.status,
-                "status_text": booking_service._status_text(b.status),
+                "status_text": booking_service.status_text(b.status),
             }
         )
     for entry in by_boat.values():

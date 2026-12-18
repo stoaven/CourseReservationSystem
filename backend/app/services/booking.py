@@ -1033,7 +1033,7 @@ def my_bookings(db: Session, member: Member) -> list[dict]:
             "booked_by_name": booker.name if booker else None,
             "is_proxy": b.is_proxy,
             "status": b.status,
-            "status_text": _status_text(b.status),
+            "status_text": status_text(b.status),
             "can_cancel": can_cancel,
             "lock_hint": hint,
         }
@@ -1070,7 +1070,7 @@ def record_attendance(
     return booking
 
 
-def _status_text(status: str) -> str:
+def status_text(status: str) -> str:
     return {
         STATUS_BOOKED: "已预约",
         STATUS_ATTENDED: "已签到",

@@ -136,7 +136,7 @@ def index(
                 "boat_type": bt.name if bt else "",
                 "boat_code": boat.code if boat else "",
                 "seat_no": b.seat_no,
-                "status_text": booking_service._status_text(b.status),
+                "status_text": booking_service.status_text(b.status),
                 "create_time": (
                     b.created_at.strftime("%Y-%m-%d %H:%M:%S")
                     if b.created_at else ""
@@ -1226,7 +1226,7 @@ def _attendance_page(
                 "coach_name": coach.name if coach else "",
                 "boat_type": bt.name if bt else "",
                 "boat_label": boat_label,
-                "status_text": booking_service._status_text(b.status),
+                "status_text": booking_service.status_text(b.status),
                 "checker_name": checker.name if checker else "",
                 "create_time": (
                     b.created_at.strftime("%Y-%m-%d %H:%M:%S")

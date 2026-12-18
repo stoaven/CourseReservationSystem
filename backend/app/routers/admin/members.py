@@ -10,17 +10,17 @@ from app.db import get_db
 from app.errors import ok
 from app.models import Member
 from app.schemas.member import MemberCreate, MembershipUpdate, MemberUpdate
-from app.security.auth import current_staff, current_staff_page
+from app.security.auth import current_staff_api
 from app.services import members as member_service
 
-router = APIRouter(prefix="/admin/members", tags=["管理端-会员"])
+router = APIRouter(prefix="/members", tags=["管理端-会员"])
 
 
 @router.get("")
 def list_members(
     q: str | None = Query(None, description="按姓名或手机号模糊查询"),
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff),
+    staff: Member = Depends(current_staff_api),
 ):
     stmt = select(Member)
     if q:
@@ -41,7 +41,7 @@ def list_members(
 def create_member(
     payload: MemberCreate,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff),
+    staff: Member = Depends(current_staff_api),
 ):
     """新增会员档案。"""
     member = member_service.create_member(
@@ -73,7 +73,7 @@ class RevealRequest(BaseModel):
 def reveal_members(
     payload: RevealRequest,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
+    staff: Member = Depends(current_staff_api),
 ):
     """批量展开完整手机号与证件号（成员列表表头的眼睛）。
 
@@ -111,11 +111,11 @@ def reveal_members(
 def read_member(
     member_id: int,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff_page),
+    staff: Member = Depends(current_staff_api),
 ):
     """查看成员完整档案（手机号、证件号、紧急联系电话的完整值）。
 
-    供成员页的编辑弹窗回填使用（列表页只带脱敏值）：Cookie 鉴权（同源自动携带），
+    供成员页的编辑弹窗回填使用（列表页只带脱敏值）：
     每次调用都写审计日志——点一次、留一次痕。
     """
     member = member_service.get_member(db, member_id)
@@ -131,7 +131,7 @@ def update_member(
     member_id: int,
     payload: MemberUpdate,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff),
+    staff: Member = Depends(current_staff_api),
 ):
     """管理端编辑成员属性（昵称/性别/权限/头像/紧急联系人）。"""
     member = member_service.get_member(db, member_id)
@@ -145,7 +145,7 @@ def update_membership(
     member_id: int,
     payload: MembershipUpdate,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff),
+    staff: Member = Depends(current_staff_api),
 ):
     """设置会员资格有效期。"""
     member = member_service.set_membership(
@@ -159,7 +159,7 @@ def update_membership(
 def member_audit(
     member_id: int,
     db: Session = Depends(get_db),
-    staff: Member = Depends(current_staff),
+    staff: Member = Depends(current_staff_api),
 ):
     """该会员的敏感信息访问记录。"""
     from app.models import AuditLog

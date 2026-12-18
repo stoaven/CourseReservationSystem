@@ -1,4 +1,4 @@
-"""请求 ID 透传、访问日志、管理端写请求的 Origin 校验。"""
+"""请求 ID 透传、访问日志、管理端接口的 Origin 校验与禁缓存。"""
 
 import logging
 import time
@@ -14,22 +14,7 @@ logger = logging.getLogger("rowing.access")
 
 REQUEST_ID_HEADER = "X-Request-ID"
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
-
-
-class AdminOriginMiddleware(BaseHTTPMiddleware):
-    """/api/admin/* 的写请求若带了 Origin，必须与 Host 同源（Cookie 鉴权下防跨站写入）。"""
-
-    async def dispatch(self, request: Request, call_next):
-        origin = request.headers.get("Origin")
-        if (
-            request.method not in SAFE_METHODS
-            and request.url.path.startswith("/api/admin/")
-            and origin
-            and urlsplit(origin).netloc != request.headers.get("Host", "")
-        ):
-            return error_response(40300, "请求来源不被允许", 403)
-        return await call_next(request)
-
+ADMIN_API_PREFIX = "/api/admin"
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -58,4 +43,23 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
             elapsed_ms,
             getattr(request.state, "request_id", "-"),
         )
+        return response
+
+
+class AdminApiMiddleware(BaseHTTPMiddleware):
+    """/api/admin/* 的统一处理：写请求带 Origin 时必须与 Host 同源；所有响应禁止缓存。"""
+
+    async def dispatch(self, request: Request, call_next):
+        if not request.url.path.startswith(ADMIN_API_PREFIX):
+            return await call_next(request)
+        origin = request.headers.get("Origin")
+        if (
+            request.method not in SAFE_METHODS
+            and origin
+            and urlsplit(origin).netloc != request.headers.get("Host", "")
+        ):
+            response = error_response(40300, "请求来源不被允许", 403)
+        else:
+            response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
         return response

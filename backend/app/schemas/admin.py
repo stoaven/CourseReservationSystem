@@ -1,5 +1,7 @@
 """管理端 JSON 接口的请求 / 响应模型。"""
 
+import datetime as dt
+
 from pydantic import BaseModel, Field
 
 
@@ -21,3 +23,78 @@ class AdminMeResponse(BaseModel):
     id: int
     name: str
     unread: int
+
+
+# ---- 艇型与艇台账 ----
+
+
+class BoatTypeUpdate(BaseModel):
+    """库存条数由逐条艇台账统计派生，不接受直接修改。"""
+
+    name: str | None = None
+    display_order: int | None = None
+
+
+class BoatCreate(BaseModel):
+    # 空编号交给服务层判（要 409 而不是 422）
+    code: str = Field(..., max_length=32)
+    boat_type_id: int
+    note: str | None = None
+
+
+class BoatUpdate(BaseModel):
+    code: str = Field(..., max_length=32)
+    boat_type_id: int
+    note: str | None = None
+    status: str | None = Field(None, description="in_service / retired；不传不改")
+
+
+class UnavailableRequest(BaseModel):
+    date: str = Field(..., description="YYYY-MM-DD")
+    # 长度在路由里判（要 400 而不是 422）
+    reason: str | None = None
+
+
+# ---- 可预约时间范围 ----
+
+
+class ClubHoursCreate(BaseModel):
+    weekday: int = Field(..., ge=0, le=6)
+    start_time: dt.time
+    end_time: dt.time
+    enabled: bool = True
+    valid_from: dt.date | None = None
+    valid_to: dt.date | None = None
+
+
+class ExceptionCreate(BaseModel):
+    date: dt.date
+    mode: str = Field(..., description="closed / extra")
+    start_time: dt.time | None = None
+    end_time: dt.time | None = None
+
+
+# ---- 教练档期 ----
+
+
+class BulkPresence(BaseModel):
+    date: dt.date
+    coach_ids: list[int] = Field(default_factory=list)
+    present: bool = True
+
+
+class CoachSlotStateUpdate(BaseModel):
+    time_slot_id: int
+    state: str
+
+
+# ---- 约课策略 ----
+
+
+class PolicyUpdate(BaseModel):
+    min_lead_hours: int | None = Field(None, ge=0)
+    cancel_deadline_hours: int | None = Field(None, ge=0)
+    max_horizon_days: int | None = Field(None, ge=1)
+    allow_proxy: bool | None = None
+    allow_guest: bool | None = None
+    remind_hours_before: int | None = Field(None, ge=0)
