@@ -5,7 +5,7 @@ import datetime as dt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.errors import Conflict, NotFound
+from app.errors import AppError, Conflict, NotFound
 from app.models import (
     ROLE_COACH,
     Boat,
@@ -43,7 +43,7 @@ def validate_window(start: dt.time, end: dt.time) -> None:
     """窗口时长必须是 2 小时的整数倍。"""
     minutes = _duration_minutes(start, end)
     if minutes <= 0 or minutes % SLOT_MINUTES != 0:
-        raise Conflict("窗口时长必须为 2 小时的整数倍")
+        raise AppError("窗口时长必须为 2 小时的整数倍")
 
 
 _WEEKDAY_CHARS = "一二三四五六日"
@@ -91,7 +91,7 @@ def set_club_hours(
     """
     validate_window(start, end)
     if valid_from and valid_to and valid_to < valid_from:
-        raise Conflict("生效结束日期不能早于开始日期")
+        raise AppError("生效结束日期不能早于开始日期")
     existing = db.scalars(
         select(ClubHours).where(
             ClubHours.weekday == weekday, ClubHours.start_time == start
@@ -139,10 +139,10 @@ def set_exception(
 ) -> ClubHoursException:
     """按日期的例外：closed 关闭当日；extra 加开一个时段。"""
     if mode not in ("closed", "extra"):
-        raise Conflict("例外类型只能是 closed 或 extra")
+        raise AppError("例外类型只能是 closed 或 extra")
     if mode == "extra":
         if start is None or end is None:
-            raise Conflict("加开时段必须指定起止时间")
+            raise AppError("加开时段必须指定起止时间")
         validate_window(start, end)
     row = db.scalars(
         select(ClubHoursException).where(

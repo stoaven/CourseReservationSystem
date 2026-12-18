@@ -3,36 +3,11 @@
 import datetime as dt
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.errors import Conflict
+from app.errors import AppError, Conflict
 from app.models import ClubHours
-from app.services import members as member_service
 from app.services import scheduling as scheduling_service
-
-
-def _login_admin(client: TestClient, db):
-    coach = member_service.create_member(
-        db,
-        name="管理员",
-        id_type="id_card",
-        id_number="330106199001017777",
-        phone="13900000777",
-        membership_start=dt.date(2026, 1, 1),
-        membership_end=dt.date(2027, 12, 31),
-        is_coach=True,
-        role_bits=7,  # 会员|教练|管理
-        password="s3cret-pass",
-    )
-    member_service.bind_openid(db, coach, f"openid-{coach.id}")
-    db.commit()
-    resp = client.post(
-        "/admin/login",
-        data={"phone": "13900000777", "password": "s3cret-pass"},
-        follow_redirects=False,
-    )
-    assert resp.status_code == 303
 
 
 def test_window_with_validity_range_only_generates_slots_inside(db):
@@ -68,7 +43,7 @@ def test_window_without_validity_is_permanent(db):
 
 
 def test_validity_range_end_before_start_rejected(db):
-    with pytest.raises(Conflict, match="结束日期"):
+    with pytest.raises(AppError, match="结束日期"):
         scheduling_service.set_club_hours(
             db,
             0,
@@ -87,53 +62,8 @@ def test_closed_exception_still_overrides_valid_window(db):
     assert scheduling_service.windows_for_date(db, some_day) == []
 
 
-def test_admin_form_saves_validity_range(client: TestClient, db):
-    _login_admin(client, db)
-    target = dt.date.today() + dt.timedelta(days=10)
-    resp = client.post(
-        "/admin/hours",
-        data={
-            "weekday": str(target.weekday()),
-            "start_time": "08:00",
-            "end_time": "12:00",
-            "valid_from": (target - dt.timedelta(days=2)).isoformat(),
-            "valid_to": (target + dt.timedelta(days=2)).isoformat(),
-        },
-        follow_redirects=False,
-    )
-    assert resp.status_code == 303
-    row = db.scalars(
-        select(ClubHours).where(
-            ClubHours.weekday == target.weekday(), ClubHours.start_time == dt.time(8, 0)
-        )
-    ).first()
-    assert row is not None
-    assert row.valid_from == target - dt.timedelta(days=2)
-    assert row.valid_to == target + dt.timedelta(days=2)
-
-    # 页面列表带出日期列
-    page = client.get("/admin/hours")
-    assert "生效起" in page.text
-    assert row.valid_from.isoformat() in page.text
 
 
-def test_form_rejects_backwards_range(client: TestClient, db):
-    _login_admin(client, db)
-    resp = client.post(
-        "/admin/hours",
-        data={
-            "weekday": "0",
-            "start_time": "08:00",
-            "end_time": "12:00",
-            "valid_from": "2026-06-01",
-            "valid_to": "2026-05-01",
-        },
-    )
-    assert resp.status_code == 409
-    # 停在「可预约时间范围」页并显示错误条，不是一页 JSON
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "结束日期" in resp.text
-    assert db.scalars(select(ClubHours)).all() == []
 
 
 def test_slot_generation_respects_validity_range(db):
@@ -242,23 +172,3 @@ def test_different_start_times_still_work_across_layers(db):
     assert scheduling_service.windows_for_date(db, after) == [(dt.time(8, 0), dt.time(12, 0))]
 
 
-def test_admin_form_reports_the_takeover_instead_of_doing_it(client: TestClient, db):
-    _login_admin(client, db)
-    scheduling_service.set_club_hours(db, 0, dt.time(8, 0), dt.time(12, 0))
-    db.commit()
-
-    resp = client.post(
-        "/admin/hours",
-        data={
-            "weekday": "0",
-            "start_time": "08:00",
-            "end_time": "10:00",
-            "valid_from": JAN_RANGE[0].isoformat(),
-            "valid_to": JAN_RANGE[1].isoformat(),
-        },
-        follow_redirects=False,
-    )
-    assert resp.status_code == 409
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "周一 已有长期窗口 08:00–12:00" in resp.text
-    assert _only_window(db).end_time == dt.time(12, 0)

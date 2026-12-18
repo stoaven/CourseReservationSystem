@@ -5,7 +5,7 @@ import datetime as dt
 import pytest
 from sqlalchemy import select
 
-from app.errors import Conflict
+from app.errors import AppError
 from app.models import Booking, Message
 from app.services import booking as booking_service
 from app.services import messages as message_service
@@ -24,7 +24,7 @@ def _setup_fleet(db):
 
 # ---------------------------------------------------------------- 4.1 窗口
 def test_window_must_be_multiple_of_two_hours(db):
-    with pytest.raises(Conflict, match="2 小时"):
+    with pytest.raises(AppError, match="2 小时"):
         scheduling_service.set_club_hours(
             db, 3, dt.time(8, 0), dt.time(11, 30)
         )
@@ -38,7 +38,7 @@ def test_valid_window_is_accepted(db):
 
 
 def test_exception_extra_window_validated(db):
-    with pytest.raises(Conflict):
+    with pytest.raises(AppError):
         scheduling_service.set_exception(
             db, BASE_DATE, "extra", dt.time(18, 30), dt.time(19, 30)
         )

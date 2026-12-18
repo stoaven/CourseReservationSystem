@@ -124,8 +124,14 @@ class ExceptionCreate(BaseModel):
 
 
 class BulkPresence(BaseModel):
-    date: dt.date
+    # 日期用字符串接，格式错误在路由里转成 400
+    date: str
     coach_ids: list[int] = Field(default_factory=list)
+    present: bool = True
+
+
+class CoachPresence(BaseModel):
+    date: str
     present: bool = True
 
 

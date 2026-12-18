@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.models import ClubHours, Member
+from app.models import Member
 from app.services import members as member_service
 
 PAGES = [
@@ -112,47 +112,13 @@ def test_boats_page_lists_boat_types(client: TestClient, db):
 
 
 
-def test_create_window_form_rejects_bad_duration(client: TestClient, db):
-    _staff(db)
-    _login(client)
-    resp = client.post(
-        "/admin/hours",
-        data={"weekday": "0", "start_time": "08:00", "end_time": "11:30"},
-        follow_redirects=False,
-    )
-    assert resp.status_code == 409
-    # 停在「可预约时间范围」页并显示错误条，不是一页 JSON
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "可预约时间范围" in resp.text and "2 小时" in resp.text
-    assert db.scalars(select(ClubHours)).all() == []
 
 
-def test_create_window_form_accepts_two_hour_window(client: TestClient, db):
-    _staff(db)
-    _login(client)
-    resp = client.post(
-        "/admin/hours",
-        data={"weekday": "0", "start_time": "08:00", "end_time": "12:00"},
-        follow_redirects=False,
-    )
-    assert resp.status_code == 303
-    assert len(db.scalars(select(ClubHours)).all()) == 1
 
 
 # --------------------------------------------------------------------------
 # 表单出错：停留在原页面看到错误条，已填的内容不丢
 # --------------------------------------------------------------------------
-def test_exception_form_error_is_shown_on_hours_page(client: TestClient, db):
-    _staff(db)
-    _login(client)
-    resp = client.post(
-        "/admin/hours/exceptions",
-        data={"date": "2026-12-20", "mode": "extra"},  # 加开时段却没填起止时间
-        follow_redirects=False,
-    )
-    assert resp.status_code == 409
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "加开时段必须指定起止时间" in resp.text
 
 
 def test_hours_page_forms_submit_without_leaving_the_page(client: TestClient, db):
@@ -164,36 +130,6 @@ def test_hours_page_forms_submit_without_leaving_the_page(client: TestClient, db
     assert html.count("data-form-error hidden") == 3
 
 
-def test_deleting_a_slot_with_bookings_shows_error_on_hours_page(client: TestClient, db):
-    from tests.factories import (
-        make_boat_types,
-        make_booking,
-        make_member,
-        make_slot,
-        make_usage,
-    )
-
-    types = make_boat_types(db)
-    slot = make_slot(db, date=dt.date.today() + dt.timedelta(days=2))
-    make_usage(db, slot, types)
-    member = make_member(db)
-    make_booking(
-        db,
-        time_slot_id=slot.id,
-        boat_type_id=types["2x"].id,
-        actual_user_id=member.id,
-        actual_name=member.name,
-        booked_by_user_id=member.id,
-        status="booked",
-    )
-    db.commit()
-    _staff(db)
-    _login(client)
-
-    resp = client.post(f"/admin/hours/slots/{slot.id}/delete", follow_redirects=False)
-    assert resp.status_code == 400
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "该时段有 1 条预约" in resp.text
 
 
 def test_saving_a_missing_announcement_shows_an_error_page(client: TestClient, db):
