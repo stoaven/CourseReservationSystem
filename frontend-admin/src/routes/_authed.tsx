@@ -1,10 +1,13 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { AppShell, PageContent } from "@/components/app-shell";
+import { AppSidebar } from "@/components/app-sidebar";
 import { ForbiddenPage } from "@/components/forbidden-page";
 import { DefaultErrorComponent } from "@/components/router-defaults";
+import { SiteHeader } from "@/components/site-header";
 import { isApiError } from "@/lib/api";
-import { LOGIN_PATH, loginRedirect } from "@/lib/auth";
-import { meQuery, useLogout, useMe } from "@/lib/session";
+import { loginRedirect } from "@/lib/auth";
+import { meQuery } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed")({
 	beforeLoad: async ({ context, location }) => {
@@ -22,27 +25,12 @@ export const Route = createFileRoute("/_authed")({
 });
 
 function AuthedLayout() {
-	const { data: me } = useMe();
-	const logout = useLogout();
-	const navigate = useNavigate();
-
 	return (
-		<div className="flex min-h-screen flex-col">
-			<header className="flex items-center justify-between border-b px-4 py-2">
-				<span className="font-semibold">赛艇俱乐部 管理后台</span>
-				<button
-					type="button"
-					className="text-muted-foreground text-sm"
-					onClick={async () => {
-						await logout.mutateAsync().catch(() => undefined);
-						await navigate({ href: LOGIN_PATH });
-					}}
-				>
-					{me?.name} · 退出
-				</button>
-			</header>
-			<Outlet />
-		</div>
+		<AppShell sidebar={<AppSidebar />} header={<SiteHeader />}>
+			<PageContent>
+				<Outlet />
+			</PageContent>
+		</AppShell>
 	);
 }
 

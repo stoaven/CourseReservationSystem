@@ -1,12 +1,22 @@
 import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 
 export function NotFoundPage() {
 	return (
-		<main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-			<h1 className="text-2xl font-semibold">页面不存在</h1>
-			<Link to="/" className="text-primary underline underline-offset-4">
-				回首页
-			</Link>
-		</main>
+		<div className="bg-muted/30 flex min-h-screen items-center justify-center p-4">
+			<Card className="w-md">
+				<CardHeader className="text-center">
+					<CardTitle className="text-xl">页面不存在</CardTitle>
+				</CardHeader>
+				<Separator />
+				<CardFooter className="justify-center">
+					<Button variant="outline" render={<Link to="/" />}>
+						回首页
+					</Button>
+				</CardFooter>
+			</Card>
+		</div>
 	);
 }

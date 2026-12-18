@@ -1,6 +1,13 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Waves } from "lucide-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { safeNext } from "@/lib/auth";
 import { errorMessage, meQuery, useLogin } from "@/lib/session";
 
@@ -35,37 +42,59 @@ function LoginPage() {
 	}
 
 	return (
-		<main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-			<h1 className="text-center text-2xl font-semibold">管理后台登录</h1>
-			<form onSubmit={onSubmit} className="flex flex-col gap-4">
-				<label className="flex flex-col gap-1">
-					<span>手机号</span>
-					<input
-						type="tel"
-						inputMode="numeric"
-						autoComplete="username"
-						value={phone}
-						onChange={(e) => setPhone(e.target.value)}
-						required
-						className="rounded-md border px-3 py-2"
-					/>
-				</label>
-				<label className="flex flex-col gap-1">
-					<span>密码</span>
-					<input
-						type="password"
-						autoComplete="current-password"
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
-						required
-						className="rounded-md border px-3 py-2"
-					/>
-				</label>
-				{login.isError && <p className="text-destructive text-sm">{errorMessage(login.error)}</p>}
-				<button type="submit" disabled={login.isPending} className="rounded-md bg-primary py-2 text-primary-foreground">
-					{login.isPending ? "登录中…" : "登录"}
-				</button>
-			</form>
-		</main>
+		<div className="bg-muted/30 flex min-h-screen items-center justify-center p-4">
+			<div className="mx-auto w-md">
+				<div className="flex items-center justify-center gap-3">
+					<div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-xl">
+						<Waves className="size-5" />
+					</div>
+					<div className="leading-tight">
+						<div className="text-lg font-semibold">赛艇俱乐部</div>
+						<div className="text-muted-foreground text-sm">管理后台</div>
+					</div>
+				</div>
+				<Card className="my-8">
+					<CardHeader className="text-center">
+						<CardTitle className="text-xl">登录</CardTitle>
+					</CardHeader>
+					<Separator />
+					<CardContent>
+						<form onSubmit={onSubmit} className="w-full space-y-4">
+							{login.isError && (
+								<Alert variant="destructive">
+									<AlertDescription>{errorMessage(login.error)}</AlertDescription>
+								</Alert>
+							)}
+							<div className="space-y-2">
+								<Label htmlFor="phone">手机号</Label>
+								<Input
+									id="phone"
+									type="tel"
+									inputMode="numeric"
+									autoComplete="username"
+									value={phone}
+									onChange={(e) => setPhone(e.target.value)}
+									required
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="password">密码</Label>
+								<Input
+									id="password"
+									type="password"
+									autoComplete="current-password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									required
+								/>
+							</div>
+							<Button type="submit" className="w-full" disabled={login.isPending}>
+								{login.isPending ? "登录中…" : "登录"}
+							</Button>
+						</form>
+					</CardContent>
+				</Card>
+			</div>
+		</div>
 	);
 }
