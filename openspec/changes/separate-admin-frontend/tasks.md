@@ -53,8 +53,8 @@
 ## 5. 切换与收尾
 
 - [x] 5.1 删除 `backend/app/routers/pages.py`、`backend/app/templates/base.html`、`backend/app/templates/admin/`、`admin.css`、`main.py` 里的页面异常分支、页面路由与 `/static` 挂载；验证：全量 `pytest -q` 与 `ruff check app tests` 通过，`grep -rn "templates\|pages" backend/app` 只剩文档字符串里的历史说明
-- [ ] 5.2 README 启动命令改为 `--workers 1` 并加 `--proxy-headers --forwarded-allow-ips 127.0.0.1`；`backend/docs/deployment.md` 增加前端构建与同步步骤、nginx `/admin/` 配置、`ADMIN_COOKIE_SECURE=true`；更新 `backend/docs/api-membership.md`、`api-scheduling.md` 的鉴权说明与接口清单；验证：按文档在本地从零走一遍（构建 → `vite preview` 或本地 nginx 检查 `/admin/`、深层路径、静态资源的状态码与缓存头）
-- [ ] 5.3 改写 `CLAUDE.md`：「项目概览」加 `frontend-admin/`、新增「管理后台前端」一节（常用命令、目录、组件同步、gen:api）、删除「管理后台 SSR」一节；验证：文档里的每条命令都能照着执行
+- [x] 5.2 README 启动命令改为 `--workers 1` 并加 `--proxy-headers --forwarded-allow-ips 127.0.0.1`；`backend/docs/deployment.md` 增加前端构建与同步步骤、nginx `/admin/` 配置、`ADMIN_COOKIE_SECURE=true`；更新 `backend/docs/api-membership.md`、`api-scheduling.md` 的鉴权说明与接口清单；验证：按文档在本地从零走一遍（构建 → `vite preview` 或本地 nginx 检查 `/admin/`、深层路径、静态资源的状态码与缓存头）
+- [x] 5.3 改写 `CLAUDE.md`：「项目概览」加 `frontend-admin/`、新增「管理后台前端」一节（常用命令、目录、组件同步、gen:api）、删除「管理后台 SSR」一节；验证：文档里的每条命令都能照着执行
 - [ ] 5.4 本地生产模式联调：`pnpm build` 后用 nginx（或等价静态服务）托管 `dist/`、后端单实例运行，在手机浏览器（或 390px 模拟）上完成一次「登录 → 首页 → 登记艇不可用 → 新增成员 → 退出」；验证：全程无 500、无横向滚动，接口响应均带 `Cache-Control: no-store`
 
 ## Workflow follow-up

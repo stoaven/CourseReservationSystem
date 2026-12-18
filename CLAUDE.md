@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概览
 
-赛艇俱乐部约课系统，三个组成部分：
+赛艇俱乐部约课系统，四个组成部分：
 
-- `backend/` — FastAPI + SQLAlchemy 2.x + MySQL，提供小程序 API 与 PC 管理后台（Jinja2 SSR）
+- `backend/` — FastAPI + SQLAlchemy 2.x + MySQL，提供小程序 API 与管理端 JSON 接口（`/api/admin/*`），不渲染页面
+- `frontend-admin/` — 管理后台 SPA（React 19 + Vite + TanStack Router/Query），挂在站点 `/admin/`，构建产物由 nginx 托管
 - `miniprogram/` — 微信原生小程序（公告板/约课/消息/我的 + 教练端），无构建步骤，用微信开发者工具打开
 - `openspec/` — 需求规格（specs/）与变更提案（changes/），业务规则的权威来源
 
@@ -25,9 +26,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 .venv/bin/python -m app.cli --help       # create-admin / set-password / list-staff
 ```
 
+管理后台前端的命令在 `frontend-admin/` 目录下执行（Node ≥ 22.12 + pnpm）：
+
+```bash
+pnpm dev          # http://localhost:5173/admin/ ，/api 与 /media 代理到 127.0.0.1:8123
+pnpm test         # Vitest，只测纯函数
+pnpm check-types  # tsc --noEmit
+pnpm lint         # Biome
+pnpm build        # 产物 dist/，发版时 rsync 到服务器
+pnpm gen:api      # 后端 /api/admin 接口有变动后重新生成 src/lib/api/schema.d.ts
+```
+
 改模型后生成迁移：`.venv/bin/alembic revision --autogenerate -m "..."`，生成后**必须人工检查**并 `alembic upgrade head && alembic check` 验证零漂移。本项目已知坑：时间列须 DATETIME(6) 微秒精度（普通 DATETIME 会四舍五入）；autogenerate 会丢 server_default（如 CURRENT_TIMESTAMP(6)，需手写补回）；改 NOT NULL 时注意别清掉列的 DEFAULT。
 
-环境配置在 `backend/.env`（不入库）：`DATABASE_URL`、`ENCRYPTION_KEY`（AES-GCM 加密证件号，换 key 旧数据不可解密）、`WECHAT_APP_ID/SECRET`。
+环境配置在 `backend/.env`（不入库）：`DATABASE_URL`、`ENCRYPTION_KEY`（AES-GCM 加密证件号，换 key 旧数据不可解密）、`WECHAT_APP_ID/SECRET`、`ADMIN_COOKIE_SECURE`（生产 HTTPS 设 true）。
 
 小程序改动用微信开发者工具重新编译即可；无 lint。JS 语法可用 `node --check <file>` 快速验证。
 
@@ -37,7 +49,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 请求与错误
 
-- 所有 API 挂在 `/api` 前缀下（`routers/__init__.py` 组装）；管理后台 SSR 页面在 `routers/pages.py`（`/admin/*`），用 HttpOnly Cookie（`rowing_admin`）鉴权，API 用 Bearer token（`security/auth.py` 的 `issue_token/current_member`）。
+- 所有 API 挂在 `/api` 前缀下（`routers/__init__.py` 组装）。小程序接口用 Bearer token（`security/auth.py` 的 `issue_token/current_member`）；管理端接口在 `routers/admin/` 包（`/api/admin/*`，`schemas/admin.py` 放请求/响应模型），身份统一用 `deps.current_staff_api`（HttpOnly Cookie `rowing_admin` 优先、Bearer 兼容；未登录 401、无管理位或禁用 403，都是 JSON），日期/数字参数用 `deps.parse_date` / `parse_int_range`（格式错返回 400）。`middleware.AdminApiMiddleware` 给 `/api/admin/*` 响应加 `Cache-Control: no-store`，并对带 `Origin` 的写请求做同源校验。后端不渲染任何页面，`/admin/*` 由 nginx 指向 `frontend-admin/dist/`。
 - 统一响应体 `{code, message, data}`，`code != 0` 即失败。业务错误抛 `app/errors.py` 的异常类（NotFound/Conflict/Unauthorized/Forbidden），全局 handler 转 JSON。新增业务校验优先抛 `Conflict`。
 
 ### 核心领域规则（改代码前必读）
@@ -55,8 +67,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 证件号/紧急联系人电话 AES-GCM 加密存储（`security/crypto.py`），精确匹配靠 HMAC 盲索引 `id_number_hash`。查看完整值必须走带审计的接口（`audit_log`）。不要在日志/响应里带明文。
 
-- **后台成员页只下发脱敏值**：`/admin/members` 的 HTML 里不带完整手机号/证件号/紧急联系电话（编辑弹窗是按列表逐个渲染的，回填明文等于把全表证件号写进页面源码）。点开编辑弹窗时前端经 `GET /api/admin/members/{id}`（Cookie 鉴权，每次调用写审计）拉取明文回填，留空提交即「不修改」。给弹窗加敏感字段必须走这条路，不要把明文变量直接渲染进模板；另外模板里 `{{ x }}` 遇到 `None` 会渲染成字符串 `"None"`，可空值要写 `{{ x or '' }}`。
-- **登录密码**：普通会员默认 `00000000`（小程序首次绑定微信时用手机号 + 密码匹配档案）；带教练/管理位（`members.STAFF_ROLE_BITS`）的账号不得停在默认密码上——新建必须设置密码，编辑时若仍是默认密码也要在这次保存里一并改掉（服务层 `members._password_hash_for`，8–64 位且不能是默认密码）。后台在成员的「编辑」弹窗里设置密码，列表会标出「默认密码」。
+- **后台成员列表只下发脱敏值**：`GET /api/admin/members` 不带完整手机号/证件号/紧急联系电话。前端打开「编辑」弹窗时才调 `GET /api/admin/members/{id}`（每次调用写审计）拉明文回填，密码留空提交即「不修改」。给前端加敏感字段必须走这条路，不要把明文塞进列表接口。
+- **登录密码**：普通会员默认 `00000000`（小程序首次绑定微信时用手机号 + 密码匹配档案）；带教练/管理位（`members.STAFF_ROLE_BITS`）的账号不得停在默认密码上——新建必须设置密码，编辑时若仍是默认密码也要在这次保存里一并改掉（服务层 `members._password_hash_for`，8–64 位且不能是默认密码）。后台在成员的「编辑」弹窗里设置密码，列表会标出「默认密码」。令牌带密码版本，改密后旧令牌立即失效。
 
 ## 小程序架构
 
@@ -109,11 +121,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 改字号前先 `grep "font-size" <页面>.wxss` 确认同名类是否有重复定义（后者覆盖前者）。页面样式里只留模板实际用到的类；排查没用到的规则时注意：由数据绑定加上的修饰类（如 `class="status-pill {{b.status}}"` 里的 `attended`）在本页源码里搜不到字面量，但它在用。
 
-## 管理后台 SSR
+## 管理后台前端（frontend-admin/）
 
-模板在 `backend/app/templates/admin/`，全局样式 `backend/app/templates/admin.css`（链接带 `?v=N` 版本号，改 CSS 要升版本强制刷新）。常用 class：`.panel`（卡片）、`.grid`（表单行）、`.ops/.ops-group`（右对齐操作列）、`.day-band`（按天分组头）、`.state-chip`（教练档期三态块）、`.chip-legend`（图例）。改复选框样式参考 `input[type="checkbox"]` 重置规则。弹窗用 `<dialog>`：Chrome 不派发它的 `open` 事件，要在打开时做事请监听 `toggle`（打开、关闭都触发，按 `dialog.open` 区分）。弹窗里第一个可聚焦的元素若是可滚动容器，打开时焦点会落在它上面、焦点圈压住内容——把初始焦点交给按钮（`autofocus`）。手机端顶栏是固定（sticky）的，带锚点跳转的标题靠移动端的 `h2[id] { scroll-margin-top }` 避开它。
+React 19 + Vite（`base: '/admin/'`）+ TanStack Router/Query + react-hook-form/zod + Tailwind v4 + shadcn/Base UI；Biome 做 lint，Vitest 只测纯函数。目录与组件来源详见 `frontend-admin/README.md`。
 
-**表单出错**（`pages.py`）：写操作的处理器用 `@_form_error_page(某页的 _xxx_form_error)` 装饰（放在 `@router.post` 下面一行），并收 `request` / `db` / `staff` 三个参数——服务层抛 `AppError` 时回滚并重新渲染来源页、在页首显示错误条，沿用原状态码，浏览器不会落在一页 JSON 上。新页面把 GET 拆成 `_xxx_page(request, db, staff, …, error=None, status=200)` 供两边复用。字段多、丢了可惜的表单（新增窗口、公告、成员新增/编辑）再加 `data-inline-error` 属性和表单内的 `<p class="flash form-error" data-form-error hidden>`：`base.html` 的脚本会改用 fetch 提交，出错时把文字显示在这个位置，已填内容不丢；没有 fetch 的老内核自动退回普通提交。**成功后要落到页面锚点的表单不要用页内提交**（fetch 拿到的跳转地址不带 `#` 后面那段，同页面再跳过去也不会重新加载），让它走普通提交跟随 303。
+- **路由**：文件路由在 `src/routes/`，`routeTree.gen.ts` 由插件自动生成，不要手改。`_authed.tsx` 是登录后布局（`beforeLoad` 读 `me` 查询，未登录转 `/admin/login?next=`），`login.tsx`、`forbidden.tsx` 在布局外。新增页面 = 加路由文件 + `src/lib/nav.ts` 加导航项。
+- **接口**：`import { api } from "@/lib/api"`（openapi-fetch，类型来自生成的 `schema.d.ts`），每个领域在 `src/lib/api/<领域>.ts` 放 `queryOptions`；后端 `/api/admin` 一变就 `pnpm gen:api`。路径必须是字面量——`/api/admin/attendance/{id}/{action}` 这种动态段不能拼变量，要分别调用每个具体路径。中间件统一解包 `{code,message,data}`：`code != 0` 抛 `ApiError`（带服务端 message），401 清查询缓存转登录页，403 整页转 `/admin/forbidden`，网络异常抛带「网络异常…」文案的错误。
+- **写操作套路**：zod 校验 → `useSubmit`（不抛错、防重复点击、出错时 `SubmitError` 滚到可见并保留输入）→ 成功 `useNotice` 内联提示 4 秒 + `invalidateQueries`。破坏性操作用 `ConfirmDialog` 二次确认（取消不发请求）。通用件都在 `src/components/feedback.tsx`。
+- **手机端**：首页、艇台账、成员管理、公告四页在 390px 下必须可用（无横向滚动、可点目标 ≥ 44×44）；时间范围、教练档期、考勤报表仅桌面。`Button/Input/Select` 基类已带 `min-h-11 md:min-h-0`，表格用 `hidden md:table` + `md:hidden` 行块列表两套渲染。样式只用现有主题变量，不加新色值。
+- **基础组件** `src/components/ui/*` 拷贝自 elmo（`biome.json` 已排除，保持与源文件逐字一致），同步方法见 README「再同步」。
+- **验证**：Vitest 测纯函数（`src/lib/*.test.ts`）；页面行为用无头 Chrome 在 1280px 与 390px 各走一遍，写操作只对本地库的临时数据做。
 
 ## 测试约定
 
@@ -124,7 +141,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 部署
 
-见 README.md「部署到服务器」与 `backend/docs/deployment.md`。关键点：单实例、`alembic upgrade head` 在发版时执行、`media/` 与 `.env` 不入 git。
+见 README.md「部署到服务器」与 `backend/docs/deployment.md`。关键点：单实例、`alembic upgrade head` 在发版时执行、`media/` 与 `.env` 不入 git；管理后台前端在本机 `pnpm build` 后把 `frontend-admin/dist/` 同步到服务器，nginx 把 `/admin/` 指向它（其余路径反代后端）。
 
 ## 提交习惯
 

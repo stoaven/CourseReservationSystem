@@ -1,13 +1,14 @@
 # CourseReservationSystem
 
-赛艇俱乐部约课系统：学员/教练微信原生小程序 + PC 管理后台（SSR）+ FastAPI 后端。
+赛艇俱乐部约课系统：学员/教练微信原生小程序 + 管理后台（React SPA）+ FastAPI 后端。
 
 ## 项目结构
 
 ```
-backend/       FastAPI + SQLAlchemy + MySQL 后端（含管理后台 SSR 与 alembic 迁移）
-miniprogram/   微信原生小程序（公告板 / 约课 / 消息 / 我的，自定义 tabBar）
-openspec/      需求与任务文档
+backend/         FastAPI + SQLAlchemy + MySQL 后端（小程序 API、管理端 JSON 接口 /api/admin/*、alembic 迁移）
+frontend-admin/  管理后台前端（React 19 + Vite + TanStack Router，挂在 /admin/，构建产物 dist/）
+miniprogram/     微信原生小程序（公告板 / 约课 / 消息 / 我的，自定义 tabBar）
+openspec/        需求与任务文档
 docs 后端文档 →  backend/docs/（API 说明、部署运维、小程序接入）
 ```
 
@@ -20,10 +21,18 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env            # 填 DATABASE_URL / ENCRYPTION_KEY / WECHAT_APP_ID / WECHAT_APP_SECRET
 .venv/bin/alembic upgrade head  # 建表
 .venv/bin/python -m app.seed    # 初始数据（艇型/水域/窗口/策略/时间片，仅首次）
+.venv/bin/python -m app.cli create-admin --phone 13900000000 --name 管理员   # 第一个管理端账号
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8123
 
 # 测试
 .venv/bin/pytest -q
+```
+
+```bash
+# 管理后台前端（frontend-admin/ 目录，Node ≥ 22.12 + pnpm）
+pnpm install
+pnpm dev        # http://localhost:5173/admin/ ，/api 与 /media 代理到 127.0.0.1:8123
+pnpm test && pnpm lint && pnpm check-types && pnpm build
 ```
 
 微信开发者工具导入 `miniprogram/` 目录；本机真机预览把 `config.js` 的 `devBaseUrl` 改成本机局域网 IP。
@@ -64,15 +73,29 @@ cp .env.example .env && chmod 600 .env
 #   DATABASE_URL=mysql+pymysql://rowing:<密码>@127.0.0.1:3306/rowing?charset=utf8mb4
 #   ENCRYPTION_KEY=$(python3 -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())")
 #   WECHAT_APP_ID / WECHAT_APP_SECRET=小程序凭据
+#   ADMIN_COOKIE_SECURE=true   # 生产走 HTTPS，管理后台 Cookie 必须带 Secure
 
 # 建表 + 基础数据（seed 仅首次部署跑一次，已有数据不要重复执行）
 .venv/bin/alembic upgrade head
 .venv/bin/python -m app.seed
+.venv/bin/python -m app.cli create-admin --phone 13900000000 --name 管理员   # 第一个管理端账号
 
 # 试跑
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 curl http://127.0.0.1:8000/health   # {"code":0,...} 即正常
 ```
+
+### 管理后台前端构建
+
+在有 Node ≥ 22.12 与 pnpm 的机器上构建，把产物同步到服务器的 `/opt/rowing/frontend-admin/dist/`：
+
+```bash
+cd frontend-admin
+pnpm install --frozen-lockfile && pnpm build   # 产物在 dist/，资源路径带 /admin/ 前缀
+rsync -av --delete dist/ <服务器>:/opt/rowing/frontend-admin/dist/
+```
+
+服务器上只需要 nginx 托管这个目录，不装 Node。后端不再渲染 `/admin/*` 页面。
 
 ### 常驻运行（systemd）
 
@@ -86,7 +109,7 @@ After=network.target mysql.service
 [Service]
 User=www-data
 WorkingDirectory=/opt/rowing/backend
-ExecStart=/opt/rowing/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+ExecStart=/opt/rowing/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=always
 RestartSec=3
 
@@ -98,7 +121,7 @@ WantedBy=multi-user.target
 sudo systemctl enable --now rowing
 ```
 
-> 注意：**只跑一个后端实例**。定时任务（03:17 滚动生成时间片、03:43 清理过期消息）随进程启动，多实例会重复执行。
+> 注意：**只跑一个后端实例**（`--workers 1`）。定时任务（03:17 滚动生成时间片、03:43 清理过期消息）随进程启动，多实例会重复执行。`--proxy-headers --forwarded-allow-ips 127.0.0.1` 让后端信任本机 nginx 传来的 `X-Forwarded-*`，日志里拿到真实客户端地址与协议。
 
 ### Nginx 反向代理 + HTTPS
 
@@ -106,16 +129,39 @@ sudo systemctl enable --now rowing
 server {
     server_name <你的域名>;
     client_max_body_size 6m;            # 头像上传 ≤5MB
+
+    # 管理后台前端（frontend-admin/dist）：带哈希的 js/css 长缓存，其余不缓存
+    location /admin/assets/ {
+        alias /opt/rowing/frontend-admin/dist/assets/;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+    location = /admin { return 301 /admin/; }   # 漏了斜杠时补上
+    location /admin/ {
+        alias /opt/rowing/frontend-admin/dist/;
+        add_header Cache-Control "no-store";
+        try_files $uri $uri/ /admin/index.html;   # SPA：深层路径回退到 index.html
+    }
+
+    # 其余（小程序 /api、后端 /media）走后端
     location / {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
 
+`proxy_set_header Host $host` 不能少：后端对 `/api/admin/*` 的写请求做 Origin 与 Host 同源校验，Host 不一致会被 403。
+
 ```bash
 sudo certbot --nginx -d <你的域名>    # 自动配置 HTTPS 并续期
+sudo nginx -t && sudo systemctl reload nginx
+curl -I https://<你的域名>/admin/                 # 200，Cache-Control: no-store
+curl -I https://<你的域名>/admin/attendance       # 200（回退到 index.html）
+curl -I https://<你的域名>/admin/assets/index-XXXX.js   # 200，immutable
 ```
 
 ### 小程序端切换到生产
@@ -126,10 +172,11 @@ sudo certbot --nginx -d <你的域名>    # 自动配置 HTTPS 并续期
 ### 日常运维
 
 ```bash
-# 更新发布
+# 更新发布（前端先在本机 pnpm build 并 rsync dist/ 到服务器，再执行下面三步）
 cd /opt/rowing && git pull && cd backend \
   && .venv/bin/alembic upgrade head \
   && sudo systemctl restart rowing
+sudo nginx -t && sudo systemctl reload nginx   # 改过 nginx 配置时
 
 # 日志
 journalctl -u rowing -f
