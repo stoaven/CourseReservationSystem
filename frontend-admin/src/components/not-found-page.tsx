@@ -12,7 +12,7 @@ export function NotFoundPage() {
 				</CardHeader>
 				<Separator />
 				<CardFooter className="justify-center">
-					<Button variant="outline" render={<Link to="/" />}>
+					<Button variant="outline" nativeButton={false} render={<Link to="/" />}>
 						回首页
 					</Button>
 				</CardFooter>
