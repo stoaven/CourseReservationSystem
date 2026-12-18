@@ -110,6 +110,21 @@ def test_matrix_shows_explicit_state(admin_client: TestClient, db):
     }
 
 
+def test_matrix_counts_booked_private_lessons_per_cell(admin_client: TestClient, db):
+    """前端据此决定设「不在场」前要不要弹确认框：只数已预约的私教，按教练 × 时间片。"""
+    world = _setup(db)
+    data = admin_client.get("/api/admin/coaches", params={"start": DAY.isoformat()}).json()["data"]
+    coach = str(world["coach"].id)
+    # 只列有预约的格子，没有的由前端当作 0
+    assert data["private_counts"] == {coach: {str(world["slot_a"].id): 2}}
+    assert str(world["other_coach"].id) not in data["private_counts"]
+
+    world["bookings"][0].status = "cancelled"
+    db.commit()
+    data = admin_client.get("/api/admin/coaches", params={"start": DAY.isoformat()}).json()["data"]
+    assert data["private_counts"][coach][str(world["slot_a"].id)] == 1
+
+
 # ---------- 单个时段 ----------
 
 

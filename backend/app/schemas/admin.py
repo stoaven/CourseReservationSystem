@@ -457,6 +457,8 @@ class CoachesResponse(BaseModel):
     days: list[CoachDay]
     # {教练 id: {时间片 id: 状态}}
     states: dict[str, dict[str, str]]
+    # {教练 id: {时间片 id: 已预约的私教数}}，只列有预约的格子
+    private_counts: dict[str, dict[str, int]]
 
 
 class CoachStateResponse(BaseModel):

@@ -3,12 +3,12 @@
 import datetime as dt
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import AppError, ok
-from app.models import ROLE_COACH, Member
+from app.models import ROLE_COACH, Booking, Member
 from app.routers.admin.deps import current_staff_api, parse_date
 from app.schemas.admin import (
     ApiOk,
@@ -70,6 +70,18 @@ def read_coaches(
         }
         for c in coaches
     }
+    # 已预约的私教数（教练 × 时间片）：前端据此决定设「不在场」前是否弹确认框
+    private_counts: dict[str, dict[str, int]] = {}
+    for coach_id, slot_id, count in db.execute(
+        select(Booking.coach_id, Booking.time_slot_id, func.count(Booking.id))
+        .where(
+            Booking.coach_id.in_([c.id for c in coaches] or [0]),
+            Booking.time_slot_id.in_([s.id for s in slots] or [0]),
+            Booking.status == "booked",
+        )
+        .group_by(Booking.coach_id, Booking.time_slot_id)
+    ).all():
+        private_counts.setdefault(str(coach_id), {})[str(slot_id)] = count
     return ok(
         {
             "start": day_start.isoformat(),
@@ -77,6 +89,7 @@ def read_coaches(
             "coaches": [{"id": c.id, "name": c.name} for c in coaches],
             "days": days,
             "states": states,
+            "private_counts": private_counts,
         }
     )
 

@@ -1543,6 +1543,12 @@ export interface components {
                     [key: string]: string;
                 };
             };
+            /** Private Counts */
+            private_counts: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
         };
         /** CreatedResponse */
         CreatedResponse: {
