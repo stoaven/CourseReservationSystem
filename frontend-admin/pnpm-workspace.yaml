@@ -1,0 +1,6 @@
+allowBuilds:
+  "@tailwindcss/oxide": true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@tanstack/query-core@5.108.9'
+  - '@tanstack/react-query@5.108.9'

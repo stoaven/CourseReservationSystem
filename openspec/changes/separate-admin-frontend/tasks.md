@@ -27,7 +27,7 @@
 
 ## 3. 前端工程脚手架（design D1、D2、D6）
 
-- [ ] 3.1 在仓库根新建 `frontend-admin/`：pnpm + Vite + React 19 + TypeScript + Biome + Vitest，`base: '/admin/'`，`server.proxy` 把 `/api`、`/media` 代理到 `127.0.0.1:8123`；`.gitignore` 排除 `node_modules/`、`dist/`；验证：`pnpm install && pnpm build && pnpm check-types && pnpm lint` 通过，`vite preview` 打开 `/admin/` 能看到占位页
+- [x] 3.1 在仓库根新建 `frontend-admin/`：pnpm + Vite + React 19 + TypeScript + Biome + Vitest，`base: '/admin/'`，`server.proxy` 把 `/api`、`/media` 代理到 `127.0.0.1:8123`；`.gitignore` 排除 `node_modules/`、`dist/`；验证：`pnpm install && pnpm build && pnpm check-types && pnpm lint` 通过，`vite preview` 打开 `/admin/` 能看到占位页
 - [ ] 3.2 接入 TanStack Router（`basepath: '/admin'`，文件路由 `__root.tsx`、`_authed.tsx`、各页占位路由）与 TanStack Query；验证：`pnpm dev` 下直接访问 `/admin/boats`、`/admin/attendance?start=2026-12-01&end=2026-12-07`、刷新、`/admin/nope`（显示「页面不存在」）表现符合规格
 - [ ] 3.3 登录页 + 鉴权：`_authed` 布局 `beforeLoad` 读 `me` 查询，未登录记录当前位置并转 `/admin/login?next=`，登录成功按规则过滤 `next` 后跳转；401 清查询缓存转登录，403 显示无权限提示页；实现 `pnpm gen:api`（导出 `openapi.json` → `schema.d.ts`）与 `openapi-fetch` 客户端中间件（解包、`ApiError`、网络异常文案）；验证：Vitest 覆盖回跳地址过滤（站外、`//host`、登录页自身、合法带查询串）与中间件解包 / 401 / 网络错误；浏览器里走通「未登录 → 登录 → 回到原页」「登出 → 再操作 → 回登录页」
 - [ ] 3.4 从 elmo 拷贝主题、组件与应用外壳（design D2 清单），用 shadcn CLI 添加 `alert-dialog`，补中文字体回退；实现侧边导航（七项、高亮规则、操作人与退出、窄屏抽屉、三项仅桌面）与 `PageHeader`；验证：与 elmo 网页端并排截图对比按钮 / 输入框 / 表格 / 弹窗 / 侧边栏一致；390px 宽度下抽屉可开合、导航只有四项；`frontend-admin/README.md` 写明组件来源与同步方法
