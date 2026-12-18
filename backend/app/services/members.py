@@ -5,7 +5,7 @@ import datetime as dt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.errors import Conflict, NotFound
+from app.errors import AppError, Conflict, NotFound
 from app.models import ROLE_ADMIN, ROLE_COACH, ROLE_MEMBER, AuditLog, Member
 from app.security.crypto import blind_index, decrypt, encrypt, mask_id_number, mask_phone
 from app.security.password import hash_password, verify_password
@@ -37,14 +37,16 @@ def _password_hash_for(
 
     带教练/管理位的账号不能停在默认密码上：新建时（member 为 None）必须设置密码；
     编辑时账号若仍是默认密码，也要在这次保存里一并改掉。
+
+    不合规属于参数错误（400），不是与现有数据冲突。
     """
     new_hash = None
     plain = (password or "").strip()
     if plain:
         if plain == DEFAULT_MEMBER_PASSWORD:
-            raise Conflict("登录密码不能使用默认密码")
+            raise AppError("登录密码不能使用默认密码")
         if not MIN_PASSWORD_LENGTH <= len(plain) <= MAX_PASSWORD_LENGTH:
-            raise Conflict(
+            raise AppError(
                 f"登录密码长度需在 {MIN_PASSWORD_LENGTH} 到 {MAX_PASSWORD_LENGTH} 位之间"
             )
         new_hash = hash_password(plain)
@@ -53,7 +55,7 @@ def _password_hash_for(
         and new_hash is None
         and (member is None or uses_default_password(member))
     ):
-        raise Conflict("带教练或管理权限的账号必须设置登录密码")
+        raise AppError("带教练或管理权限的账号必须设置登录密码")
     return new_hash
 
 
@@ -84,6 +86,7 @@ def create_member(
     gender: str | None = None,
     role_bits: int | None = None,
     nickname: str | None = None,
+    avatar_url: str | None = None,
     password: str | None = None,
 ) -> Member:
     """新增会员档案。证件号唯一、手机号唯一。
@@ -123,6 +126,7 @@ def create_member(
         membership_end=membership_end or (dt.date.today() + dt.timedelta(days=365)),
         role_bits=bits,
         nickname=nickname or name,  # 昵称默认与姓名相同
+        avatar_url=avatar_url or None,
         gender=gender,
         status="pending_bind",
     )
@@ -143,7 +147,7 @@ def set_membership(
 ) -> Member:
     """设置会员资格有效期。"""
     if end < start:
-        raise Conflict("有效期结束日不能早于开始日")
+        raise AppError("有效期结束日不能早于开始日")
     member = get_member(db, member_id)
     member.membership_start = start
     member.membership_end = end

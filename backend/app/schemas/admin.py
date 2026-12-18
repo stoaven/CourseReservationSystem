@@ -55,6 +55,52 @@ class UnavailableRequest(BaseModel):
     reason: str | None = None
 
 
+# ---- 成员 ----
+
+
+class AdminMemberCreate(BaseModel):
+    """新增成员。可选项留空时由服务层取默认值（昵称=姓名、权限=会员、有效期=今天起一年）。"""
+
+    name: str
+    phone: str
+    id_type: str = "id_card"
+    id_number: str
+    nickname: str | None = None
+    gender: str | None = Field(None, description="male / female / other")
+    avatar_url: str | None = None
+    role_bits: int | None = Field(None, ge=0, le=15)
+    password: str | None = None
+    ec_name: str | None = None
+    ec_relation: str | None = None
+    ec_phone: str | None = None
+    membership_start: dt.date | None = None
+    membership_end: dt.date | None = None
+
+
+class AdminMemberUpdate(BaseModel):
+    """编辑成员。手机号 / 证件号 / 紧急联系电话 / 密码留空即不修改；有效期只在起止都填时更新。"""
+
+    name: str | None = None
+    phone: str | None = None
+    id_type: str | None = None
+    id_number: str | None = None
+    nickname: str | None = None
+    gender: str | None = None
+    avatar_url: str | None = None
+    role_bits: int | None = Field(None, ge=0, le=15)
+    password: str | None = None
+    ec_name: str | None = None
+    ec_relation: str | None = None
+    ec_phone: str | None = None
+    clear_ec: bool = False
+    membership_start: dt.date | None = None
+    membership_end: dt.date | None = None
+
+
+class MemberStatusUpdate(BaseModel):
+    status: str
+
+
 # ---- 可预约时间范围 ----
 
 

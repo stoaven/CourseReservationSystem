@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.errors import Conflict
+from app.errors import AppError, Conflict
 from app.models import Member
 from app.security.auth import issue_token
 from app.services import members as member_service
@@ -67,7 +67,7 @@ def test_set_membership(db):
 
 def test_membership_end_before_start_is_rejected(db):
     m = _create(db)
-    with pytest.raises(Conflict):
+    with pytest.raises(AppError):
         member_service.set_membership(db, m.id, dt.date(2027, 1, 1), dt.date(2026, 1, 1))
 
 

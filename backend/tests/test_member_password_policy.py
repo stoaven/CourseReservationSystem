@@ -10,7 +10,7 @@ import datetime as dt
 import pytest
 from sqlalchemy import func, select
 
-from app.errors import Conflict
+from app.errors import AppError
 from app.models import Member
 from app.security.password import verify_password
 from app.services import members as member_service
@@ -51,14 +51,14 @@ def test_plain_member_keeps_default_password(db):
 
 def test_staff_role_requires_password_on_create(db):
     for bits in (2, 4, 7):
-        with pytest.raises(Conflict, match="必须设置登录密码"):
+        with pytest.raises(AppError, match="必须设置登录密码"):
             _new(db, role_bits=bits)
         db.rollback()
     assert db.scalar(select(func.count(Member.id))) == 0
 
 
 def test_is_coach_flag_counts_as_staff_role(db):
-    with pytest.raises(Conflict, match="必须设置登录密码"):
+    with pytest.raises(AppError, match="必须设置登录密码"):
         _new(db, is_coach=True)
     db.rollback()
 
@@ -79,7 +79,7 @@ def test_staff_role_created_with_password(db):
     ],
 )
 def test_explicit_password_must_not_be_default_or_out_of_range(db, password, message):
-    with pytest.raises(Conflict, match=message):
+    with pytest.raises(AppError, match=message):
         _new(db, password=password)
     db.rollback()
 
@@ -91,7 +91,7 @@ def test_promoting_default_password_member_to_coach_requires_password(db):
     m = _new(db)
     db.commit()
 
-    with pytest.raises(Conflict, match="必须设置登录密码"):
+    with pytest.raises(AppError, match="必须设置登录密码"):
         member_service.admin_update_member(db, m, role_bits=3)
     db.rollback()
     db.refresh(m)
@@ -107,7 +107,7 @@ def test_promoting_default_password_member_to_coach_requires_password(db):
 def test_staff_account_still_on_default_password_must_be_fixed_on_save(db):
     m = _legacy_staff_on_default(db)
 
-    with pytest.raises(Conflict, match="必须设置登录密码"):
+    with pytest.raises(AppError, match="必须设置登录密码"):
         member_service.admin_update_member(db, m, nickname="只想改昵称")
     db.rollback()
     db.refresh(m)
@@ -141,31 +141,15 @@ def test_blank_password_on_update_keeps_current_password(db):
     assert m.password_hash == before
 
 
-def test_password_rules_apply_to_api_update(client, db):
+def test_password_rules_apply_to_api_update(admin_client, db):
     """JSON 接口走同一个服务层：带 password 能设密码，不带到默认密码的教练位能过。"""
-    from app.security.auth import issue_token
-
-    staff = _new(
-        db,
-        name="接口管理员",
-        id_number="330106199001019876",
-        phone="13800009876",
-        role_bits=5,  # 会员|管理
-        password=STAFF_PASSWORD,
-    )
-    member_service.bind_openid(db, staff, "openid-staff-api")  # 激活，否则接口 401
-    db.commit()
-    headers = {"Authorization": f"Bearer {issue_token(staff)}"}
-
     m = _legacy_staff_on_default(db)
-    resp = client.put(f"/api/admin/members/{m.id}", json={"nickname": "接口改"}, headers=headers)
-    assert resp.status_code == 409
+    resp = admin_client.put(f"/api/admin/members/{m.id}", json={"nickname": "接口改"})
+    assert resp.status_code == 400
     assert "必须设置登录密码" in resp.json()["message"]
 
-    resp = client.put(
-        f"/api/admin/members/{m.id}",
-        json={"nickname": "接口改", "password": STAFF_PASSWORD},
-        headers=headers,
+    resp = admin_client.put(
+        f"/api/admin/members/{m.id}", json={"nickname": "接口改", "password": STAFF_PASSWORD}
     )
     assert resp.status_code == 200
     db.refresh(m)
