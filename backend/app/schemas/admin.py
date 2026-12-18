@@ -140,6 +140,29 @@ class CoachSlotStateUpdate(BaseModel):
     state: str
 
 
+# ---- 公告 ----
+
+
+class AnnouncementCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=128)
+    body: str = Field(..., min_length=1)
+    scope_type: str = "all"
+    scope_value: str | None = Field(None, max_length=512)
+    pinned: bool = False
+    strong_alert: bool = False
+
+
+class AnnouncementUpdate(BaseModel):
+    """与旧编辑表单一致：整表提交，未勾选的置顶 / 强提醒即为取消。"""
+
+    title: str = Field(..., min_length=1, max_length=128)
+    body: str = Field(..., min_length=1)
+    scope_type: str = "all"
+    scope_value: str | None = Field(None, max_length=512)
+    pinned: bool = False
+    strong_alert: bool = False
+
+
 # ---- 约课策略 ----
 
 

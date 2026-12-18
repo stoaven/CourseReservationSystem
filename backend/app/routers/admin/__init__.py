@@ -2,6 +2,8 @@
 
 from fastapi import APIRouter
 
+from app.routers.admin.announcements import router as announcements_router
+from app.routers.admin.attendance import router as attendance_router
 from app.routers.admin.auth import router as auth_router
 from app.routers.admin.boats import router as boats_router
 from app.routers.admin.coaches import router as coaches_router
@@ -12,6 +14,8 @@ from app.routers.admin.scheduling_extra import router as policy_router
 
 router = APIRouter(prefix="/admin")
 router.include_router(auth_router)
+router.include_router(announcements_router)
+router.include_router(attendance_router)
 router.include_router(boats_router)
 router.include_router(dashboard_router)
 router.include_router(members_router)

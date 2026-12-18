@@ -14,14 +14,14 @@
 ## 2. 后端：管理端 JSON 接口补齐（design D4）
 
 - [x] 2.1 新建 `routers/admin/` 包与 `schemas/admin.py`：路由组装、统一 `no-store` 响应头、把 `admin_members.py` / `admin_scheduling.py` 并入并改用 `current_staff_api`（路径不变）；验证：`/api/admin/boat-types`、`/api/admin/policy` 等原有接口用 Cookie 调用通过，全量测试通过
-- [ ] 2.2 日期 / 时间 / 数字参数统一解析，格式错误返回 400；验证：考勤、档期以 `start=2026-13-40` 请求返回 400，生成时间片 `days=0` / `days=61` 返回 400，`days` 非数字返回 400
+- [x] 2.2 日期 / 时间 / 数字参数统一解析，格式错误返回 400；验证：考勤、档期以 `start=2026-13-40` 请求返回 400，生成时间片 `days=0` / `days=61` 返回 400，`days` 非数字返回 400
 - [x] 2.3 首页接口 `GET /api/admin/dashboard`（五个统计、按时间段分组的今日明细、今日可预约时段）；验证：把 `tests/test_admin_pages.py` 里首页统计与「全取消时段」的断言迁到接口用例并通过
 - [x] 2.4 艇台账接口：艇型库存、艇列表、新增 / 编辑 / 删除（不存在 404、编号重复 409）、登记不可用（日期与原因校验）、不可用列表（含当天预约数）、恢复可用；验证：`tests/test_admin_boats.py` 改为接口用例全部通过，`tests/test_admin_pages.py` 的不可用列表断言迁移通过
 - [x] 2.5 成员接口：脱敏列表（带 `q` 搜索、权限标签、默认密码标记、是否有紧急联系人）、详情（明文 + 审计）、新增、编辑（留空不改 / 清空紧急联系人 / 有效期 / 默认密码规则）、启用禁用；删除 `POST /api/admin/members/reveal`；修复新增成员带 `avatar_url` 报错；验证：`tests/test_admin_pages.py` 的成员用例（列表无明文、详情写审计、新增 / 编辑 / 清空紧急联系人 / 默认密码标记）与 `tests/test_member_password_policy.py` 改为接口用例全部通过
 - [x] 2.6 时间范围接口：三层读取（长期按星期几分组含启用标记、日期窗口、例外）、新增窗口（2 小时整数倍、生效日期、同开始时间冲突 409）、新增例外、删除窗口 / 例外（不存在 404）、生成时间片（返回数量）、未来七天时段（含可删除标记）、删除时间片（有「已预约」拒绝、同时清理艇额度与教练档期、不存在 404）；验证：`tests/test_club_hours_validity.py` 与 `tests/test_admin_pages.py` 的时间窗口 / 时间片用例改为接口用例全部通过
 - [x] 2.7 教练档期接口：范围矩阵读取、单个时段设置（走级联取消）、全天批量；把原 `PUT /api/admin/coaches/{id}/slots` 改为同样的级联语义；验证：`tests/test_admin_coach_state.py` 改为接口用例全部通过，含「不在场取消私教课并给会员发消息」「改回可约不产生消息」
-- [ ] 2.8 公告接口：列表排序、发布、修改（保留发布时间与发布人）、删除；验证：`tests/test_admin_announcements.py` 改为接口用例全部通过
-- [ ] 2.9 考勤接口：范围 + 五个统计 + 分组明细（含签到人、`allowed_actions`）、签到 / 标缺勤 / 取消（状态不符 400，不受 60 分钟闸门限制，记录操作人）；验证：`tests/test_admin_attendance.py` 改为接口用例全部通过（原「按钮是否可用」的断言改为断言 `allowed_actions`）
+- [x] 2.8 公告接口：列表排序、发布、修改（保留发布时间与发布人）、删除；验证：`tests/test_admin_announcements.py` 改为接口用例全部通过
+- [x] 2.9 考勤接口：范围 + 五个统计 + 分组明细（含签到人、`allowed_actions`）、签到 / 标缺勤 / 取消（状态不符 400，不受 60 分钟闸门限制，记录操作人）；验证：`tests/test_admin_attendance.py` 改为接口用例全部通过（原「按钮是否可用」的断言改为断言 `allowed_actions`）
 - [ ] 2.10 导出 OpenAPI 并检查管理端接口都有请求 / 响应模型；验证：`.venv/bin/python -c 'from app.main import app; import json; s=app.get_openapi_json(); print(sum(1 for p in s["paths"] if p.startswith("/api/admin")))'` 输出的数量与 design D4 清单一致，且 `components.schemas` 里没有匿名 `dict` 响应
 - [ ] 2.11 后端全量 `pytest -q` 与 `ruff check app tests` 通过；逐个确认已删除或改写的旧页面测试文件里没有丢失的业务断言（在提交说明里列出对应关系）
 

@@ -1,99 +1,102 @@
-"""公告的编辑与删除（后台页面）。"""
+"""管理端公告接口：列表排序、发布、修改（保留发布时间与发布人）、删除。"""
 
 import datetime as dt
-import re
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.models import Announcement
-from app.services import members as member_service
 from app.services import messages as message_service
 
 
-def _staff(db, phone="13900000888"):
-    m = member_service.create_member(
-        db,
-        name="公告管理员",
-        id_type="id_card",
-        id_number="330106199001088888",
-        phone=phone,
-        membership_start=dt.date(2026, 1, 1),
-        membership_end=dt.date(2027, 12, 31),
-        is_coach=True,
-        role_bits=7,
-        password="s3cret-pass",
+def _view(a: Announcement, publisher_name: str) -> dict:
+    return {
+        "id": a.id,
+        "title": a.title,
+        "body": a.body,
+        "scope_type": a.scope_type,
+        "scope_value": a.scope_value,
+        "pinned": a.pinned,
+        "strong_alert": a.strong_alert,
+        "published_at": a.published_at.isoformat() if a.published_at else None,
+        "publisher_id": a.publisher_id,
+        "publisher_name": publisher_name,
+    }
+
+
+def test_list_is_ordered_by_published_time_with_latest_first(admin_client: TestClient, db):
+    old = message_service.publish_announcement(
+        db, title="旧公告", body="旧", published_at=dt.datetime(2026, 1, 1, 9, 0)
     )
-    member_service.bind_openid(db, m, f"openid-{m.id}")
-    db.commit()
-    return m
-
-
-def _login(client, phone="13900000888"):
-    resp = client.post(
-        "/admin/login",
-        data={"phone": phone, "password": "s3cret-pass"},
-        follow_redirects=False,
-    )
-    assert resp.status_code == 303
-
-
-def test_edit_and_delete_announcement(client: TestClient, db):
-    staff = _staff(db)
-    _login(client)
-    ann = message_service.publish_announcement(
-        db, title="原标题", body="原正文", publisher_id=staff.id, pinned=True
+    new = message_service.publish_announcement(
+        db, title="新公告", body="新", published_at=dt.datetime(2026, 2, 1, 9, 0), pinned=True
     )
     db.commit()
 
-    # 列表页出现修改/删除入口
-    resp = client.get("/admin/announcements")
-    assert "修改" in resp.text and "删除" in resp.text
-    assert f"/admin/announcements/{ann.id}/edit" in resp.text
+    data = admin_client.get("/api/admin/announcements").json()["data"]
+    assert data == {"items": [_view(new, ""), _view(old, "")]}
 
-    # 编辑页回填
-    resp = client.get(f"/admin/announcements/{ann.id}/edit")
-    assert resp.status_code == 200
-    assert "原标题" in resp.text
 
-    # 保存修改
-    resp = client.post(
-        f"/admin/announcements/{ann.id}/edit",
-        data={"title": "新标题", "body": "新正文", "scope_type": "all",
-              "pinned": "", "strong_alert": ""},
-        follow_redirects=False,
+def test_publish_then_edit_keeps_publisher_and_time(admin_client: TestClient, db, admin_staff):
+    resp = admin_client.post(
+        "/api/admin/announcements",
+        json={
+            "title": "通知",
+            "body": "周六训练照常",
+            "scope_type": "by_coach",
+            "pinned": True,
+            "strong_alert": True,
+        },
     )
-    assert resp.status_code == 303
+    assert resp.status_code == 200, resp.text
+    ann = db.scalars(select(Announcement)).one()
+    assert resp.json()["data"] == {"id": ann.id}
+    assert ann.publisher_id == admin_staff.id
+    assert ann.scope_type == "by_coach" and ann.scope_value is None
+    assert ann.pinned is True and ann.strong_alert is True
+    published_at, publisher_id = ann.published_at, ann.publisher_id
+
+    item = admin_client.get("/api/admin/announcements").json()["data"]["items"][0]
+    assert item == _view(ann, admin_staff.name)
+
+    resp = admin_client.put(
+        f"/api/admin/announcements/{ann.id}",
+        json={
+            "title": "改题",
+            "body": "改正文",
+            "scope_type": "all",
+            "pinned": False,
+            "strong_alert": False,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["data"] == {"id": ann.id}
     db.refresh(ann)
-    assert ann.title == "新标题"
-    assert ann.body == "新正文"
-    assert ann.pinned is False  # 未勾选 → 取消置顶
+    assert (ann.title, ann.body, ann.scope_type) == ("改题", "改正文", "all")
+    assert ann.pinned is False and ann.strong_alert is False
+    assert ann.published_at == published_at and ann.publisher_id == publisher_id
 
-    # 删除
-    resp = client.post(
-        f"/admin/announcements/{ann.id}/delete", follow_redirects=False
-    )
-    assert resp.status_code == 303
+
+def test_publish_defaults_to_everyone_not_pinned(admin_client: TestClient, db):
+    resp = admin_client.post("/api/admin/announcements", json={"title": "t", "body": "b"})
+    assert resp.status_code == 200, resp.text
+    ann = db.scalars(select(Announcement)).one()
+    assert (ann.scope_type, ann.pinned, ann.strong_alert) == ("all", False, False)
+    assert ann.published_at is not None
+
+
+def test_delete_removes_announcement(admin_client: TestClient, db):
+    ann = message_service.publish_announcement(db, title="待删", body="x")
+    db.commit()
+    resp = admin_client.delete(f"/api/admin/announcements/{ann.id}")
+    assert resp.status_code == 200
     assert db.scalars(select(Announcement)).all() == []
 
 
-def test_announcement_forms_submit_without_leaving_the_page(client: TestClient, db):
-    """发布与修改公告的表单页内提交：出错时正文不会被清掉。"""
-    staff = _staff(db)
-    _login(client)
-    ann = message_service.publish_announcement(db, title="标题", body="正文", publisher_id=staff.id)
-    db.commit()
-
-    for path in ("/admin/announcements", f"/admin/announcements/{ann.id}/edit"):
-        html = client.get(path).text
-        assert len(re.findall(r"<form[^>]*data-inline-error", html)) == 1, path
-        assert html.count("data-form-error hidden") == 1, path
-
-
-def test_deleting_a_missing_announcement_shows_an_error_page(client: TestClient, db):
-    _staff(db)
-    _login(client)
-    resp = client.post("/admin/announcements/99999/delete", follow_redirects=False)
+def test_missing_announcement_is_404(admin_client: TestClient, db):
+    resp = admin_client.put("/api/admin/announcements/99999", json={"title": "t", "body": "b"})
     assert resp.status_code == 404
-    assert resp.headers["content-type"].startswith("text/html")
-    assert "公告不存在" in resp.text
+    assert resp.json()["message"] == "公告不存在"
+    resp = admin_client.delete("/api/admin/announcements/99999")
+    assert resp.status_code == 404
+    assert resp.json()["message"] == "公告不存在"
