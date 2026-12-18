@@ -232,3 +232,14 @@ def test_write_with_same_or_no_origin_is_allowed(client: TestClient, db, origin)
     _staff(db)
     headers = {"Origin": origin} if origin else {}
     assert _login(client, headers=headers).status_code == 200
+
+
+def test_password_hash_roundtrip():
+    from app.security.password import verify_password
+
+    h = hash_password("abc123")
+    assert h != "abc123"
+    assert verify_password("abc123", h) is True
+    assert verify_password("wrong", h) is False
+    assert verify_password("abc123", None) is False
+    assert verify_password("abc123", "garbage") is False

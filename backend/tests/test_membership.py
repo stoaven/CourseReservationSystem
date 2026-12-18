@@ -109,7 +109,6 @@ def test_login_matches_by_phone_and_default_password(client, db):
     assert member.status == "active"
 
 
-
 def test_login_rejects_wrong_password(client, db):
     _create(db, name="张三", phone="13800000001", id_number="330106199001011234", openid=None)
     resp = client.post(
@@ -118,8 +117,7 @@ def test_login_rejects_wrong_password(client, db):
     )
     assert resp.status_code == 401
     member = db.scalars(select(Member)).first()
-    assert member.openid is None      # 密码错误不绑定
-
+    assert member.openid is None  # 密码错误不绑定
 
 
 def test_login_rejects_member_without_password(client, db):
@@ -133,7 +131,6 @@ def test_login_rejects_member_without_password(client, db):
     assert resp.status_code == 401
 
 
-
 def test_login_does_not_self_register(client: TestClient, db):
     resp = client.post(
         "/api/auth/login",
@@ -141,7 +138,6 @@ def test_login_does_not_self_register(client: TestClient, db):
     )
     assert resp.status_code == 401
     assert db.scalars(select(Member)).all() == []
-
 
 
 def test_cancel_account_scrubs_identity(client: TestClient, db):
@@ -165,6 +161,7 @@ def test_safety_notice_confirm(client: TestClient, db):
     db.refresh(m)
     assert m.safety_confirmed_at is not None
 
+
 def test_booking_blocked_without_emergency_contact(db):
     """规格 membership-1：紧急联系人缺失时不允许预约。"""
     m = member_service.create_member(
@@ -180,9 +177,7 @@ def test_booking_blocked_without_emergency_contact(db):
     member_service.bind_openid(db, m, f"openid-{m.id}")  # 转为 active
     db.commit()
     with pytest.raises(Conflict, match="紧急联系人"):
-        member_service.assert_booking_allowed(
-            m, dt.date.today() + dt.timedelta(days=3)
-        )
+        member_service.assert_booking_allowed(m, dt.date.today() + dt.timedelta(days=3))
 
 
 def test_auto_login_by_openid(client, db):
@@ -220,9 +215,10 @@ def test_disabled_member_cannot_auto_login(client, db):
 
 def test_pending_bind_member_can_bind_with_password(client, db):
     """待绑定（pending_bind）成员：手机号 + 默认密码即可完成首次绑定。"""
-    m = _create(db, name="待绑定户", phone="13800000012", id_number="330106199001017777",
-                openid=None)
-    m.status = "pending_bind"      # 模拟后台新建、尚未绑定微信的初始状态
+    m = _create(
+        db, name="待绑定户", phone="13800000012", id_number="330106199001017777", openid=None
+    )
+    m.status = "pending_bind"  # 模拟后台新建、尚未绑定微信的初始状态
     db.commit()
 
     resp = client.post(
@@ -231,7 +227,7 @@ def test_pending_bind_member_can_bind_with_password(client, db):
     )
     assert resp.status_code == 200
     db.refresh(m)
-    assert m.status == "active"          # 绑定后转正
+    assert m.status == "active"  # 绑定后转正
     assert m.openid == OPENID
 
 
@@ -257,10 +253,10 @@ def test_form_login_takes_precedence_over_bound_openid(client, db):
     并把微信绑定转移到 B（此前会忽略凭据直接登上 A，导致串号）。
     """
     set_code2session_override(lambda code: {"openid": "ox-winxin-he", "session_key": "sk"})
-    a = _create(db, name="会员A", phone="13800000021",
-                id_number="330106199001011234", openid="ox-winxin-he")
-    b = _create(db, name="会员B", phone="13800000022",
-                id_number="330106199001019999", openid=None)
+    a = _create(
+        db, name="会员A", phone="13800000021", id_number="330106199001011234", openid="ox-winxin-he"
+    )
+    b = _create(db, name="会员B", phone="13800000022", id_number="330106199001019999", openid=None)
     b.status = "pending_bind"
     from app.security.password import hash_password
 
@@ -277,6 +273,95 @@ def test_form_login_takes_precedence_over_bound_openid(client, db):
     assert body["auto"] is False
     db.refresh(a)
     db.refresh(b)
-    assert a.openid is None          # 绑定已从 A 转移
+    assert a.openid is None  # 绑定已从 A 转移
     assert b.openid == "ox-winxin-he"
-    assert b.status == "active"      # pending_bind → active
+    assert b.status == "active"  # pending_bind → active
+
+
+# --------------------------------------------------------------------------
+# 会员自助编辑资料（服务层）
+# --------------------------------------------------------------------------
+
+
+def test_member_self_can_edit_identity_fields(db):
+    """用户可自助改姓名/手机号/证件；唯一性校验防冒用。"""
+    m = member_service.create_member(
+        db,
+        name="自助人",
+        id_type="id_card",
+        id_number="330106199001022222",
+        phone="13800002222",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    other = member_service.create_member(
+        db,
+        name="别人",
+        id_type="id_card",
+        id_number="330106199001023333",
+        phone="13800003333",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    member_service.update_self_profile(
+        db,
+        m,
+        name="自助人改名",
+        phone="13900002222",
+        id_number="E87654321",
+        id_type="passport",
+        nickname="昵称",
+        gender="female",
+    )
+    db.commit()
+    db.refresh(m)
+    assert m.name == "自助人改名"
+    assert m.phone == "13900002222"
+    assert m.id_type == "passport"
+    from app.services.members import _id_tail_matches
+
+    assert _id_tail_matches(m, "4321")
+
+    # 手机号撞别人 → 拒
+    from app.errors import Conflict
+
+    with pytest.raises(Conflict, match="手机号"):
+        member_service.update_self_profile(db, m, phone=other.phone)
+    # 证件号撞别人 → 拒
+    with pytest.raises(Conflict, match="证件号"):
+        member_service.update_self_profile(db, m, id_number="330106199001023333", id_type="id_card")
+    db.rollback()
+
+
+def test_member_self_updates_emergency_contact(db):
+    """自助编辑里的紧急联系人：同时填写才生效，缺一被拒。"""
+    from app.errors import Conflict
+    from app.security.crypto import decrypt
+
+    m = member_service.create_member(
+        db,
+        name="EC自助",
+        id_type="id_card",
+        id_number="330106199001095555",
+        phone="13800009555",
+        membership_start=dt.date(2026, 1, 1),
+        membership_end=dt.date(2027, 12, 31),
+    )
+    db.commit()
+
+    # 只填姓名不填电话 → 拒
+    with pytest.raises(Conflict, match="同时填写"):
+        member_service.update_self_profile(db, m, ec_name="张紧急")
+    db.rollback()
+
+    # 同时填写 → 生效且加密存储
+    member_service.update_self_profile(
+        db, m, ec_name="张紧急", ec_relation="母亲", ec_phone="13700009999"
+    )
+    db.commit()
+    db.refresh(m)
+    assert m.ec_name == "张紧急"
+    assert m.ec_relation == "母亲"
+    assert decrypt(m.ec_phone_enc) == "13700009999"

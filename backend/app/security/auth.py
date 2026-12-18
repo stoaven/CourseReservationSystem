@@ -156,25 +156,6 @@ def current_staff_api(
     return _active_admin(_cookie_or_bearer_member(request, db))
 
 
-def current_staff_page(
-    request: Request,
-    db: Session = Depends(get_db),
-) -> Member:
-    """管理后台页面用的身份：从 Cookie 里取令牌。
-
-    服务端渲染的页面由浏览器直接打开，不带 Authorization 头，
-    所以后台页面走 HttpOnly Cookie，API 仍走 Bearer 头。
-    """
-    token = request.cookies.get(ADMIN_COOKIE, "")
-    if not token:
-        raise Unauthorized("请先登录管理后台")
-    try:
-        member = token_member(db, token)
-    except Unauthorized:
-        raise Unauthorized(EXPIRED_MESSAGE) from None
-    return _active_admin(member)
-
-
 def set_admin_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         ADMIN_COOKIE,

@@ -24,6 +24,14 @@ def test_error_responses_are_not_cached(admin_client: TestClient):
     assert resp.headers["cache-control"] == "no-store"
 
 
+@pytest.mark.parametrize("path", ["/admin", "/admin/login", "/admin/members", "/static/admin.css"])
+def test_backend_no_longer_serves_admin_pages(admin_client: TestClient, path):
+    """后台页面与静态资源全部由 frontend-admin 的构建产物承接，后端不再渲染。"""
+    resp = admin_client.get(path, follow_redirects=False)
+    assert resp.status_code == 404, path
+    assert resp.headers["content-type"].startswith("application/json")
+
+
 @pytest.mark.parametrize("path", ["/api/admin/attendance", "/api/admin/coaches"])
 def test_malformed_date_is_400(admin_client: TestClient, path):
     resp = admin_client.get(path, params={"start": "2026-13-40"})
