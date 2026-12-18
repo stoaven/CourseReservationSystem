@@ -2,12 +2,11 @@ import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
-import { Field, FieldErrorText, LoadError, PageSkeleton, SubmitError, SuccessNotice } from "@/components/feedback";
+import { ConfirmDialog, Field, LoadError, PageSkeleton, SubmitError, SuccessNotice } from "@/components/feedback";
 import { PageHeader, SectionHeading } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
@@ -17,6 +16,9 @@ import {
 	DATED_DEFAULTS,
 	DATED_EMPTY_TEXT,
 	type DatedWindow,
+	deleteExceptionText,
+	deleteSlotText,
+	deleteWindowText,
 	EXCEPTION_EMPTY_TEXT,
 	EXCEPTION_MODES,
 	type ExceptionBody,
@@ -62,6 +64,35 @@ function invalidateHours(queryClient: QueryClient) {
 		queryClient.invalidateQueries({ queryKey: ["hours"] }),
 		queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
 	]);
+}
+
+function RemoveDialog<T>({
+	item,
+	title,
+	describe,
+	onRemove,
+	onClose,
+}: {
+	item: T | null;
+	title: string;
+	describe: (item: T) => string;
+	onRemove: (item: T) => Promise<void>;
+	onClose: () => void;
+}) {
+	return (
+		<ConfirmDialog
+			open={item !== null}
+			onOpenChange={(open) => {
+				if (!open) onClose();
+			}}
+			title={title}
+			description={item ? describe(item) : undefined}
+			confirmText="删除"
+			onConfirm={async () => {
+				if (item) await onRemove(item);
+			}}
+		/>
+	);
 }
 
 function HoursPage() {
@@ -132,17 +163,14 @@ function WeeklyCard({ groups, notify }: { groups: HoursData["weekly"]; notify: N
 			notify(`已新增 ${WEEKDAY_LABELS[body.weekday]} ${windowText(body)} 的窗口`);
 		},
 	});
-	const remove = useSubmit({
-		mutationFn: async (window: WindowView) => {
-			await api.DELETE("/api/admin/club-hours/{window_id}", { params: { path: { window_id: window.id } } });
-		},
-		onSuccess: async (_, window) => {
-			await invalidateHours(queryClient);
-			notify(`已删除窗口 ${windowText(window)}`);
-		},
-	});
+	const [pending, setPending] = useState<{ window: WindowView; weekdayText: string } | null>(null);
 	const rows = weekdaysWithWindows(groups);
-	const busy = create.isPending || remove.isPending;
+
+	async function removeWindow({ window, weekdayText }: { window: WindowView; weekdayText: string }) {
+		await api.DELETE("/api/admin/club-hours/{window_id}", { params: { path: { window_id: window.id } } });
+		await invalidateHours(queryClient);
+		notify(`已删除 ${weekdayText} ${windowText(window)} 的窗口`);
+	}
 
 	function onSubmit() {
 		const parsed = windowFormSchema.safeParse({ ...values, valid_from: "", valid_to: "" });
@@ -181,12 +209,18 @@ function WeeklyCard({ groups, notify }: { groups: HoursData["weekly"]; notify: N
 						error={fieldErrors.end_time}
 						onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
 					/>
-					<Button type="submit" disabled={busy} className="md:mt-7 md:justify-self-start">
+					<Button type="submit" disabled={create.isPending} className="md:mt-7 md:justify-self-start">
 						{create.isPending ? "提交中…" : "新增窗口"}
 					</Button>
 				</form>
 
-				{remove.errorMessage && <SubmitError message={remove.errorMessage} errorRef={remove.errorRef} />}
+				<RemoveDialog
+					item={pending}
+					title="删除时间窗口"
+					describe={({ window, weekdayText }) => deleteWindowText({ ...window, weekday_text: weekdayText })}
+					onRemove={removeWindow}
+					onClose={() => setPending(null)}
+				/>
 				{rows.length === 0 ? (
 					<p className="text-muted-foreground text-sm">{WEEKLY_EMPTY_TEXT}</p>
 				) : (
@@ -209,8 +243,8 @@ function WeeklyCard({ groups, notify }: { groups: HoursData["weekly"]; notify: N
 													key={window.id}
 													text={windowText(window)}
 													deleteLabel={`删除 ${group.weekday_text} ${windowText(window)} 的窗口`}
-													onDelete={() => void remove.run(window)}
-													disabled={busy}
+													onDelete={() => setPending({ window, weekdayText: group.weekday_text })}
+													disabled={create.isPending}
 												/>
 											))}
 										</div>
@@ -246,16 +280,13 @@ function DatedCard({ windows, notify }: { windows: DatedWindow[]; notify: Notify
 			notify(`已新增 ${WEEKDAY_LABELS[body.weekday]} ${windowText(body)} 的日期窗口`);
 		},
 	});
-	const remove = useSubmit({
-		mutationFn: async (window: DatedWindow) => {
-			await api.DELETE("/api/admin/club-hours/{window_id}", { params: { path: { window_id: window.id } } });
-		},
-		onSuccess: async (_, window) => {
-			await invalidateHours(queryClient);
-			notify(`已删除 ${window.weekday_text} ${windowText(window)} 的日期窗口`);
-		},
-	});
-	const busy = create.isPending || remove.isPending;
+	const [pending, setPending] = useState<DatedWindow | null>(null);
+
+	async function removeWindow(window: DatedWindow) {
+		await api.DELETE("/api/admin/club-hours/{window_id}", { params: { path: { window_id: window.id } } });
+		await invalidateHours(queryClient);
+		notify(`已删除 ${window.weekday_text} ${windowText(window)} 的日期窗口`);
+	}
 
 	function onSubmit() {
 		const parsed = windowFormSchema.safeParse(values);
@@ -268,7 +299,7 @@ function DatedCard({ windows, notify }: { windows: DatedWindow[]; notify: Notify
 	}
 
 	const deleteButton = (window: DatedWindow) => (
-		<Button variant="outline" size="sm" disabled={busy} onClick={() => void remove.run(window)}>
+		<Button variant="outline" size="sm" disabled={create.isPending} onClick={() => setPending(window)}>
 			删除
 		</Button>
 	);
@@ -310,12 +341,18 @@ function DatedCard({ windows, notify }: { windows: DatedWindow[]; notify: Notify
 						error={fieldErrors.end_time}
 						onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
 					/>
-					<Button type="submit" disabled={busy} className="md:mt-7 md:justify-self-start">
+					<Button type="submit" disabled={create.isPending} className="md:mt-7 md:justify-self-start">
 						{create.isPending ? "提交中…" : "新增日期窗口"}
 					</Button>
 				</form>
 
-				{remove.errorMessage && <SubmitError message={remove.errorMessage} errorRef={remove.errorRef} />}
+				<RemoveDialog
+					item={pending}
+					title="删除日期窗口"
+					describe={deleteWindowText}
+					onRemove={removeWindow}
+					onClose={() => setPending(null)}
+				/>
 				{windows.length === 0 ? (
 					<p className="text-muted-foreground text-sm">{DATED_EMPTY_TEXT}</p>
 				) : (
@@ -391,18 +428,15 @@ function ExceptionCard({ exceptions, notify }: { exceptions: ExceptionView[]; no
 			setValues(EMPTY_EXCEPTION);
 		},
 	});
-	const remove = useSubmit({
-		mutationFn: async (exception: ExceptionView) => {
-			await api.DELETE("/api/admin/club-hours/exceptions/{exception_id}", {
-				params: { path: { exception_id: exception.id } },
-			});
-		},
-		onSuccess: async (_, exception) => {
-			await invalidateHours(queryClient);
-			notify(`已删除 ${exception.date} 的例外`);
-		},
-	});
-	const busy = create.isPending || remove.isPending;
+	const [pending, setPending] = useState<ExceptionView | null>(null);
+
+	async function removeException(exception: ExceptionView) {
+		await api.DELETE("/api/admin/club-hours/exceptions/{exception_id}", {
+			params: { path: { exception_id: exception.id } },
+		});
+		await invalidateHours(queryClient);
+		notify(`已删除 ${exception.date} 的例外`);
+	}
 	const extra = values.mode === "extra";
 
 	function onSubmit() {
@@ -416,7 +450,7 @@ function ExceptionCard({ exceptions, notify }: { exceptions: ExceptionView[]; no
 	}
 
 	const deleteButton = (exception: ExceptionView) => (
-		<Button variant="outline" size="sm" disabled={busy} onClick={() => void remove.run(exception)}>
+		<Button variant="outline" size="sm" disabled={create.isPending} onClick={() => setPending(exception)}>
 			删除
 		</Button>
 	);
@@ -483,12 +517,18 @@ function ExceptionCard({ exceptions, notify }: { exceptions: ExceptionView[]; no
 						disabled={!extra}
 						onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
 					/>
-					<Button type="submit" disabled={busy} className="md:mt-7 md:justify-self-start">
+					<Button type="submit" disabled={create.isPending} className="md:mt-7 md:justify-self-start">
 						{create.isPending ? "提交中…" : "新增例外"}
 					</Button>
 				</form>
 
-				{remove.errorMessage && <SubmitError message={remove.errorMessage} errorRef={remove.errorRef} />}
+				<RemoveDialog
+					item={pending}
+					title="删除日期例外"
+					describe={deleteExceptionText}
+					onRemove={removeException}
+					onClose={() => setPending(null)}
+				/>
 				{exceptions.length === 0 ? (
 					<p className="text-muted-foreground text-sm">{EXCEPTION_EMPTY_TEXT}</p>
 				) : (
@@ -595,15 +635,13 @@ function GenerateCard({ notify }: { notify: Notify }) {
 
 function UpcomingCard({ days, notify }: { days: HoursData["slot_days"]; notify: Notify }) {
 	const queryClient = useQueryClient();
-	const remove = useSubmit({
-		mutationFn: async (slot: UpcomingSlot & { date: string }) => {
-			await api.DELETE("/api/admin/slots/{slot_id}", { params: { path: { slot_id: slot.id } } });
-		},
-		onSuccess: async (_, slot) => {
-			await invalidateHours(queryClient);
-			notify(`已删除 ${slot.date} ${slotText(slot)} 的时间片`);
-		},
-	});
+	const [pending, setPending] = useState<(UpcomingSlot & { date: string }) | null>(null);
+
+	async function removeSlot(slot: UpcomingSlot & { date: string }) {
+		await api.DELETE("/api/admin/slots/{slot_id}", { params: { path: { slot_id: slot.id } } });
+		await invalidateHours(queryClient);
+		notify(`已删除 ${slot.date} ${slotText(slot)} 的时间片`);
+	}
 
 	return (
 		<Card className="gap-4">
@@ -611,7 +649,6 @@ function UpcomingCard({ days, notify }: { days: HoursData["slot_days"]; notify: 
 				每天的时间片列表；还有「已预约」记录的时间片不显示删除叉，要先在考勤或约课列表里取消。
 			</CardDescription>
 			<CardContent className="flex flex-col gap-4">
-				{remove.errorMessage && <SubmitError message={remove.errorMessage} errorRef={remove.errorRef} />}
 				{days.length === 0 ? (
 					<p className="text-muted-foreground text-sm">{SLOTS_EMPTY_TEXT}</p>
 				) : (
@@ -635,8 +672,7 @@ function UpcomingCard({ days, notify }: { days: HoursData["slot_days"]; notify: 
 													key={slot.id}
 													text={slotText(slot)}
 													deleteLabel={`删除 ${day.date} ${slotText(slot)} 的时间片`}
-													onDelete={slot.deletable ? () => void remove.run({ ...slot, date: day.date }) : undefined}
-													disabled={remove.isPending}
+													onDelete={slot.deletable ? () => setPending({ ...slot, date: day.date }) : undefined}
 												/>
 											))}
 										</div>
@@ -646,6 +682,13 @@ function UpcomingCard({ days, notify }: { days: HoursData["slot_days"]; notify: 
 						</TableBody>
 					</Table>
 				)}
+				<RemoveDialog
+					item={pending}
+					title="删除时间片"
+					describe={(slot) => deleteSlotText(slot.date, slot)}
+					onRemove={removeSlot}
+					onClose={() => setPending(null)}
+				/>
 			</CardContent>
 		</Card>
 	);
@@ -655,12 +698,12 @@ function SlotChip({
 	text,
 	deleteLabel,
 	onDelete,
-	disabled,
+	disabled = false,
 }: {
 	text: string;
 	deleteLabel: string;
 	onDelete?: () => void;
-	disabled: boolean;
+	disabled?: boolean;
 }) {
 	return (
 		<span className="inline-flex items-center gap-0.5 rounded-md border pr-1 pl-2 text-sm tabular-nums">

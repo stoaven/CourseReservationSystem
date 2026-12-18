@@ -150,6 +150,22 @@ export function exceptionTimeText(exception: Pick<ExceptionView, "mode" | "start
 		: "—";
 }
 
+export function deleteWindowText(window: { weekday_text: string; start_time: string; end_time: string }): string {
+	return `将删除 ${window.weekday_text} ${windowText(window)} 的窗口，删除后不可恢复。已生成的时间片不会自动清理，需要在下方的时段列表里逐个删除。`;
+}
+
+export function deleteExceptionText(exception: ExceptionView): string {
+	const what =
+		exception.mode === "extra" && exception.start_time && exception.end_time
+			? `${exception.mode_text} ${exceptionTimeText(exception)}`
+			: exception.mode_text;
+	return `将删除 ${exception.date} 的例外（${what}），删除后不可恢复。已生成的时间片不会自动清理。`;
+}
+
+export function deleteSlotText(date: string, slot: { start_text: string; end_text: string }): string {
+	return `将删除 ${date} ${slotText(slot)} 的时间片，删除后不可恢复；该时段的艇额度与教练档期一并清除。`;
+}
+
 export function generatedText(count: number): string {
 	return `本次生成 ${count} 个时间片`;
 }

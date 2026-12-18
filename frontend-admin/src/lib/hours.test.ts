@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/lib/api/schema";
 import {
+	deleteExceptionText,
+	deleteSlotText,
+	deleteWindowText,
 	exceptionFormSchema,
 	exceptionTimeText,
 	generatedText,
@@ -169,6 +172,29 @@ describe("generateFormSchema", () => {
 		const result = generateFormSchema.safeParse({ days });
 		expect(result.success).toBe(false);
 		if (!result.success) expect(result.error.issues[0]?.message).toBe("天数须为 1 到 60 的整数");
+	});
+});
+
+describe("删除确认文案", () => {
+	it("窗口：点名对象并说明已生成的时间片不清理", () => {
+		expect(deleteWindowText({ weekday_text: "周一", start_time: "08:00", end_time: "12:00" })).toBe(
+			"将删除 周一 08:00 - 12:00 的窗口，删除后不可恢复。已生成的时间片不会自动清理，需要在下方的时段列表里逐个删除。",
+		);
+	});
+
+	it("例外：按类型说明", () => {
+		expect(deleteExceptionText(exception())).toBe(
+			"将删除 2026-12-25 的例外（关闭当日），删除后不可恢复。已生成的时间片不会自动清理。",
+		);
+		expect(
+			deleteExceptionText(exception({ mode: "extra", mode_text: "加开时段", start_time: "07:00", end_time: "09:00" })),
+		).toBe("将删除 2026-12-25 的例外（加开时段 07:00 - 09:00），删除后不可恢复。已生成的时间片不会自动清理。");
+	});
+
+	it("时间片：说明连同艇额度与教练档期", () => {
+		expect(deleteSlotText("2026-12-24", { start_text: "20:00", end_text: "22:00" })).toBe(
+			"将删除 2026-12-24 20:00 - 22:00 的时间片，删除后不可恢复；该时段的艇额度与教练档期一并清除。",
+		);
 	});
 });
 
