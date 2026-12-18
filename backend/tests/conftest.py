@@ -81,6 +81,15 @@ def _clean_tables():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_login_limiter():
+    """登录限流按来源 IP 计数，整套测试都来自同一个 testclient，每例清零。"""
+    from app.security.login_limiter import reset_login_limiter
+
+    reset_login_limiter()
+    yield
+
+
 @pytest.fixture
 def db() -> Session:
     session = TestingSessionLocal()

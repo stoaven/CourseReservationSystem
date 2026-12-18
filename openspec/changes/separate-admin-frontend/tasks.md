@@ -4,12 +4,12 @@
 
 ## 1. 后端：登录态与管理端身份（design D5）
 
-- [ ] 1.1 新增配置项 `ADMIN_COOKIE_SECURE`（默认 false），实现 `POST /api/admin/login`（JSON 入参，沿用原登录处理：凭据校验、待绑定转正、禁用拒绝、写 Cookie）与 `GET /api/admin/me`；验证：新增 `tests/test_admin_auth.py` 用例覆盖登录成功 / 密码错误 401 / 无管理位 401 / 已禁用 401 / 待绑定转正 / Cookie 属性（本地不带 Secure、开关打开后带 Secure）全部通过
-- [ ] 1.2 令牌加 `pv`（密码版本）与 `ver`，`parse_token` 及各身份依赖校验 `pv`；验证：用例「改密后旧 Cookie 请求得到 401」「无 `pv` 的旧令牌得到 401」「小程序登录 + 携带令牌访问」通过，`tests/test_membership.py`、`tests/test_coach_endpoints.py` 无回归
-- [ ] 1.3 实现 `POST /api/admin/logout`（删 Cookie）并移除 GET 登出的接口语义（切换前旧页面的 GET 登出暂时保留到第 5 组删除）；验证：用例「登出后原 Cookie 得到 401」通过
-- [ ] 1.4 新增 `current_staff_api`（Cookie 优先、Bearer 兼容，校验存在 / active / 管理位）；验证：用例「不带凭据 401」「过期 401」「去掉管理位后 403」「禁用后 403」通过，且响应为 JSON 而非重定向
-- [ ] 1.5 登录失败限流（5 分钟 10 次 → 429）与 `/api/admin/*` 写请求的 Origin 校验；验证：用例「第 11 次失败被拒」「成功后清零」「Origin 与 Host 不一致的写请求 403」「同源 / 无 Origin 的请求放行」通过
-- [ ] 1.6 后端全量 `pytest -q` 与 `ruff check app tests` 通过；`backend/.env.example`（或部署文档）写明 `ADMIN_COOKIE_SECURE`
+- [x] 1.1 新增配置项 `ADMIN_COOKIE_SECURE`（默认 false），实现 `POST /api/admin/login`（JSON 入参，沿用原登录处理：凭据校验、待绑定转正、禁用拒绝、写 Cookie）与 `GET /api/admin/me`；验证：新增 `tests/test_admin_auth.py` 用例覆盖登录成功 / 密码错误 401 / 无管理位 401 / 已禁用 401 / 待绑定转正 / Cookie 属性（本地不带 Secure、开关打开后带 Secure）全部通过
+- [x] 1.2 令牌加 `pv`（密码版本）与 `ver`，`parse_token` 及各身份依赖校验 `pv`；验证：用例「改密后旧 Cookie 请求得到 401」「无 `pv` 的旧令牌得到 401」「小程序登录 + 携带令牌访问」通过，`tests/test_membership.py`、`tests/test_coach_endpoints.py` 无回归
+- [x] 1.3 实现 `POST /api/admin/logout`（删 Cookie）并移除 GET 登出的接口语义（切换前旧页面的 GET 登出暂时保留到第 5 组删除）；验证：用例「登出后原 Cookie 得到 401」通过
+- [x] 1.4 新增 `current_staff_api`（Cookie 优先、Bearer 兼容，校验存在 / active / 管理位）；验证：用例「不带凭据 401」「过期 401」「去掉管理位后 403」「禁用后 403」通过，且响应为 JSON 而非重定向
+- [x] 1.5 登录失败限流（5 分钟 10 次 → 429）与 `/api/admin/*` 写请求的 Origin 校验；验证：用例「第 11 次失败被拒」「成功后清零」「Origin 与 Host 不一致的写请求 403」「同源 / 无 Origin 的请求放行」通过
+- [x] 1.6 后端全量 `pytest -q` 与 `ruff check app tests` 通过；`backend/.env.example`（或部署文档）写明 `ADMIN_COOKIE_SECURE`
 
 ## 2. 后端：管理端 JSON 接口补齐（design D4）
 

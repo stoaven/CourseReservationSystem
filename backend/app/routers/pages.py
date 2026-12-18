@@ -30,7 +30,7 @@ from app.models import (
     SlotBoatUsage,
     TimeSlot,
 )
-from app.security.auth import ADMIN_COOKIE, current_staff_page, issue_token
+from app.security.auth import ADMIN_COOKIE, current_staff_page, issue_token, set_admin_cookie
 from app.security.password import verify_password
 from app.services import booking as booking_service
 from app.services import members as member_service
@@ -1373,15 +1373,8 @@ def login_submit(
             )
         member.status = "active"
         db.commit()
-    token = issue_token(member)
     response = RedirectResponse(target, status_code=303)
-    response.set_cookie(
-        ADMIN_COOKIE,
-        token,
-        httponly=True,
-        samesite="lax",
-        max_age=30 * 24 * 3600,
-    )
+    set_admin_cookie(response, issue_token(member))
     return response
 
 

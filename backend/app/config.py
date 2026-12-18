@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # 课次滚动生成天数
     slot_horizon_days: int = 14
 
+    # 管理后台 Cookie 是否带 Secure（本地 HTTP 调试为 false，生产 .env 设 true）
+    admin_cookie_secure: bool = False
+
     # 响应体包装
     response_code_ok: int = 0
 

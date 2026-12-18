@@ -1,15 +1,35 @@
-"""请求 ID 透传与访问日志。"""
+"""请求 ID 透传、访问日志、管理端写请求的 Origin 校验。"""
 
 import logging
 import time
 import uuid
+from urllib.parse import urlsplit
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
+from app.errors import error_response
+
 logger = logging.getLogger("rowing.access")
 
 REQUEST_ID_HEADER = "X-Request-ID"
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+class AdminOriginMiddleware(BaseHTTPMiddleware):
+    """/api/admin/* 的写请求若带了 Origin，必须与 Host 同源（Cookie 鉴权下防跨站写入）。"""
+
+    async def dispatch(self, request: Request, call_next):
+        origin = request.headers.get("Origin")
+        if (
+            request.method not in SAFE_METHODS
+            and request.url.path.startswith("/api/admin/")
+            and origin
+            and urlsplit(origin).netloc != request.headers.get("Host", "")
+        ):
+            return error_response(40300, "请求来源不被允许", 403)
+        return await call_next(request)
+
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):

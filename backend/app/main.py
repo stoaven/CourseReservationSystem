@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
 from app.errors import AppError, error_response, http_error_handler
-from app.middleware import AccessLogMiddleware, RequestIDMiddleware
+from app.middleware import AccessLogMiddleware, AdminOriginMiddleware, RequestIDMiddleware
 from app.routers import api_router
 from app.routers.pages import admin_auth_error
 from app.routers.pages import router as pages_router
@@ -37,6 +37,7 @@ app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(AccessLogMiddleware)
+app.add_middleware(AdminOriginMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

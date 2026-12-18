@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from app.routers.admin import router as admin_router
 from app.routers.admin_members import router as admin_members_router
 from app.routers.admin_scheduling import router as admin_scheduling_router
 from app.routers.auth import router as auth_router
@@ -22,3 +23,4 @@ api_router.include_router(booking_router)
 api_router.include_router(coach_router)
 api_router.include_router(admin_members_router)
 api_router.include_router(admin_scheduling_router)
+api_router.include_router(admin_router)
