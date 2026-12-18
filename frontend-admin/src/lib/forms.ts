@@ -14,3 +14,13 @@ export const passwordSchema = z
 export function requiredString(label: string, max: number) {
 	return z.string().trim().min(1, `请输入${label}`).max(max, `${label}最多 ${max} 个字符`);
 }
+
+/** 把 zod 的 issues 按字段收成 {字段: 第一条错误文案}。 */
+export function collectFieldErrors(error: z.ZodError): Record<string, string> {
+	const errors: Record<string, string> = {};
+	for (const issue of error.issues) {
+		const field = String(issue.path[0]);
+		if (!(field in errors)) errors[field] = issue.message;
+	}
+	return errors;
+}

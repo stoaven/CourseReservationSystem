@@ -47,13 +47,6 @@ export function unavailableBoatGroups(boats: Boat[], types: BoatType[]): BoatGro
 	);
 }
 
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
-
-export function unavailableDateText(date: string): string {
-	const day = new Date(`${date}T00:00:00`);
-	return Number.isNaN(day.getTime()) ? date : `${date} 周${WEEKDAYS[day.getDay()]}`;
-}
-
 export function localToday(now = new Date()): string {
 	const pad = (n: number) => String(n).padStart(2, "0");
 	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

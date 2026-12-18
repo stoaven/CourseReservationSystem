@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import {
 	ConfirmDialog,
+	Field,
 	FieldErrorText,
 	LoadError,
 	PageSkeleton,
@@ -29,7 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { memberDetailQuery, membersQuery } from "@/lib/api/members";
-import { PHONE_MAX } from "@/lib/forms";
+import { collectFieldErrors, PHONE_MAX } from "@/lib/forms";
 import {
 	AVATAR_URL_MAX,
 	DEFAULT_PASSWORD_WARNING,
@@ -69,15 +70,6 @@ const NONE = "none";
 
 function invalidateMembers(queryClient: QueryClient) {
 	return queryClient.invalidateQueries({ queryKey: ["members"] });
-}
-
-function collectFieldErrors(error: { issues: { path: PropertyKey[]; message: string }[] }): Record<string, string> {
-	const errors: Record<string, string> = {};
-	for (const issue of error.issues) {
-		const field = String(issue.path[0]);
-		if (!(field in errors)) errors[field] = issue.message;
-	}
-	return errors;
 }
 
 async function setMemberStatus(queryClient: QueryClient, member: MemberSummary, status: "active" | "disabled") {
@@ -582,31 +574,6 @@ function MemberFormDialog({
 
 function SectionTitle({ children }: { children: ReactNode }) {
 	return <h3 className="text-muted-foreground text-sm font-medium md:col-span-2">{children}</h3>;
-}
-
-function Field({
-	id,
-	label,
-	error,
-	hint,
-	className,
-	children,
-}: {
-	id: string;
-	label: string;
-	error?: string;
-	hint?: string;
-	className?: string;
-	children: ReactNode;
-}) {
-	return (
-		<div className={cn("space-y-2", className)}>
-			<Label htmlFor={id}>{label}</Label>
-			{children}
-			{hint && <p className="text-muted-foreground text-xs">{hint}</p>}
-			{error && <FieldErrorText>{error}</FieldErrorText>}
-		</div>
-	);
 }
 
 /** 可带「未填」的下拉：空值用 NONE 占位，表单里仍存空字符串。 */

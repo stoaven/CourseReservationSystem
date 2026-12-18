@@ -6,9 +6,9 @@ import {
 	groupBoatsByType,
 	localToday,
 	unavailableBoatGroups,
-	unavailableDateText,
 	unavailableFormSchema,
 } from "./boats";
+import { dateWithWeekday } from "./utils";
 
 const type = (id: number, code: string, display_order: number) => ({
 	id,
@@ -64,9 +64,9 @@ describe("unavailableBoatGroups", () => {
 	});
 });
 
-describe("unavailableDateText", () => {
+describe("dateWithWeekday", () => {
 	it("appends the weekday to an ISO date", () => {
-		expect(unavailableDateText("2026-12-19")).toBe("2026-12-19 周六");
+		expect(dateWithWeekday("2026-12-19")).toBe("2026-12-19 周六");
 	});
 });
 

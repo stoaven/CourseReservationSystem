@@ -14,9 +14,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/session";
 import { useSubmit } from "@/lib/submit";
+import { cn } from "@/lib/utils";
 
 export function SubmitError({ message, errorRef }: { message: string; errorRef?: Ref<HTMLDivElement> }) {
 	return (
@@ -37,6 +39,31 @@ export function SuccessNotice({ children }: { children: ReactNode }) {
 
 export function FieldErrorText({ children }: { children: ReactNode }) {
 	return <p className="text-destructive text-sm">{children}</p>;
+}
+
+export function Field({
+	id,
+	label,
+	error,
+	hint,
+	className,
+	children,
+}: {
+	id: string;
+	label: string;
+	error?: string;
+	hint?: string;
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className={cn("space-y-2", className)}>
+			<Label htmlFor={id}>{label}</Label>
+			{children}
+			{hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+			{error && <FieldErrorText>{error}</FieldErrorText>}
+		</div>
+	);
 }
 
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f"];

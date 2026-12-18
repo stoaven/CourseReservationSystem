@@ -44,11 +44,11 @@ import {
 	localToday,
 	type UnavailableItem,
 	unavailableBoatGroups,
-	unavailableDateText,
 	unavailableFormSchema,
 } from "@/lib/boats";
+import { collectFieldErrors } from "@/lib/forms";
 import { useNotice, useSubmit } from "@/lib/submit";
-import { cn } from "@/lib/utils";
+import { cn, dateWithWeekday } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/boats")({
 	component: BoatsPage,
@@ -63,15 +63,6 @@ function invalidateBoats(queryClient: QueryClient) {
 		queryClient.invalidateQueries({ queryKey: ["boat-types"] }),
 		queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
 	]);
-}
-
-function collectFieldErrors(error: { issues: { path: PropertyKey[]; message: string }[] }): Record<string, string> {
-	const errors: Record<string, string> = {};
-	for (const issue of error.issues) {
-		const field = String(issue.path[0]);
-		if (!(field in errors)) errors[field] = issue.message;
-	}
-	return errors;
 }
 
 function BoatsPage() {
@@ -191,7 +182,7 @@ function UnavailableCard({
 			setBoatId(null);
 			setReason("");
 			const code = boats.find((b) => b.id === body.boat_id)?.code ?? "该艇";
-			notify(`已把 ${code} 设为 ${unavailableDateText(body.date)} 不可用`);
+			notify(`已把 ${code} 设为 ${dateWithWeekday(body.date)} 不可用`);
 			onChanged();
 		},
 	});
@@ -212,7 +203,7 @@ function UnavailableCard({
 			params: { path: { boat_id: item.boat_id }, query: { date: item.date } },
 		});
 		await invalidateBoats(queryClient);
-		notify(`已恢复 ${item.boat_code} 在 ${unavailableDateText(item.date)} 可用`);
+		notify(`已恢复 ${item.boat_code} 在 ${dateWithWeekday(item.date)} 可用`);
 	}
 
 	return (
@@ -297,7 +288,7 @@ function UnavailableCard({
 							<TableBody>
 								{items.map((item) => (
 									<TableRow key={`${item.boat_id}-${item.date}`}>
-										<TableCell className="whitespace-nowrap tabular-nums">{unavailableDateText(item.date)}</TableCell>
+										<TableCell className="whitespace-nowrap tabular-nums">{dateWithWeekday(item.date)}</TableCell>
 										<TableCell className="font-medium">{item.boat_code}</TableCell>
 										<TableCell>{item.boat_type_code ?? "—"}</TableCell>
 										<TableCell>{item.reason ?? "—"}</TableCell>
@@ -320,7 +311,7 @@ function UnavailableCard({
 								<li key={`${item.boat_id}-${item.date}`} className="flex flex-col gap-1 rounded-lg border px-3 py-2">
 									<div className="flex items-center justify-between gap-2">
 										<span className="font-medium">{item.boat_code}</span>
-										<span className="text-muted-foreground text-sm tabular-nums">{unavailableDateText(item.date)}</span>
+										<span className="text-muted-foreground text-sm tabular-nums">{dateWithWeekday(item.date)}</span>
 									</div>
 									<div className="text-muted-foreground text-sm">
 										{item.boat_type_code ?? "—"} · {item.reason ?? "—"}
