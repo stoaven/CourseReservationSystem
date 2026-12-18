@@ -1,4 +1,4 @@
-import { goToLogin, LOGIN_PATH } from "@/lib/auth";
+import { goToForbidden, goToLogin, LOGIN_PATH } from "@/lib/auth";
 import { queryClient } from "@/lib/query-client";
 import { createApiClient } from "./client";
 
@@ -15,5 +15,6 @@ export const api = createApiClient({
 	},
 	onForbidden: () => {
 		queryClient.clear();
+		goToForbidden();
 	},
 });

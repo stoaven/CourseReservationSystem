@@ -177,13 +177,12 @@ function RowActions({ item, onRemove }: { item: AnnouncementItem; onRemove: (ite
 			<Button
 				variant="outline"
 				size="sm"
-				className="min-h-11 md:min-h-0"
 				nativeButton={false}
 				render={<Link to="/announcements/$id/edit" params={{ id: String(item.id) }} />}
 			>
 				修改
 			</Button>
-			<Button variant="ghost" size="sm" className="min-h-11 md:min-h-0" onClick={() => onRemove(item)}>
+			<Button variant="ghost" size="sm" onClick={() => onRemove(item)}>
 				删除
 			</Button>
 		</div>

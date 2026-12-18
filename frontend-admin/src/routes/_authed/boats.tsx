@@ -406,7 +406,7 @@ function LedgerCard({ boats, types, notify }: { boats: Boat[]; types: BoatType[]
 								<li key={b.id} className="flex flex-col gap-1 rounded-lg border px-3 py-2">
 									<button
 										type="button"
-										className="flex items-center justify-between gap-2 text-left"
+										className="flex min-h-11 items-center justify-between gap-2 text-left"
 										onClick={() => setViewing(b)}
 									>
 										<span className="font-medium">{b.code}</span>

@@ -59,6 +59,12 @@ describe("admin routes", () => {
 		expect(router.state.location.search).toEqual({ next: "/admin/members" });
 	});
 
+	it("serves the forbidden page outside the authed layout without asking /me", async () => {
+		stubMeResponse(null, 401);
+		const router = await load("/admin/forbidden");
+		expect(routeIds(router)).toEqual(["__root__", "/forbidden"]);
+	});
+
 	it("does not mount the login page for signed-in staff", async () => {
 		stubMeResponse({ id: 1, name: "教练甲" });
 		const router = await load("/admin/login?next=%2Fadmin%2Fmembers");

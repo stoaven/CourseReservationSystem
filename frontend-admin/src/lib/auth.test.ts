@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { loginRedirect, loginUrl, safeNext } from "./auth";
+import { describe, expect, it, vi } from "vitest";
+import { FORBIDDEN_PATH, goToForbidden, loginRedirect, loginUrl, safeNext } from "./auth";
 
 describe("safeNext", () => {
 	it.each([
@@ -23,6 +23,7 @@ describe("safeNext", () => {
 		"/admin.evil.com",
 		"/admin/login",
 		"/admin/login?next=/admin/members",
+		"/admin/forbidden",
 		["/admin/members"],
 	])("rejects %j back to the home page", (next) => {
 		expect(safeNext(next)).toBe("/admin/");
@@ -49,5 +50,27 @@ describe("loginRedirect", () => {
 			replace: true,
 			search: { next: "/admin/attendance?start=2026-12-01&end=2026-12-07" },
 		});
+	});
+});
+
+describe("forbidden", () => {
+	it("is its own page outside the authed tree", () => {
+		expect(FORBIDDEN_PATH).toBe("/admin/forbidden");
+	});
+
+	it("navigates there with replace so back does not return to the page that got the 403", () => {
+		const replace = vi.fn();
+		vi.stubGlobal("window", { location: { replace, pathname: "/admin/", search: "" } });
+		goToForbidden();
+		expect(replace).toHaveBeenCalledWith("/admin/forbidden");
+		vi.unstubAllGlobals();
+	});
+
+	it("does nothing when already on the forbidden page", () => {
+		const replace = vi.fn();
+		vi.stubGlobal("window", { location: { replace, pathname: "/admin/forbidden", search: "" } });
+		goToForbidden();
+		expect(replace).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
 	});
 });
